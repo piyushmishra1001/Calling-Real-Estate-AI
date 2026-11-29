@@ -166,11 +166,11 @@ async def test_sarvam_llm(key: str = ""):
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}"}
 
 
-@app.get("/test/llm")
-async def test_llm(key: str = ""):
-    """One short reply from the configured model, so you can see whether it is reachable and which model name is in use. Same token as the test page."""
-    if not settings.test_page_token or not hmac.compare_digest(key.encode(), settings.test_page_token.encode()):
-        raise HTTPException(404)
+_probe_cache: dict = {"at": 0.0, "result": None}
+
+
+async def _probe_llm() -> dict:
+    """One tiny call to the configured model. Reports provider, model, outcome and time; never a key or customer data."""
     import time as _t
 
     def call() -> str:
@@ -183,14 +183,35 @@ async def test_llm(key: str = ""):
             from openai import OpenAI
             r = OpenAI(api_key=settings.llm_api_key).chat.completions.create(model=settings.llm_model, messages=[{"role": "user", "content": prompt}], max_tokens=10)
             return (r.choices[0].message.content or "").strip()
+        if settings.llm_provider == "sarvam":
+            from sarvamai import SarvamAI
+            r = SarvamAI(api_subscription_key=settings.sarvam_api_key).chat.completions(model="sarvam-105b-conversations", messages=[{"role": "user", "content": prompt}])
+            return (r.choices[0].message.content or "").strip()
         import anthropic
         r = anthropic.Anthropic(api_key=settings.llm_api_key).messages.create(model=settings.llm_model, max_tokens=10, messages=[{"role": "user", "content": prompt}])
         return r.content[0].text.strip()
 
     started = _t.monotonic()
+    base = {"provider": settings.llm_provider, "model": settings.llm_model, "sarvam_backup_available": bool(settings.sarvam_api_key)}
     try:
         reply = await asyncio.to_thread(call)
-        return {"ok": True, "provider": settings.llm_provider, "model": settings.llm_model, "reply": reply, "seconds": round(_t.monotonic() - started, 2),
-                "sarvam_backup_available": bool(settings.sarvam_api_key)}
+        return {"ok": True, **base, "reply": reply[:40], "seconds": round(_t.monotonic() - started, 2)}
     except Exception as e:
-        return {"ok": False, "provider": settings.llm_provider, "model": settings.llm_model, "error": f"{type(e).__name__}: {str(e)[:300]}"}
+        return {"ok": False, **base, "error": f"{type(e).__name__}: {str(e)[:300]}"}
+
+
+@app.get("/health/llm")
+async def health_llm():
+    """Public so the model can be checked without a token. Cached for two minutes so it cannot be used to run up usage."""
+    import time as _t
+    if _probe_cache["result"] is None or _t.monotonic() - _probe_cache["at"] > 120:
+        _probe_cache["result"] = await _probe_llm()
+        _probe_cache["at"] = _t.monotonic()
+    return _probe_cache["result"]
+
+
+@app.get("/test/llm")
+async def test_llm(key: str = ""):
+    if not settings.test_page_token or not hmac.compare_digest(key.encode(), settings.test_page_token.encode()):
+        raise HTTPException(404)
+    return await _probe_llm()
