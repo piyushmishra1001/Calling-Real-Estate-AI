@@ -89,13 +89,18 @@ def _build_one_llm(provider: str, settings: Settings):
 
 
 def _build_llm(settings: Settings):
-    """The configured model, with Sarvam's chat model as a backup (or the other way round) so one provider outage does not silence Riya."""
-    primary = _build_one_llm(settings.llm_provider, settings)
+    """Sarvam's chat model first (checked working; Gemini's free tier answered 503 'high demand'), the configured model as backup.
+
+    Set LLM_PRIMARY=configured to put the configured provider first instead.
+    """
+    import os
     if settings.llm_provider == "sarvam" or not settings.sarvam_api_key:
-        return primary
+        return _build_one_llm(settings.llm_provider, settings)
     from pipecat.pipeline.llm_switcher import LLMSwitcher
     from pipecat.pipeline.service_switcher import ServiceSwitcherStrategyFailover
-    return LLMSwitcher(llms=[primary, _build_one_llm("sarvam", settings)], strategy_type=ServiceSwitcherStrategyFailover)
+    configured, sarvam = _build_one_llm(settings.llm_provider, settings), _build_one_llm("sarvam", settings)
+    order = [configured, sarvam] if os.environ.get("LLM_PRIMARY", "sarvam") == "configured" else [sarvam, configured]
+    return LLMSwitcher(llms=order, strategy_type=ServiceSwitcherStrategyFailover)
 
 
 class RecoveryGuard(FrameProcessor):

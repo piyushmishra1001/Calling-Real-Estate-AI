@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import hmac
 import secrets
 from pathlib import Path
@@ -201,12 +202,29 @@ async def _probe_llm() -> dict:
         return {"ok": False, **base, "error": f"{type(e).__name__}: {str(e)[:300]}"}
 
 
+async def _probe_sarvam() -> dict:
+    import time as _t
+    from sarvamai import SarvamAI
+
+    def call() -> str:
+        client = SarvamAI(api_subscription_key=settings.sarvam_api_key)
+        r = client.chat.completions(model="sarvam-105b-conversations", messages=[{"role": "user", "content": "Reply with the single word: ready"}])
+        return (r.choices[0].message.content or "").strip()
+
+    started = _t.monotonic()
+    try:
+        return {"ok": True, "model": "sarvam-105b-conversations", "reply": (await asyncio.to_thread(call))[:40], "seconds": round(_t.monotonic() - started, 2)}
+    except Exception as e:
+        return {"ok": False, "model": "sarvam-105b-conversations", "error": f"{type(e).__name__}: {str(e)[:300]}"}
+
+
 @app.get("/health/llm")
 async def health_llm():
     """Public so the model can be checked without a token. Cached for two minutes so it cannot be used to run up usage."""
     import time as _t
     if _probe_cache["result"] is None or _t.monotonic() - _probe_cache["at"] > 120:
-        _probe_cache["result"] = await _probe_llm()
+        _probe_cache["result"] = {"configured": await _probe_llm(), "sarvam": await _probe_sarvam() if settings.sarvam_api_key else None,
+                                  "order": "configured first" if os.environ.get("LLM_PRIMARY", "sarvam") == "configured" else "sarvam first"}
         _probe_cache["at"] = _t.monotonic()
     return _probe_cache["result"]
 
