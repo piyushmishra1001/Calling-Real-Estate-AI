@@ -93,12 +93,12 @@ async function start() {
     if (m.event === "media") play(m.media.payload); else if (m.event === "clear") clearPlayback();
   };
   ws.onclose = (e) => { stop(e.code === 4401 ? (callToken ? "This call link has expired or was already used. Start it again from the CRM." : "Wrong test key.") : e.code === 4409 ? "Another test call is in progress. Try again shortly." : e.code === 1011 ? (e.reason ? "Call failed: " + e.reason : "The worker is missing its API keys.") : "Call ended (code " + e.code + (e.reason ? ", " + e.reason : "") + ")."); };
-  ws.onerror = () => setStatus("Could not connect.");
+  ws.onerror = () => {};
 }
 function stop(msg) {
   try { ws && ws.close(); } catch (e) {}
   try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {}
-  try { ctx && ctx.close(); } catch (e) {}
+  try { ctx && ctx.state !== "closed" && ctx.close().catch(() => {}); } catch (e) {}
   clearPlayback(); go.disabled = false; go.textContent = "Start call"; go.className = ""; setStatus(msg || "Call ended.");
 }
 go.onclick = () => (ws && ws.readyState <= 1) ? stop("Call ended.") : start();

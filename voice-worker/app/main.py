@@ -85,6 +85,12 @@ async def test_call_page(token: str = ""):
     return FileResponse(Path(__file__).parent / "static" / "test.html")
 
 
+async def _reject(websocket: WebSocket, code: int) -> None:
+    """Accept first, then close. Closing before accept reaches the browser as a bare HTTP 403 with no reason."""
+    await websocket.accept()
+    await websocket.close(code=code)
+
+
 @app.websocket("/test/ws")
 async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", token: str = ""):
     """Talk to Riya from a browser, one call at a time, ending after three minutes.
@@ -96,20 +102,20 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
     if token:
         session = sessions.take(settings.worker_secret, token)
         if session is None:
-            await websocket.close(code=4401)
+            await _reject(websocket, 4401)
             return
         if settings.missing():
-            await websocket.close(code=1011)
+            await _reject(websocket, 1011)
             return
     else:
         if not settings.test_page_token or not hmac.compare_digest(key.encode(), settings.test_page_token.encode()):
-            await websocket.close(code=4401)
+            await _reject(websocket, 4401)
             return
         if settings.missing_for_test():
-            await websocket.close(code=1011)
+            await _reject(websocket, 1011)
             return
     if _test_lock.locked():
-        await websocket.close(code=4409)
+        await _reject(websocket, 4409)
         return
     async with _test_lock:
         await websocket.accept()
@@ -134,7 +140,7 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
         except Exception as e:
             logger.exception("Test call failed")
             try:  # tell the browser why, so the page can show it instead of a bare "Call ended."
-                await websocket.close(code=1011, reason=f"{type(e).__name__}: {str(e)[:100]}")
+                await _reject(websocket, 1011, reason=f"{type(e).__name__}: {str(e)[:100]}")
             except Exception:
                 pass
 
