@@ -177,7 +177,8 @@ async def _probe_llm() -> dict:
         prompt = "Reply with the single word: ready"
         if settings.llm_provider == "google":
             from google import genai
-            r = genai.Client(api_key=settings.llm_api_key).models.generate_content(model=settings.llm_model, contents=prompt)
+            client = genai.Client(api_key=settings.llm_api_key)  # keep a reference: a temporary client is closed by the garbage collector
+            r = client.models.generate_content(model=settings.llm_model, contents=prompt)
             return (r.text or "").strip()
         if settings.llm_provider == "openai":
             from openai import OpenAI
