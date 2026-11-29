@@ -122,12 +122,12 @@ def test_crm_token_is_single_use_and_unknown_token_refused(monkeypatch):
         pass
     assert ran["session"].call_id == sess.call_id
     assert type(ran["events"]).__name__ == "EventClient"  # reports to the CRM, unlike the demo's LogEvents
-    with pytest.raises(Exception):
-        with c.websocket_connect(f"/test/ws?token={tok}"):
-            pass
-    with pytest.raises(Exception):
-        with c.websocket_connect("/test/ws?token=nope"):
-            pass
+    # Refusals are accepted then closed with 4401, so the browser can show the reason instead of a bare 403.
+    for url in (f"/test/ws?token={tok}", "/test/ws?token=nope"):
+        with c.websocket_connect(url) as ws:
+            with pytest.raises(Exception) as e:
+                ws.receive_text()
+            assert getattr(e.value, "code", None) == 4401
 
 
 def test_call_page_needs_token(monkeypatch):

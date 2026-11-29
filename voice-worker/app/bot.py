@@ -15,7 +15,7 @@ from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
-from pipecat.frames.frames import EndFrame, Frame, TranscriptionFrame, TTSSpeakFrame
+from pipecat.frames.frames import EndFrame, ErrorFrame, Frame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
@@ -74,15 +74,55 @@ class SafetyGuard(FrameProcessor):
         await self.push_frame(frame, direction)
 
 
-def _build_llm(settings: Settings):
-    if settings.llm_provider == "openai":
+def _build_one_llm(provider: str, settings: Settings):
+    if provider == "sarvam":
+        from pipecat.services.sarvam.llm import SarvamLLMService
+        return SarvamLLMService(api_key=settings.sarvam_api_key, settings=SarvamLLMService.Settings(model="sarvam-105b-conversations"))
+    if provider == "openai":
         from pipecat.services.openai.llm import OpenAILLMService
         return OpenAILLMService(api_key=settings.llm_api_key, settings=OpenAILLMService.Settings(model=settings.llm_model))
-    if settings.llm_provider == "google":
+    if provider == "google":
         from pipecat.services.google.llm import GoogleLLMService
         return GoogleLLMService(api_key=settings.llm_api_key, settings=GoogleLLMService.Settings(model=settings.llm_model))
     from pipecat.services.anthropic.llm import AnthropicLLMService
     return AnthropicLLMService(api_key=settings.llm_api_key, settings=AnthropicLLMService.Settings(model=settings.llm_model))
+
+
+def _build_llm(settings: Settings):
+    """The configured model, with Sarvam's chat model as a backup (or the other way round) so one provider outage does not silence Riya."""
+    primary = _build_one_llm(settings.llm_provider, settings)
+    if settings.llm_provider == "sarvam" or not settings.sarvam_api_key:
+        return primary
+    from pipecat.pipeline.llm_switcher import LLMSwitcher
+    from pipecat.pipeline.service_switcher import ServiceSwitcherStrategyFailover
+    return LLMSwitcher(llms=[primary, _build_one_llm("sarvam", settings)], strategy_type=ServiceSwitcherStrategyFailover)
+
+
+class RecoveryGuard(FrameProcessor):
+    """Sits just before the model. If the model reports an error, Riya says so instead of going silent.
+
+    After three failures in one call she asks for a call back and ends politely, and the call is recorded as ended for that reason.
+    """
+
+    MAX_FAILURES = 3
+
+    def __init__(self, state: CallState, speak, speak_and_end):
+        super().__init__()
+        self._state, self._speak, self._speak_and_end, self._failures = state, speak, speak_and_end, 0
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, ErrorFrame) and direction == FrameDirection.UPSTREAM:
+            self._failures += 1
+            logger.warning("Model error during call ({}): {}", self._failures, str(frame.error)[:200])
+            if self._failures >= self.MAX_FAILURES:
+                self._state.end_reason = "ai_unavailable"
+                self._state.callback_requested = True
+                await self._speak_and_end("Sorry, I am having trouble on my side. One of my colleagues will call you back shortly. Thank you for your time.")
+            else:
+                await self._speak("Sorry, I did not catch that. Could you say it once more?")
+            return
+        await self.push_frame(frame, direction)
 
 
 def _serializer(transport_type: str, call_data: Any):
@@ -151,11 +191,15 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
 
     aggregators = LLMContextAggregatorPair(
         context,
-        user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=0.5))),
+        user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.3, stop_secs=0.6, min_volume=0.5))),
     )
     guard = SafetyGuard(session, state, events, speak_and_end)
 
-    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), llm, tts, transport.output(), aggregators.assistant()])
+    async def speak(text: str):
+        await holder["task"].queue_frames([TTSSpeakFrame(text)])
+
+    recovery = RecoveryGuard(state, speak, speak_and_end)
+    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, tts, transport.output(), aggregators.assistant()])
     task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=sample_rate, audio_out_sample_rate=sample_rate))
     holder["task"] = task
 

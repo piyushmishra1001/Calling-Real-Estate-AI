@@ -164,3 +164,33 @@ async def test_sarvam_llm(key: str = ""):
         return {"ok": True, "model": "sarvam-105b-conversations", "reply": await asyncio.to_thread(call)}
     except Exception as e:  # report the failure type and message only, never the key
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}"}
+
+
+@app.get("/test/llm")
+async def test_llm(key: str = ""):
+    """One short reply from the configured model, so you can see whether it is reachable and which model name is in use. Same token as the test page."""
+    if not settings.test_page_token or not hmac.compare_digest(key.encode(), settings.test_page_token.encode()):
+        raise HTTPException(404)
+    import time as _t
+
+    def call() -> str:
+        prompt = "Reply with the single word: ready"
+        if settings.llm_provider == "google":
+            from google import genai
+            r = genai.Client(api_key=settings.llm_api_key).models.generate_content(model=settings.llm_model, contents=prompt)
+            return (r.text or "").strip()
+        if settings.llm_provider == "openai":
+            from openai import OpenAI
+            r = OpenAI(api_key=settings.llm_api_key).chat.completions.create(model=settings.llm_model, messages=[{"role": "user", "content": prompt}], max_tokens=10)
+            return (r.choices[0].message.content or "").strip()
+        import anthropic
+        r = anthropic.Anthropic(api_key=settings.llm_api_key).messages.create(model=settings.llm_model, max_tokens=10, messages=[{"role": "user", "content": prompt}])
+        return r.content[0].text.strip()
+
+    started = _t.monotonic()
+    try:
+        reply = await asyncio.to_thread(call)
+        return {"ok": True, "provider": settings.llm_provider, "model": settings.llm_model, "reply": reply, "seconds": round(_t.monotonic() - started, 2),
+                "sarvam_backup_available": bool(settings.sarvam_api_key)}
+    except Exception as e:
+        return {"ok": False, "provider": settings.llm_provider, "model": settings.llm_model, "error": f"{type(e).__name__}: {str(e)[:300]}"}
