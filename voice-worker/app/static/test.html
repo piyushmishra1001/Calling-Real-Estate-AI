@@ -81,12 +81,16 @@ async function start() {
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" })));
   node = new AudioWorkletNode(ctx, "capture");
   ctx.createMediaStreamSource(stream).connect(node);
+  const silent = ctx.createGain(); silent.gain.value = 0;
+  node.connect(silent).connect(ctx.destination);
+  await ctx.resume();
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(callToken ? `${proto}://${location.host}/test/ws?token=${encodeURIComponent(callToken)}` : `${proto}://${location.host}/test/ws?key=${encodeURIComponent(key)}&lang=${document.getElementById("lang").value}`);
   ws.onopen = () => {
     setStatus("Connected. Riya will speak first.");
     go.disabled = false; go.textContent = "End call"; go.className = "stop";
-    node.port.onmessage = (e) => { if (ws.readyState === 1) ws.send(JSON.stringify({ event: "media", media: { payload: b64(e.data) } })); };
+    let frames = 0;
+    node.port.onmessage = (e) => { if (ws.readyState === 1) { ws.send(JSON.stringify({ event: "media", media: { payload: b64(e.data) } })); if (++frames === 1) setStatus("Connected. Microphone audio is being sent."); } };
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
