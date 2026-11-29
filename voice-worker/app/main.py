@@ -140,7 +140,7 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
         except Exception as e:
             logger.exception("Test call failed")
             try:  # tell the browser why, so the page can show it instead of a bare "Call ended."
-                await _reject(websocket, 1011, reason=f"{type(e).__name__}: {str(e)[:100]}")
+                await websocket.close(code=1011, reason=f"{type(e).__name__}: {str(e)[:100]}")
             except Exception:
                 pass
 
