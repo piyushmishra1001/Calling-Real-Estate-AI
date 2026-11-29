@@ -49,6 +49,8 @@ class SafetyGuard(FrameProcessor):
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
         if isinstance(frame, TranscriptionFrame) and frame.text.strip():
+            if not self._state.customer_spoke:
+                logger.info("First customer transcription received")
             self._state.customer_spoke = True
             if self._ended:
                 return  # the call is already closing; ignore anything else the customer says
