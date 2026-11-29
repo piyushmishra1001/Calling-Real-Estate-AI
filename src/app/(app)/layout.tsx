@@ -8,6 +8,7 @@ import { Nav } from "@/components/nav";
 
 const NAV: { href: string; label: string; icon: string; roles: Role[]; calling?: boolean }[] = [
   { href: "/dashboard", icon: "ri-dashboard-line", label: "Dashboard", roles: ["super_admin", "partner_admin", "partner_employee"] },
+  { href: "/approvals", icon: "ri-checkbox-circle-line", label: "Approvals", roles: ["super_admin", "partner_admin", "partner_employee"] },
   { href: "/leads", icon: "ri-user-search-line", label: "Leads", roles: ["partner_admin", "partner_employee"] },
   { href: "/insights", icon: "ri-bar-chart-2-line", label: "Insights", roles: ["partner_admin", "partner_employee"] },
   { href: "/visits", icon: "ri-map-pin-time-line", label: "Site visits", roles: ["partner_admin", "partner_employee"] },

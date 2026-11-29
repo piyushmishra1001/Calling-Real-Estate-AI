@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
 import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, pretty } from "@/components/ui";
 import { dt } from "@/lib/format";
-import { createKbDraft, decideKb, setAssignment, submitKbForReview } from "../../actions";
+import { saveAndApproveKb, decideKb, setAssignment, submitKbForReview } from "../../actions";
 
 const FIELDS: [string, string][] = [
   ["location", "Location"], ["configurations", "Configurations and sizes"], ["pricing", "Pricing"], ["paymentPlans", "Payment plans"],
@@ -26,7 +26,11 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
   ]);
   const assignedIds = new Set((assigned ?? []).map((a) => a.org_id));
   const latest = (versions ?? []).find((v) => v.status === "approved") ?? (versions ?? [])[0];
-  const latestFacts = (latest?.facts ?? {}) as Record<string, string>;
+  const fromProject: Record<string, string> = {
+    location: project.location ?? "", configurations: (project.configurations ?? []).join(", "), paymentPlans: project.payment_plans ?? "",
+    possession: project.possession ?? "", amenities: (project.amenities ?? []).join(", "), connectivity: project.connectivity ?? "", siteVisitAddress: project.site_visit_address ?? "",
+  };
+  const latestFacts = { ...fromProject, ...((latest?.facts ?? {}) as Record<string, string>) };
 
   return (
     <>
@@ -34,7 +38,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Knowledge base versions">
-            <div className="mb-3"><Notice tone="blue">Only an <strong>approved</strong> version is ever available to Riya. Brochure text is not auto-extracted yet: type in facts you have verified against the source document.</Notice></div>
+            <div className="mb-3"><Notice tone="blue">Only an <strong>approved</strong> version is ever available to Riya. Brochure text is not read automatically: type in facts you have checked against the source document, then use Save and approve.</Notice></div>
             {(versions ?? []).length === 0 ? <Empty>No versions yet.</Empty> : (
               <ul className="space-y-3">
                 {versions!.map((v) => (
@@ -55,8 +59,8 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
               </ul>
             )}
           </Card>
-          <Card title={latest ? "New version (pre-filled from the latest)" : "First version"}>
-            <ActionForm action={createKbDraft} submit="Save draft">
+          <Card title={latest ? "Update the facts (pre-filled from the latest)" : "Add the facts"}>
+            <ActionForm action={saveAndApproveKb} submit="Save and approve">
               <input type="hidden" name="project_id" value={id} />
               {FIELDS.map(([k, l]) => <div key={k}><label className={label}>{l}</label><input name={k} defaultValue={latestFacts[k] ?? ""} className={input} /></div>)}
               <div><label className={label}>FAQs, one per line: question | answer</label><textarea name="faqs" rows={4} className={input} placeholder="Is there a swimming pool? | Yes, a podium-level pool." /></div>

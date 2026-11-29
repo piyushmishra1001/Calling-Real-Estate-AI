@@ -157,6 +157,33 @@ export async function createKbDraft(_: AdminState, form: FormData): Promise<Admi
   return { message: "Draft saved. Submit it for review when the facts are checked against the source." };
 }
 
+/** One step for the Super Admin: save the facts, submit them and approve them. The database function still records who approved and when. */
+export async function saveAndApproveKb(_: AdminState, form: FormData): Promise<AdminState> {
+  const s = await requireRole("super_admin");
+  const projectId = String(form.get("project_id"));
+  const facts: Record<string, string> = {};
+  for (const f of FACT_FIELDS) {
+    const v = String(form.get(f) ?? "").trim();
+    if (v) facts[f] = v;
+  }
+  if (Object.keys(facts).length === 0) return { error: "Enter at least one verified fact." };
+  const faqs = String(form.get("faqs") ?? "").split("\n").map((l) => l.split("|")).filter((p) => p.length >= 2 && p[0].trim() && p.slice(1).join("|").trim()).map((p) => ({ q: p[0].trim(), a: p.slice(1).join("|").trim() }));
+
+  const supabase = await createClient();
+  const { data: last } = await supabase.from("project_kb_versions").select("version").eq("project_id", projectId).order("version", { ascending: false }).limit(1).maybeSingle();
+  const { data, error } = await supabase.from("project_kb_versions").insert({
+    project_id: projectId, version: (last?.version ?? 0) + 1, facts, faqs, status: "pending_review", source_document: String(form.get("source") ?? "") || "entered manually",
+  }).select("id").single();
+  if (error || !data) return { error: error?.message ?? "Could not save." };
+  await audit(s, "kb.draft", "project_kb_versions", data.id, { projectId });
+  const { error: approveErr } = await supabase.rpc("approve_kb_version", { p_id: data.id });
+  revalidatePath(`/admin/projects/${projectId}`);
+  revalidatePath("/admin/projects");
+  revalidatePath("/approvals");
+  if (approveErr) return { error: `Saved, but approval failed: ${approveErr.message}. You can approve it from the version list.` };
+  return { message: "Saved and approved. Riya can now use these facts for this project." };
+}
+
 export async function submitKbForReview(form: FormData) {
   const s = await requireRole("super_admin");
   const id = String(form.get("id"));

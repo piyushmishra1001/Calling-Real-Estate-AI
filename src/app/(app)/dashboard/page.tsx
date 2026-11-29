@@ -6,6 +6,7 @@ import { dt, inr, num, pct } from "@/lib/format";
 import { costPerAttendedVisit } from "@/lib/voice/cost";
 import { loadInsights } from "@/lib/insights/load";
 import { BAND_LABEL, BAND_TONE } from "@/lib/insights/score";
+import { loadApprovals, waitingLabel, type Group } from "@/lib/approvals";
 
 /** The short list a salesperson should act on today: highest-scoring leads that have a clear next step. */
 async function DoNext() {
@@ -42,6 +43,25 @@ export default async function DashboardPage() {
   return <EmployeeDashboard userId={s.userId} />;
 }
 
+/** Pending approvals at a glance, split by whose turn it is. Links to the full Approvals page. */
+async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" | "partner_employee" }) {
+  const supabase = await createClient();
+  const items = await loadApprovals(supabase, role);
+  const groups: Group[] = ["super_admin", "partner_team", "invitee"];
+  return (
+    <div className="mb-4"><Card title="Approvals pending" action={<Link href="/approvals" className="text-sm font-medium text-indigo-700">View all</Link>}>
+      {items.length === 0 ? <p className="text-sm text-slate-600">Nothing is waiting for approval.</p> : (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold">{items.length} waiting:</span>
+          {groups.filter((g) => items.some((i) => i.group === g)).map((g) => (
+            <Link key={g} href={`/approvals?on=${g}`}><Badge tone="amber">{items.filter((i) => i.group === g).length} on {waitingLabel(g, role)}</Badge></Link>
+          ))}
+        </div>
+      )}
+    </Card></div>
+  );
+}
+
 async function SuperAdminDashboard() {
   const supabase = await createClient();
   const { data: st, error } = await supabase.rpc("platform_stats");
@@ -55,6 +75,7 @@ async function SuperAdminDashboard() {
   return (
     <>
       <PageHeader title="Platform overview" subtitle="Aggregates only. Customer records stay inside each partner's workspace." />
+      <ApprovalsCard role="super_admin" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Active partners" value={num(st.partners_active)} hint={`${st.partners_suspended} suspended or inactive`} />
         <Stat label="Projects" value={num(st.projects)} />
@@ -105,6 +126,7 @@ async function PartnerDashboard({ orgId, calling }: { orgId: string; calling: bo
   return (
     <>
       <PageHeader title="Dashboard" subtitle="What needs your attention today." />
+      <ApprovalsCard role="partner_admin" />
       {level === 100 && <div className="mb-4"><Notice tone="red">You have used 100% of this month&apos;s AI minutes. Campaigns are paused. Ask LeadPilot to upgrade your plan.</Notice></div>}
       {level === 85 && <div className="mb-4"><Notice tone="amber">85% of this month&apos;s AI minutes used.</Notice></div>}
       {level === 70 && <div className="mb-4"><Notice tone="amber">70% of this month&apos;s AI minutes used.</Notice></div>}
@@ -175,6 +197,7 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
   return (
     <>
       <PageHeader title="My work" subtitle="Leads assigned to you." />
+      <ApprovalsCard role="partner_employee" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="My leads" value={num((leads ?? []).length)} />
         <Stat label="New" value={num(counts.get("new") ?? 0)} />
