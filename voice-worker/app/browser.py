@@ -28,6 +28,8 @@ class BrowserSerializer(FrameSerializer):
 
     def __init__(self):
         super().__init__(BrowserSerializer.InputParams())
+        self._received_audio = False
+        self._reported_decode_error = False
 
     async def serialize(self, frame: Frame) -> str | bytes | None:
         if isinstance(frame, InterruptionFrame):
@@ -52,8 +54,14 @@ class BrowserSerializer(FrameSerializer):
             return None
         try:
             audio = await self._resample_audio_in(base64.b64decode(payload))
-        except Exception:
+        except Exception as exc:
+            if not self._reported_decode_error:
+                logger.warning("Browser audio decode failed: {}", type(exc).__name__)
+                self._reported_decode_error = True
             return None
+        if audio and not self._received_audio:
+            logger.info("Browser microphone audio decoded successfully")
+            self._received_audio = True
         return InputAudioRawFrame(audio=audio, num_channels=1, sample_rate=self._sample_rate) if audio else None
 
 
