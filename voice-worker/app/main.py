@@ -12,10 +12,10 @@ from pydantic import ValidationError
 
 from .config import Settings
 from .events import verify
-from .session import CallSession, SessionStore
+from .session import CallSession, SignedSessions
 
 settings = Settings.from_env()
-sessions = SessionStore(settings.session_ttl_seconds)
+sessions = SignedSessions(settings.session_ttl_seconds)
 app = FastAPI(title="LeadPilot voice worker")
 
 
@@ -43,14 +43,13 @@ async def register_call(request: Request):
         raise HTTPException(422, e.errors(include_url=False, include_context=False))
     if session.kb_status != "approved":
         raise HTTPException(409, "knowledge base not approved")
-    token = secrets.token_urlsafe(24)
-    sessions.put(token, session)
+    token = sessions.issue(settings.worker_secret, session)
     return {"token": token, "ws_path": f"/ws?token={token}"}
 
 
 @app.websocket("/ws")
 async def telephony_ws(websocket: WebSocket, token: str = ""):
-    session = sessions.take(token)
+    session = sessions.take(settings.worker_secret, token)
     if session is None:
         await websocket.close(code=4401)
         return
@@ -95,7 +94,7 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
     """
     session = None
     if token:
-        session = sessions.take(token)  # single use
+        session = sessions.take(settings.worker_secret, token)
         if session is None:
             await websocket.close(code=4401)
             return

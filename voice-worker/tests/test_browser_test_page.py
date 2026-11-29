@@ -103,14 +103,14 @@ def test_test_lock_blocks_a_second_call():
 
 def _client(monkeypatch, **over):
     monkeypatch.setattr(main, "settings", settings(**over))
-    monkeypatch.setattr(main, "sessions", main.SessionStore(300))
+    monkeypatch.setattr(main, "sessions", main.SignedSessions(300))
     return TestClient(main.app)
 
 
 def test_crm_token_is_single_use_and_unknown_token_refused(monkeypatch):
     c = _client(monkeypatch)
     sess = demo_session("en-IN")
-    main.sessions.put("tok", sess)
+    tok = main.sessions.issue("s", sess)
     ran = {}
 
     async def fake_run(ws, kind, data, session, st, **kw):
@@ -118,12 +118,12 @@ def test_crm_token_is_single_use_and_unknown_token_refused(monkeypatch):
         ran["events"] = kw["events"]
 
     monkeypatch.setattr(bot, "run_call", fake_run)
-    with c.websocket_connect("/test/ws?token=tok"):
+    with c.websocket_connect(f"/test/ws?token={tok}"):
         pass
     assert ran["session"].call_id == sess.call_id
     assert type(ran["events"]).__name__ == "EventClient"  # reports to the CRM, unlike the demo's LogEvents
     with pytest.raises(Exception):
-        with c.websocket_connect("/test/ws?token=tok"):
+        with c.websocket_connect(f"/test/ws?token={tok}"):
             pass
     with pytest.raises(Exception):
         with c.websocket_connect("/test/ws?token=nope"):

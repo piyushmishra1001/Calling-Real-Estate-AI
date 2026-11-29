@@ -1,7 +1,12 @@
 """One call's context. The worker receives only what Riya needs; the whole CRM is never sent here."""
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
+import json
 import time
+import zlib
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -43,3 +48,42 @@ class SessionStore:
         now = time.monotonic()
         for k in [k for k, (exp, _) in self._items.items() if exp < now]:
             del self._items[k]
+
+
+class SignedSessions:
+    """Stateless call tokens, so any serverless instance can accept a call that another instance registered.
+
+    The token carries the (compressed) session and an expiry, signed with the shared secret. It cannot be forged or
+    edited. Single use is enforced per instance only (a replay inside the short window on another instance is possible),
+    which is acceptable for a call that one person starts from the CRM; the browser path also allows one call at a time.
+    """
+
+    def __init__(self, ttl_seconds: int = 300):
+        self._ttl = ttl_seconds
+        self._used: dict[str, float] = {}
+
+    @staticmethod
+    def _mac(secret: str, payload: str) -> str:
+        return base64.urlsafe_b64encode(hmac.new(secret.encode(), payload.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+
+    def issue(self, secret: str, session: CallSession) -> str:
+        raw = json.dumps({"exp": time.time() + self._ttl, "s": session.model_dump()}, separators=(",", ":")).encode()
+        payload = base64.urlsafe_b64encode(zlib.compress(raw)).decode().rstrip("=")
+        return f"{payload}.{self._mac(secret, payload)}"
+
+    def take(self, secret: str, token: str) -> CallSession | None:
+        try:
+            payload, mac = token.rsplit(".", 1)
+            if not secret or not hmac.compare_digest(self._mac(secret, payload), mac):
+                return None
+            data = json.loads(zlib.decompress(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))))
+            now = time.time()
+            if data["exp"] < now:
+                return None
+            self._used = {k: v for k, v in self._used.items() if v > now}
+            if mac in self._used:
+                return None
+            self._used[mac] = data["exp"]
+            return CallSession.model_validate(data["s"])
+        except Exception:
+            return None

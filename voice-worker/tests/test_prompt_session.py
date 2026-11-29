@@ -33,3 +33,17 @@ def test_session_store_is_single_use_and_expires(session, monkeypatch):
     store.put("t2", session)
     base[0] += 11
     assert store.take("t2") is None  # expired
+
+
+def test_signed_token_works_across_instances_and_cannot_be_forged():
+    from app.session import SignedSessions
+    sess = CallSession(call_id="c", org_id="o", lead_id="l", project_id="p", customer_name="A", company_name="C",
+                       project_name="P", kb_status="approved", facts={"a": "b"})
+    issuer, other_instance = SignedSessions(300), SignedSessions(300)
+    tok = issuer.issue("secret", sess)
+    assert other_instance.take("secret", tok).facts == {"a": "b"}  # a different instance accepts it
+    assert other_instance.take("secret", tok) is None  # second use on the same instance refused
+    assert SignedSessions(300).take("wrong", tok) is None  # wrong secret
+    payload, mac = tok.rsplit(".", 1)
+    assert SignedSessions(300).take("secret", payload + "x." + mac) is None  # edited payload
+    assert SignedSessions(-1).take("secret", SignedSessions(-1).issue("secret", sess)) is None  # expired
