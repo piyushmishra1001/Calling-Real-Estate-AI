@@ -92,7 +92,7 @@ async function start() {
     const m = JSON.parse(e.data);
     if (m.event === "media") play(m.media.payload); else if (m.event === "clear") clearPlayback();
   };
-  ws.onclose = (e) => { stop(e.code === 4401 ? (callToken ? "This call link has expired or was already used. Start it again from the CRM." : "Wrong test key.") : e.code === 4409 ? "Another test call is in progress. Try again shortly." : e.code === 1011 ? "The worker is missing its API keys." : "Call ended."); };
+  ws.onclose = (e) => { stop(e.code === 4401 ? (callToken ? "This call link has expired or was already used. Start it again from the CRM." : "Wrong test key.") : e.code === 4409 ? "Another test call is in progress. Try again shortly." : e.code === 1011 ? (e.reason ? "Call failed: " + e.reason : "The worker is missing its API keys.") : "Call ended (code " + e.code + (e.reason ? ", " + e.reason : "") + ")."); };
   ws.onerror = () => setStatus("Could not connect.");
 }
 function stop(msg) {

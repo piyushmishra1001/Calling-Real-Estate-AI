@@ -113,6 +113,7 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
         return
     async with _test_lock:
         await websocket.accept()
+        logger.info("Test call: browser connected ({} mode)", "crm" if session is not None else "demo")
         from .bot import run_call
         from .browser import BROWSER_RATE, LogEvents, demo_session
         from .events import EventClient
@@ -129,8 +130,13 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
             )
         except asyncio.TimeoutError:
             logger.info("Test call ended: three minute limit")
-        except Exception:
+            logger.info("Test call: pipeline finished normally")
+        except Exception as e:
             logger.exception("Test call failed")
+            try:  # tell the browser why, so the page can show it instead of a bare "Call ended."
+                await websocket.close(code=1011, reason=f"{type(e).__name__}: {str(e)[:100]}")
+            except Exception:
+                pass
 
 
 @app.get("/test/sarvam-llm")
