@@ -1,4 +1,5 @@
 import "server-only";
+import { friendlyError } from "@/lib/friendly-error";
 import { createHash, randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { createAdminClient } from "./supabase/admin";
@@ -37,7 +38,7 @@ export async function inviteUser(args: { orgId: string; email: string; role: "pa
     .insert({ org_id: args.orgId, email, role: args.role, token_hash: tokenHash, invited_by: args.invitedBy, project_ids: args.projectIds ?? [] })
     .select("id")
     .single();
-  if (error || !inv) return { ok: false, error: error?.message ?? "Could not create the invitation." };
+  if (error || !inv) return { ok: false, error: friendlyError(error, "Could not create the invitation.") };
 
   const redirectTo = `${await siteUrl()}/auth/callback?next=/reset-password`;
   if (emailConfigured()) {
@@ -46,7 +47,7 @@ export async function inviteUser(args: { orgId: string; email: string; role: "pa
     const url = link?.properties?.action_link;
     if (linkError || !url) {
       await admin.from("invitations").delete().eq("id", inv.id);
-      return { ok: false, error: `Could not create the invitation: ${linkError?.message ?? "no link"}` };
+      return { ok: false, error: friendlyError(linkError, "Could not create the invitation. Please try again.") };
     }
     const mail = actionEmail({
       heading: "You've been invited to LeadPilot AI",
@@ -63,7 +64,7 @@ export async function inviteUser(args: { orgId: string; email: string; role: "pa
     if (!sent.ok) {
       await admin.from("invitations").delete().eq("id", inv.id);
       if (link?.user?.id) await admin.auth.admin.deleteUser(link.user.id);
-      return { ok: false, error: `Could not send the invitation: ${sent.error}` };
+      return { ok: false, error: "We could not send the invitation email. Please try again in a few minutes." };
     }
     return { ok: true, invitationId: inv.id };
   }
@@ -71,7 +72,7 @@ export async function inviteUser(args: { orgId: string; email: string; role: "pa
   const { error: mailError } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo });
   if (mailError) {
     await admin.from("invitations").delete().eq("id", inv.id);
-    return { ok: false, error: `Could not send the invitation: ${mailError.message}` };
+    return { ok: false, error: friendlyError(mailError, "We could not send the invitation email. Please try again.") };
   }
   return { ok: true, invitationId: inv.id };
 }

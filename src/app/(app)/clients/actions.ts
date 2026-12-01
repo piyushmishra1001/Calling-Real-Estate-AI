@@ -16,7 +16,7 @@ export async function inviteClient(_: ClientState, form: FormData): Promise<Clie
   if (!r.ok) return { error: r.error };
   await audit(s, "client.invite", "invitation", r.invitationId, { email, projectIds });
   revalidatePath("/clients");
-  if (r.link) return { message: `The email could not be sent, so send ${email} this link yourself (it works once): ${r.link}` };
+  if (r.link) return { message: `We could not email ${email}. Send them this link yourself: ${r.link}` };
   return { message: `Invitation sent to ${email}.` };
 }
 

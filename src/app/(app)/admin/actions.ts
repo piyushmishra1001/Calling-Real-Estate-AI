@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inviteUser } from "@/lib/invite";
 import { PLAN_PRESETS } from "@/lib/plans";
+import { friendlyError } from "@/lib/friendly-error";
 
 export type AdminState = { error?: string; message?: string } | undefined;
 
@@ -22,7 +23,7 @@ export async function createPartner(_: AdminState, form: FormData): Promise<Admi
 
   const supabase = await createClient();
   const { data: org, error } = await supabase.from("organizations").insert({ name }).select("id").single();
-  if (error || !org) return { error: error?.message ?? "Could not create the partner." };
+  if (error || !org) return { error: friendlyError(error, "Could not create the partner.") };
   await supabase.from("org_entitlements").update({ plan, included_minutes: preset.minutes, seats: preset.seats, monthly_minute_limit: preset.minutes, daily_call_limit: preset.dailyCalls }).eq("org_id", org.id);
 
   const r = await inviteUser({ orgId: org.id, email, role: "partner_admin", invitedBy: s.userId, shareLinkIfEmailFails: true });
@@ -68,7 +69,7 @@ export async function updateEntitlements(_: AdminState, form: FormData): Promise
   const patch = { plan: String(form.get("plan") ?? "crm"), included_minutes: n("monthly_minute_limit"), monthly_minute_limit: n("monthly_minute_limit"), daily_call_limit: n("daily_call_limit"), seats: Math.max(1, n("seats")), updated_at: new Date().toISOString() };
   const supabase = await createClient();
   const { error } = await supabase.from("org_entitlements").update(patch).eq("org_id", orgId);
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyError(error, "Could not save the limits.") };
   await audit(s, "entitlements.update", "organization", orgId, patch);
   revalidatePath("/admin/partners");
   return { message: "Saved." };
@@ -113,7 +114,7 @@ export async function createProject(_: AdminState, form: FormData): Promise<Admi
     category: String(form.get("category") ?? "") || null, configurations: list(form.get("configurations")),
     possession: String(form.get("possession") ?? "") || null, site_visit_address: String(form.get("site_visit_address") ?? "") || null, created_by: s.userId,
   }).select("id").single();
-  if (error || !data) return { error: error?.message ?? "Could not create the project." };
+  if (error || !data) return { error: friendlyError(error, "Could not create the project.") };
   await audit(s, "project.create", "project", data.id, { name });
   redirect(`/admin/projects/${data.id}`);
 }
@@ -151,7 +152,7 @@ export async function createKbDraft(_: AdminState, form: FormData): Promise<Admi
   const { data, error } = await supabase.from("project_kb_versions").insert({
     project_id: projectId, version: (last?.version ?? 0) + 1, facts, faqs, status: "draft", source_document: String(form.get("source") ?? "") || "entered manually",
   }).select("id").single();
-  if (error || !data) return { error: error?.message ?? "Could not save." };
+  if (error || !data) return { error: friendlyError(error, "Could not save.") };
   await audit(s, "kb.draft", "project_kb_versions", data.id, { projectId });
   revalidatePath(`/admin/projects/${projectId}`);
   return { message: "Draft saved. Submit it for review when the facts are checked against the source." };
@@ -174,7 +175,7 @@ export async function saveAndApproveKb(_: AdminState, form: FormData): Promise<A
   const { data, error } = await supabase.from("project_kb_versions").insert({
     project_id: projectId, version: (last?.version ?? 0) + 1, facts, faqs, status: "pending_review", source_document: String(form.get("source") ?? "") || "entered manually",
   }).select("id").single();
-  if (error || !data) return { error: error?.message ?? "Could not save." };
+  if (error || !data) return { error: friendlyError(error, "Could not save.") };
   await audit(s, "kb.draft", "project_kb_versions", data.id, { projectId });
   const { error: approveErr } = await supabase.rpc("approve_kb_version", { p_id: data.id });
   revalidatePath(`/admin/projects/${projectId}`);

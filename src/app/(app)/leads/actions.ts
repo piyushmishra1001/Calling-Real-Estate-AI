@@ -1,5 +1,7 @@
 "use server";
 
+import { friendlyError } from "@/lib/friendly-error";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, requireRole } from "@/lib/auth";
@@ -61,7 +63,7 @@ export async function importLeads(_: ImportState, form: FormData): Promise<Impor
   for (let i = 0; i < rows.length; i += CHUNK) {
     const { error, count } = await supabase.from("leads").insert(rows.slice(i, i + CHUNK), { count: "exact" });
     if (error) {
-      return { error: `Import stopped after ${inserted} leads: ${error.message}` };
+      return { error: `Import stopped after ${inserted} leads: ${friendlyError(error, "a problem saving")}` };
     }
     inserted += count ?? 0;
   }

@@ -1,5 +1,7 @@
 "use server";
 
+import { friendlyError } from "@/lib/friendly-error";
+
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -80,7 +82,7 @@ export async function setNewPassword(_: FormState, form: FormData): Promise<Form
   if (!data.user) return { error: "This link has expired. Request a new one." };
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyError(error, "Could not update your password. Please try again.") };
   redirect("/dashboard");
 }
 

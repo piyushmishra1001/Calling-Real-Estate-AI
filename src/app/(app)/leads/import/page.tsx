@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ImportForm } from "@/components/import-form";
@@ -14,7 +15,7 @@ export default async function ImportPage() {
     <>
       <PageHeader title="Import leads" subtitle="Upload a CSV of existing enquiries for one project." />
       {(projects ?? []).length === 0 ? (
-        <Notice>Add a project first (Projects in the menu), then come back to add leads.</Notice>
+        <Notice>You need a project before you can add leads. <Link href="/projects" className="font-semibold underline">Click here to add a project</Link>.</Notice>
       ) : (
         <ImportForm projects={projects!} employees={(employees ?? []).map((e) => ({ id: e.id, name: e.full_name ?? e.email ?? e.id }))} />
       )}

@@ -17,7 +17,7 @@ export default async function NewLeadPage() {
     <>
       <PageHeader title="Add lead" subtitle="Enter one enquiry by hand. For many at once, use Import CSV." actions={<Link href="/leads" className={btnGhost}>Back</Link>} />
       {(projects ?? []).length === 0 ? (
-        <Notice>Add a project first (Projects in the menu), then come back to add leads.</Notice>
+        <Notice>You need a project before you can add leads. <Link href="/projects" className="font-semibold underline">Click here to add a project</Link>.</Notice>
       ) : (
         <Card>
           <ActionForm action={createLead} submit="Add lead" className="space-y-4">

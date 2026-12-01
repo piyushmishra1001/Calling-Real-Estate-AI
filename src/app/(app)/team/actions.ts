@@ -21,7 +21,7 @@ export async function inviteEmployee(_: TeamState, form: FormData): Promise<Team
   if (!r.ok) return { error: r.error };
   await audit(s, "team.invite", "invitation", r.invitationId, { email, role: "partner_employee" });
   revalidatePath("/team");
-  if (r.link) return { message: `The email could not be sent, so send ${email} this invitation link yourself (it works once): ${r.link}` };
+  if (r.link) return { message: `We could not email ${email}. Send them this link yourself: ${r.link}` };
   return { message: `Invitation sent to ${email}.` };
 }
 
