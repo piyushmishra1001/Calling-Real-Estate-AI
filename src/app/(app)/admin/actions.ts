@@ -243,3 +243,16 @@ export async function deletePartner(form: FormData) {
   revalidatePath("/admin/partners");
   redirect("/admin/partners");
 }
+
+// Only the platform owner decides who gets white label and whether "Powered by" is hidden.
+export async function setWhiteLabel(form: FormData) {
+  const s = await requireRole("super_admin");
+  const id = String(form.get("id"));
+  const enabled = form.get("enabled") === "on";
+  const hide = enabled && form.get("hide") === "on";
+  const supabase = await createClient();
+  const { error } = await supabase.from("organizations").update({ white_label_enabled: enabled, hide_powered_by: hide }).eq("id", id);
+  if (error) return;
+  await audit(s, "partner.white_label", "organization", id, { enabled, hide });
+  revalidatePath("/admin/partners");
+}

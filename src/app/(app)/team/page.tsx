@@ -9,8 +9,8 @@ export default async function TeamPage() {
   const s = await requireRole("partner_admin");
   const supabase = await createClient();
   const [{ data: members }, { data: invites }, { data: ent }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email, role, is_active").order("created_at"),
-    supabase.from("invitations").select("id, email, expires_at, accepted_at").is("accepted_at", null),
+    supabase.from("profiles").select("id, full_name, email, role, is_active").neq("role", "client_viewer").order("created_at"),
+    supabase.from("invitations").select("id, email, expires_at, accepted_at").neq("role", "client_viewer").is("accepted_at", null),
     supabase.from("org_entitlements").select("seats, plan").eq("org_id", s.orgId!).maybeSingle(),
   ]);
   const active = (members ?? []).filter((m) => m.is_active).length;

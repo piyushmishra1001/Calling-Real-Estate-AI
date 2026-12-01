@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
 import { createAdminClient } from "./supabase/admin";
 
-export type Role = "super_admin" | "partner_admin" | "partner_employee";
+export type Role = "super_admin" | "partner_admin" | "partner_employee" | "client_viewer";
 
 export type Session = {
   userId: string;
@@ -64,7 +64,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 export async function requireRole(...allowed: Role[]): Promise<Session> {
   const s = await getSession();
   if (!s) redirect("/login?reason=no-access");
-  if (!allowed.includes(s.role)) redirect("/dashboard");
+  if (!allowed.includes(s.role)) redirect(s.role === "client_viewer" ? "/portal" : "/dashboard");
   return s;
 }
 

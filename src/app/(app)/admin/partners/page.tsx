@@ -4,7 +4,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { ActionForm } from "@/components/simple-form";
 import { Badge, Card, Notice, PageHeader, btnDanger, btnGhost, input, label, pretty } from "@/components/ui";
 import { PLAN_PRESETS } from "@/lib/plans";
-import { createPartner, deletePartner, reinvitePartnerAdmin, setPartnerStatus, updateEntitlements } from "../actions";
+import { setWhiteLabel, createPartner, deletePartner, reinvitePartnerAdmin, setPartnerStatus, updateEntitlements } from "../actions";
 
 export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error: pageError } = await searchParams;
@@ -15,6 +15,9 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
     supabase.from("org_entitlements").select("*"),
     supabase.from("profiles").select("org_id, role, email, is_active"),
   ]);
+  // Read separately so this page still works before the white-label migration is applied.
+  const { data: wl } = await supabase.from("organizations").select("id, white_label_enabled, hide_powered_by");
+  const wlBy = new Map((wl ?? []).map((w) => [w.id, w]));
   const entBy = new Map((ents ?? []).map((e) => [e.org_id, e]));
   return (
     <>
@@ -44,6 +47,14 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                   <div><label className={label}>Daily calls</label><input name="daily_call_limit" type="number" min={0} defaultValue={e.daily_call_limit} className={input} /></div>
                   <div><label className={label}>Seats</label><input name="seats" type="number" min={1} defaultValue={e.seats} className={input} /></div>
                 </ActionForm>
+              )}
+              {wlBy.has(o.id) && (
+                <form action={setWhiteLabel} className="mt-3 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-sm">
+                  <input type="hidden" name="id" value={o.id} />
+                  <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={wlBy.get(o.id)?.white_label_enabled} />White label</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" name="hide" defaultChecked={wlBy.get(o.id)?.hide_powered_by} />Hide &quot;Powered by&quot;</label>
+                  <button className={btnGhost}>Save</button>
+                </form>
               )}
               <div className="mt-3 flex flex-wrap items-start gap-2 border-t border-slate-100 pt-3">
                 <form action={setPartnerStatus}><input type="hidden" name="id" value={o.id} />

@@ -20,7 +20,7 @@ export type InviteResult = { ok: true; invitationId: string; link?: string; emai
  * the auth user appears and derives org + role from it), then Supabase emails the link. If the email
  * cannot be sent, the invitation is removed so nothing dangles.
  */
-export async function inviteUser(args: { orgId: string; email: string; role: "partner_admin" | "partner_employee"; invitedBy: string; shareLinkIfEmailFails?: boolean }): Promise<InviteResult> {
+export async function inviteUser(args: { orgId: string; email: string; role: "partner_admin" | "partner_employee" | "client_viewer"; projectIds?: string[]; invitedBy: string; shareLinkIfEmailFails?: boolean }): Promise<InviteResult> {
   const email = args.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Enter a valid email address." };
   const admin = createAdminClient();
@@ -34,7 +34,7 @@ export async function inviteUser(args: { orgId: string; email: string; role: "pa
   const tokenHash = createHash("sha256").update(randomBytes(32)).digest("hex");
   const { data: inv, error } = await admin
     .from("invitations")
-    .insert({ org_id: args.orgId, email, role: args.role, token_hash: tokenHash, invited_by: args.invitedBy })
+    .insert({ org_id: args.orgId, email, role: args.role, token_hash: tokenHash, invited_by: args.invitedBy, project_ids: args.projectIds ?? [] })
     .select("id")
     .single();
   if (error || !inv) return { ok: false, error: error?.message ?? "Could not create the invitation." };

@@ -11,7 +11,7 @@ export async function inviteEmployee(_: TeamState, form: FormData): Promise<Team
   const s = await requireRole("partner_admin");
   const supabase = await createClient();
   const [{ count: used }, { data: ent }] = await Promise.all([
-    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("is_active", true),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("is_active", true).neq("role", "client_viewer"),
     supabase.from("org_entitlements").select("seats").eq("org_id", s.orgId!).maybeSingle(),
   ]);
   if (ent && (used ?? 0) >= ent.seats) return { error: `Your plan includes ${ent.seats} seats and all are in use. Ask LeadPilot to upgrade.` };
