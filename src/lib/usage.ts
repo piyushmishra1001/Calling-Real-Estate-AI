@@ -1,0 +1,49 @@
+/** Billing rule: a connected call under 15 seconds is free; from 15 seconds up the whole call is billed per second. */
+export const GRACE_SECONDS = 15;
+export const SHORT_CALL_ALERT_SHARE = 0.3; // flag a customer when over 30% of connected calls are free
+export const SHORT_CALL_ALERT_MIN_CALLS = 10; // ...but only once there are enough calls to mean something
+
+export type UsageCall = {
+  connected: boolean;
+  duration_seconds: number;
+  stt_cost_inr?: number | string | null;
+  tts_cost_inr?: number | string | null;
+  llm_cost_inr?: number | string | null;
+  orchestration_cost_inr?: number | string | null;
+  telephony_cost_inr?: number | string | null;
+};
+
+export const isBillable = (c: Pick<UsageCall, "connected" | "duration_seconds">) => c.connected && c.duration_seconds >= GRACE_SECONDS;
+
+const cost = (c: UsageCall) =>
+  [c.stt_cost_inr, c.tts_cost_inr, c.llm_cost_inr, c.orchestration_cost_inr, c.telephony_cost_inr].reduce<number>((a, v) => a + Number(v ?? 0), 0);
+
+export function summariseUsage(calls: UsageCall[]) {
+  const connected = calls.filter((c) => c.connected);
+  const billable = connected.filter(isBillable);
+  const free = connected.length - billable.length;
+  const billableSeconds = billable.reduce((a, c) => a + c.duration_seconds, 0);
+  const freeSeconds = connected.filter((c) => !isBillable(c)).reduce((a, c) => a + c.duration_seconds, 0);
+  const totalCost = connected.reduce((a, c) => a + cost(c), 0);
+  const shortShare = connected.length ? free / connected.length : 0;
+  return {
+    attempted: calls.length,
+    connected: connected.length,
+    billable: billable.length,
+    free,
+    billableMinutes: billableSeconds / 60,
+    freeMinutes: freeSeconds / 60,
+    shortShare,
+    shortCallAlert: connected.length >= SHORT_CALL_ALERT_MIN_CALLS && shortShare > SHORT_CALL_ALERT_SHARE,
+    totalCost,
+    // What every billable minute really costs you once the free calls are paid for too. Null until something is billable.
+    costPerBillableMinute: billableSeconds > 0 ? totalCost / (billableSeconds / 60) : null,
+    averageSeconds: connected.length ? connected.reduce((a, c) => a + c.duration_seconds, 0) / connected.length : 0,
+  };
+}
+
+/** Lowest price per billable minute that covers cost, at a chosen margin (0.5 = 50% margin on price). */
+export function priceFloor(costPerBillableMinute: number | null, margin = 0.5): number | null {
+  if (costPerBillableMinute == null || margin >= 1) return null;
+  return costPerBillableMinute / (1 - margin);
+}

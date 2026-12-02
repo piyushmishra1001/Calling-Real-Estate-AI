@@ -18,6 +18,7 @@ const NAV: { href: string; label: string; icon: string; roles: Role[]; calling?:
   { href: "/projects", icon: "ri-building-line", label: "Projects", roles: ["partner_admin", "partner_employee"] },
   { href: "/campaigns", icon: "ri-megaphone-line", label: "Campaigns", roles: ["partner_admin"], calling: true },
   { href: "/team", icon: "ri-team-line", label: "Team", roles: ["partner_admin"] },
+  { href: "/usage", icon: "ri-bar-chart-2-line", label: "Usage", roles: ["partner_admin", "super_admin"], calling: true },
   { href: "/clients", icon: "ri-user-shared-line", label: "Client access", roles: ["partner_admin"] },
   { href: "/branding", icon: "ri-palette-line", label: "Branding", roles: ["partner_admin"] },
   { href: "/admin/partners", icon: "ri-community-line", label: "Partners", roles: ["super_admin"] },
