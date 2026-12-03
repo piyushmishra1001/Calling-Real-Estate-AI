@@ -9,14 +9,16 @@ export type Industry = {
 export const INDUSTRIES: Industry[] = [
   {
     id: "property", name: "Real estate", icon: "🏠", status: "built",
-    job: "Calls new enquiries, answers questions about the project, and books the site visit.",
-    outcome: "Site visit requested", slot: "Sunday evening", next: "Your team confirms the time", who: "Buyer", place: "Example call · sample project",
+    job: "Calls new enquiries, answers questions about the project, and requests a site visit.",
+    outcome: "Site visit requested", slot: "Monday, 6 PM", next: "Your team confirms the time", who: "Buyer", place: "Example call · sample project",
     turns: [
-      { who: "riya", text: "Hello Mr Shah, I am Riya, an AI assistant calling for Sample Developers about your enquiry on Lakeview Residences. Is now a good time for one minute?" },
-      { who: "cust", text: "Yes. Can I see the flat this weekend?" },
-      { who: "riya", text: "Of course. Would Saturday or Sunday suit you better?" },
-      { who: "cust", text: "Sunday, in the evening." },
-      { who: "riya", text: "Lovely. I have noted Sunday evening and requested your visit. A colleague will confirm the exact time and meet you at the site. Thank you, Mr Shah!" },
+      { who: "riya", text: "Hi Mr Shah, I’m Riya, the AI property assistant for Lakeview Residences. Are you still exploring a new home?" },
+      { who: "cust", text: "Yes, a two-bedroom home. Connectivity is important to me." },
+      { who: "riya", text: "I understand. It makes sense to check the commute before deciding. When would you like to visit?" },
+      { who: "cust", text: "Monday, second half." },
+      { who: "riya", text: "Great. Would Monday at 3 PM or 6 PM suit you better? We’ll have the availability confirmed." },
+      { who: "cust", text: "Six works for me." },
+      { who: "riya", text: "Perfect. I’ll request Monday at six. Our team will confirm your visit and help with the connectivity details. Thank you!" },
     ],
   },
   {
@@ -72,13 +74,13 @@ export const INDUSTRIES: Industry[] = [
   {
     id: "store", name: "Online stores", icon: "📦", status: "pilot",
     job: "Confirms cash-on-delivery orders and helps customers finish the order they started.",
-    outcome: "Order confirmed", slot: "Delivery on Friday", next: "Your team ships it", who: "Customer", place: "Example call · sample store",
+    outcome: "Order preference recorded", slot: "Delivery on Friday", next: "Your team confirms dispatch", who: "Customer", place: "Example call · sample store",
     turns: [
       { who: "riya", text: "Hello Ms Gupta, I am Riya, an AI assistant calling for Sample Store to confirm your cash-on-delivery order. Is now a good time?" },
       { who: "cust", text: "Yes, go ahead." },
       { who: "riya", text: "Your order is ready to ship to the address you gave. Shall I confirm delivery for Friday?" },
       { who: "cust", text: "Yes, Friday is fine." },
-      { who: "riya", text: "Lovely, it is confirmed for Friday. Thank you, Ms Gupta!" },
+      { who: "riya", text: "Lovely, I have noted Friday as your preferred delivery day. The team will confirm. Thank you, Ms Gupta!" },
     ],
   },
 ];
