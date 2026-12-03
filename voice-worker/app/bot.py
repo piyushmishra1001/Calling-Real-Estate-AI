@@ -54,7 +54,7 @@ class SafetyGuard(FrameProcessor):
             self._state.customer_spoke = True
             if self._ended:
                 return  # the call is already closing; ignore anything else the customer says
-            d = decide(frame.text, language=self._s.language, company=self._s.company_name)
+            d = decide(frame.text, language=self._s.language, company=self._s.project_name)
             if d is not None:
                 base = {"call_id": self._s.call_id, "org_id": self._s.org_id, "lead_id": self._s.lead_id, "project_id": self._s.project_id}
                 if d.intent == "opt_out":
@@ -211,7 +211,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     @transport.event_handler("on_client_connected")
     async def _connected(_t, _c):
         started["at"] = time.monotonic()
-        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name))])
+        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name))])
 
     @transport.event_handler("on_client_disconnected")
     async def _disconnected(_t, _c):
