@@ -2,9 +2,14 @@ import { createHash } from "node:crypto";
 import { normalizePhone } from "./phone";
 
 export const PILOT_INTERESTS = [
-  { value: "residential", label: "Apartments and homes" },
-  { value: "commercial", label: "Offices and shops" },
-  { value: "plots", label: "Plots and villas" },
+  { value: "residential", label: "Real estate: apartments and homes" },
+  { value: "commercial", label: "Real estate: offices and shops" },
+  { value: "plots", label: "Real estate: plots and villas" },
+  { value: "finance", label: "Loans, insurance or finance" },
+  { value: "support", label: "Customer support" },
+  { value: "education", label: "Education and admissions" },
+  { value: "health", label: "Clinics and healthcare" },
+  { value: "store", label: "Online store" },
   { value: "bpo", label: "I run a sales or BPO team" },
   { value: "other", label: "Something else" },
 ] as const;

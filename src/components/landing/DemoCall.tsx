@@ -2,16 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const TURNS = [
-  { who: "riya", text: "Hello Mr Shah, I am Riya, an AI assistant calling for Sample Developers about your enquiry on Lakeview Residences. Is now a good time for one minute?" },
-  { who: "cust", text: "Yes. Can I see the flat this weekend?" },
-  { who: "riya", text: "Of course. Would Saturday or Sunday suit you better?" },
-  { who: "cust", text: "Sunday, in the evening." },
-  { who: "riya", text: "Lovely. I have noted Sunday evening and requested your visit. A colleague will confirm the exact time and meet you at the site. Thank you, Mr Shah!" },
-] as const;
+import { INDUSTRIES } from "./industries";
 
 /** An example call that plays itself once it is on screen, then shows the record it leaves on the lead. */
 export function DemoCall() {
+  const [ind, setInd] = useState(0);
+  const industry = INDUSTRIES[ind];
+  const TURNS = industry.turns;
   const [shown, setShown] = useState(0);
   const [typing, setTyping] = useState(false);
   const [run, setRun] = useState(0);
@@ -32,7 +29,7 @@ export function DemoCall() {
       timers.current.push(setTimeout(() => { setTyping(false); setShown(i + 1); }, t));
       t += 700;
     });
-  }, []);
+  }, [TURNS]);
 
   useEffect(() => {
     const el = root.current;
@@ -46,24 +43,31 @@ export function DemoCall() {
   const done = shown >= TURNS.length;
   const speaking = typing || (!done && shown > 0);
   return (
-    <div className="card call" ref={root} aria-label="Example call and the record it leaves on the lead">
-      <div className="cap"><span>Example call · sample project</span><button type="button" className="replay" onClick={() => { started.current = true; setRun((r) => r + 1); }}>{done ? "↻ Replay" : "▶ Play call"}</button></div>
+    <div className="card call" ref={root} aria-label="Example call and the record it leaves">
+      <div className="cap"><span>{industry.place}</span><button type="button" className="replay" onClick={() => { started.current = true; setRun((r) => r + 1); }}>{done ? "↻ Replay" : "▶ Play call"}</button></div>
+      <div className="inds" role="tablist" aria-label="Choose an industry">
+        {INDUSTRIES.map((x, i) => (
+          <button key={x.id} type="button" role="tab" aria-selected={i === ind} className={i === ind ? "on" : ""} onClick={() => { started.current = true; setInd(i); setRun((r) => r + 1); }}>
+            <span aria-hidden="true">{x.icon}</span> {x.name}
+          </button>
+        ))}
+      </div>
       <div className={`wave ${speaking ? "live" : ""}`} aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 9) * 0.08}s` }} />)}</div>
       <div className="chat" aria-live="polite">
         {TURNS.slice(0, shown).map((t, i) => (
-          <div key={i} className={`bubble ${t.who}`}><span className="who">{t.who === "riya" ? "Riya" : "Buyer"}</span>{t.text}</div>
+          <div key={i} className={`bubble ${t.who}`}><span className="who">{t.who === "riya" ? "Riya" : industry.who}</span>{t.text}</div>
         ))}
         {typing && shown < TURNS.length && (
-          <div className={`bubble ${TURNS[shown].who}`}><span className="who">{TURNS[shown].who === "riya" ? "Riya" : "Buyer"}</span><span className="dots" aria-label="speaking"><i /><i /><i /></span></div>
+          <div className={`bubble ${TURNS[shown].who}`}><span className="who">{TURNS[shown].who === "riya" ? "Riya" : industry.who}</span><span className="dots" aria-label="speaking"><i /><i /><i /></span></div>
         )}
       </div>
       {done && (
         <div className="record">
-          <b><span aria-hidden="true">✓</span> Saved on the lead</b>
+          <b><span aria-hidden="true">✓</span> Saved on the record</b>
           <dl>
-            <dt>Result</dt><dd><span className="tag">Site visit requested</span></dd>
-            <dt>Slot</dt><dd>Sunday evening</dd>
-            <dt>Next</dt><dd>Your team confirms the time</dd>
+            <dt>Result</dt><dd><span className="tag">{industry.outcome}</span></dd>
+            <dt>Slot</dt><dd>{industry.slot}</dd>
+            <dt>Next</dt><dd>{industry.next}</dd>
             <dt>Proof</dt><dd>Full transcript and call length</dd>
           </dl>
         </div>

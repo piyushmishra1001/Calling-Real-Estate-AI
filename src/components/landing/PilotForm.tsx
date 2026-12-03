@@ -24,7 +24,7 @@ export function PilotForm() {
       {state?.error && <p className="err" role="alert">{state.error}</p>}
       <div className="row"><label htmlFor="p-name">Your name</label><input id="p-name" name="name" type="text" autoComplete="name" required placeholder="Asha Rao" /></div>
       <div className="row"><label htmlFor="p-phone">Mobile number</label><input id="p-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required placeholder="98765 43210" /></div>
-      <div className="row"><label htmlFor="p-int">What do you sell? <span style={{ color: "var(--v-soft)" }}>(optional)</span></label>
+      <div className="row"><label htmlFor="p-int">What is your business? <span style={{ color: "var(--v-soft)" }}>(optional)</span></label>
         <select id="p-int" name="interest" defaultValue=""><option value="">Choose one</option>{PILOT_INTERESTS.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}</select></div>
       <div className="hp" aria-hidden="true"><label htmlFor="p-web">Website</label><input id="p-web" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
       <button className="btn btn-primary" style={{ width: "100%" }} disabled={pending}>{pending ? "Sending…" : "Request my pilot"}</button>
