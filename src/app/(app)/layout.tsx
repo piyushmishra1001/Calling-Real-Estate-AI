@@ -4,33 +4,36 @@ import { getSession, type Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../(auth)/actions";
 import { Notice, btnGhost } from "@/components/ui";
-import { Nav } from "@/components/nav";
+import { MobileNav, Nav } from "@/components/nav";
 import { DEFAULT_BRAND_NAME, readableOn, safeBrandColor, safeLogoUrl } from "@/lib/branding";
 
-const NAV: { href: string; label: string; icon: string; roles: Role[]; calling?: boolean }[] = [
-  { href: "/portal", icon: "ri-dashboard-line", label: "My projects", roles: ["client_viewer"] },
-  { href: "/dashboard", icon: "ri-dashboard-line", label: "Dashboard", roles: ["super_admin", "partner_admin", "partner_employee"] },
-  { href: "/approvals", icon: "ri-checkbox-circle-line", label: "Approvals", roles: ["super_admin", "partner_admin", "partner_employee"] },
-  { href: "/leads", icon: "ri-user-search-line", label: "Leads", roles: ["partner_admin", "partner_employee"] },
-  { href: "/insights", icon: "ri-bar-chart-2-line", label: "Insights", roles: ["partner_admin", "partner_employee"] },
-  { href: "/visits", icon: "ri-map-pin-time-line", label: "Site visits", roles: ["partner_admin", "partner_employee"] },
-  { href: "/tasks", icon: "ri-phone-line", label: "Follow-ups", roles: ["partner_admin", "partner_employee"] },
-  { href: "/projects", icon: "ri-building-line", label: "Projects", roles: ["partner_admin", "partner_employee"] },
-  { href: "/campaigns", icon: "ri-megaphone-line", label: "Campaigns", roles: ["partner_admin"], calling: true },
-  { href: "/team", icon: "ri-team-line", label: "Team", roles: ["partner_admin"] },
-  { href: "/usage", icon: "ri-bar-chart-2-line", label: "Usage", roles: ["partner_admin", "super_admin"], calling: true },
-  { href: "/clients", icon: "ri-user-shared-line", label: "Client access", roles: ["partner_admin"] },
-  { href: "/branding", icon: "ri-palette-line", label: "Branding", roles: ["partner_admin"] },
-  { href: "/admin/partners", icon: "ri-community-line", label: "Partners", roles: ["super_admin"] },
-  { href: "/admin/projects", icon: "ri-building-line", label: "Projects", roles: ["super_admin"] },
-  { href: "/admin/calling", icon: "ri-customer-service-2-line", label: "Calling & campaigns", roles: ["super_admin"] },
-  { href: "/admin/audit", icon: "ri-file-list-3-line", label: "Audit log", roles: ["super_admin"] },
+type NavDef = { href: string; label: string; icon: string; roles: Role[]; group: string; primary?: boolean; calling?: boolean };
+const STAFF: Role[] = ["partner_admin", "partner_employee"];
+const NAV: NavDef[] = [
+  { href: "/portal", icon: "ri-home-5-line", label: "My projects", group: "Work", primary: true, roles: ["client_viewer"] },
+  { href: "/dashboard", icon: "ri-home-5-line", label: "Home", group: "Work", primary: true, roles: ["super_admin", "partner_admin", "partner_employee"] },
+  { href: "/leads", icon: "ri-user-heart-line", label: "Leads", group: "Work", primary: true, roles: STAFF },
+  { href: "/visits", icon: "ri-map-pin-time-line", label: "Site visits", group: "Work", primary: true, roles: STAFF },
+  { href: "/tasks", icon: "ri-phone-line", label: "Follow-ups", group: "Work", primary: true, roles: STAFF },
+  { href: "/approvals", icon: "ri-checkbox-circle-line", label: "Waiting on you", group: "Work", roles: ["super_admin", ...STAFF] },
+  { href: "/insights", icon: "ri-lightbulb-flash-line", label: "Insights", group: "Work", roles: STAFF },
+  { href: "/projects", icon: "ri-building-line", label: "Projects", group: "Set up", roles: STAFF },
+  { href: "/campaigns", icon: "ri-phone-fill", label: "AI calling", group: "Set up", roles: ["partner_admin"], calling: true },
+  { href: "/team", icon: "ri-team-line", label: "Team", group: "Set up", roles: ["partner_admin"] },
+  { href: "/clients", icon: "ri-user-shared-line", label: "Client access", group: "Set up", roles: ["partner_admin"] },
+  { href: "/branding", icon: "ri-palette-line", label: "Branding", group: "Set up", roles: ["partner_admin"] },
+  { href: "/usage", icon: "ri-pie-chart-2-line", label: "Usage", group: "Money", roles: ["partner_admin", "super_admin"], calling: true },
+  { href: "/admin/partners", icon: "ri-community-line", label: "Partners", group: "Platform", primary: true, roles: ["super_admin"] },
+  { href: "/admin/projects", icon: "ri-building-line", label: "Projects", group: "Platform", primary: true, roles: ["super_admin"] },
+  { href: "/admin/calling", icon: "ri-customer-service-2-line", label: "AI calling", group: "Platform", primary: true, roles: ["super_admin"] },
+  { href: "/admin/requests", icon: "ri-mail-send-line", label: "Pilot requests", group: "Platform", roles: ["super_admin"] },
+  { href: "/admin/audit", icon: "ri-file-list-3-line", label: "Activity log", group: "Platform", roles: ["super_admin"] },
 ];
 
 const ROLE_LABEL: Record<Role, string> = {
-  super_admin: "Super Admin",
-  partner_admin: "Partner Admin",
-  partner_employee: "Employee",
+  super_admin: "Platform owner",
+  partner_admin: "Admin",
+  partner_employee: "Team member",
   client_viewer: "Client",
 };
 
@@ -49,43 +52,51 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
   const links = NAV.filter((n) => n.roles.includes(session.role) && (!n.calling || session.callingEnabled) && (n.href !== "/branding" || brand.enabled));
 
+  const items = links.map(({ href, label, icon, group, primary }) => ({ href, label, icon, group, primary }));
+  const who = session.fullName ?? session.email;
+  const brandMark = brand.logo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={brand.logo} alt={brand.name ?? session.orgName ?? DEFAULT_BRAND_NAME} className="h-8 w-auto max-w-[160px] object-contain" />
+  ) : (
+    <span className="font-[family-name:var(--v-display)] text-xl font-semibold tracking-tight text-[var(--brand)]">{brand.name ?? DEFAULT_BRAND_NAME}</span>
+  );
+
   return (
     <div
       className="flex min-h-screen flex-col md:flex-row"
       style={brand.color ? ({ "--brand": brand.color, "--brand-soft": `color-mix(in srgb, ${brand.color} 12%, white)`, "--brand-ink": readableOn(brand.color) } as React.CSSProperties) : undefined}
     >
-      <aside className="border-b border-[var(--border-default)] bg-white md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
-        <div className="px-5 py-5">
-          {brand.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={brand.logo} alt={brand.name ?? session.orgName ?? DEFAULT_BRAND_NAME} className="mb-1 h-9 w-auto max-w-[180px] object-contain" />
-          ) : (
-            <div className="text-lg font-semibold tracking-tight text-[var(--brand)]">{brand.name ?? DEFAULT_BRAND_NAME}</div>
-          )}
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--v-surface)] px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] md:hidden">
+        <div className="min-w-0">{brandMark}{session.orgName && brand.name ? <div className="truncate text-xs text-[var(--text-body)]">{session.orgName}</div> : null}</div>
+        {items.length <= 1 && <form action={signOut}><button className="min-h-11 px-2 text-sm font-medium text-[var(--text-body)]">Sign out</button></form>}
+      </header>
+      <aside className="hidden bg-[var(--v-surface)] md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:overflow-y-auto md:border-r md:border-[var(--border-subtle)]">
+        <div className="px-5 py-6">
+          {brandMark}
           <div className="mt-0.5 truncate text-xs text-[var(--text-body)]">{brand.name || brand.logo ? (brand.name ? session.orgName : null) : session.orgName ?? "Platform"}</div>
         </div>
-        <Nav items={links.map(({ href, label, icon }) => ({ href, label, icon }))} />
-        <div className="mt-auto hidden border-t border-[var(--border-subtle)] p-4 md:block">
+        <Nav items={items} />
+        <div className="mt-auto border-t border-[var(--border-subtle)] p-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)]" aria-hidden="true">
-              {(session.fullName ?? session.email).trim().charAt(0).toUpperCase()}
+              {who.trim().charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <div className="truncate text-sm font-medium text-[var(--text-title)]">{session.fullName ?? session.email}</div>
+              <div className="truncate text-sm font-medium text-[var(--text-title)]">{who}</div>
               <div className="text-xs text-[var(--text-body)]">{ROLE_LABEL[session.role]}</div>
             </div>
           </div>
           <form action={signOut} className="mt-3"><button className={btnGhost + " w-full"}>Sign out</button></form>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8"><div className="mx-auto w-full max-w-[1216px]">
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-10 md:py-9"><div className="mx-auto w-full max-w-[1100px]">
         {settings?.calling_kill_switch && (
-          <div className="mb-4"><Notice tone="red">Calling is paused platform-wide by LeadPilot. No AI calls will be placed until it is lifted.</Notice></div>
+          <div className="mb-4"><Notice tone="amber">AI calling is paused for everyone right now. No calls will be placed until it is switched back on.</Notice></div>
         )}
         {children}
-        <form action={signOut} className="mt-8 md:hidden"><button className={btnGhost}>Sign out</button></form>
-        {!brand.hide && session.role !== "super_admin" && brand.enabled && <p className="mt-8 text-xs text-[var(--text-body)]">Powered by {DEFAULT_BRAND_NAME}</p>}
+        {!brand.hide && session.role !== "super_admin" && brand.enabled && <p className="mt-10 text-xs text-[var(--text-body)]">Powered by {DEFAULT_BRAND_NAME}</p>}
       </div></main>
+      <MobileNav items={items} signOutAction={signOut} who={who} role={ROLE_LABEL[session.role]} />
     </div>
   );
 }

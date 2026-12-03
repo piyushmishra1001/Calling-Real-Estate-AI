@@ -59,7 +59,7 @@ export default function AuthCallbackPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-2xl border border-[var(--border-default)] bg-white p-6 text-center shadow-[var(--shadow-xs)]">
-        <div className="text-xl font-semibold tracking-tight text-[var(--brand)]">LeadPilot AI</div>
+        <div className="text-xl font-semibold tracking-tight text-[var(--brand)]">Crari AI</div>
         <p className="mt-3 text-sm text-[var(--text-body)]">{failed ? "That link has expired. Redirecting…" : "Signing you in…"}</p>
       </div>
     </main>

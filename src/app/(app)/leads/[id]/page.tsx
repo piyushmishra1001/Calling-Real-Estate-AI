@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, LEAD_TONE, pretty } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, LEAD_TONE, words } from "@/components/ui";
 import { daysAgoIso, dt, inr } from "@/lib/format";
 import { ActionForm } from "@/components/simple-form";
 import { LeadFields } from "@/components/lead-fields";
@@ -50,24 +50,24 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <PageHeader
         title={lead.name}
         subtitle={`${lead.phone} · ${proj?.name ?? ""}`}
-        actions={<div className="flex items-center gap-2"><Badge tone={LEAD_TONE[lead.status] ?? "slate"}>{pretty(lead.status)}</Badge><Link href="/leads" className={btnGhost}>Back</Link>{s.role === "partner_admin" && <DeleteButton action={deleteLead} id={lead.id} label="Delete lead" confirm={`Delete ${lead.name}? This cannot be undone.`} />}</div>}
+        actions={<div className="flex flex-wrap items-center gap-2"><Badge tone={LEAD_TONE[lead.status] ?? "slate"}>{words(lead.status)}</Badge><Link href="/leads" className={btnGhost}>Back</Link>{s.role === "partner_admin" && <DeleteButton action={deleteLead} id={lead.id} label="Delete lead" confirm={`Delete ${lead.name}? This cannot be undone.`} />}</div>}
       />
-      {pageError && <div className="mb-4"><Notice tone="red">{pageError}</Notice></div>}
+      {pageError && <div className="mb-4"><Notice tone="amber">{pageError}</Notice></div>}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <Card title="Details">
+          <Card title="About this lead">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
               {[
-                ["Email", lead.email], ["Source", lead.source], ["Enquiry", lead.enquiry_type], ["Configuration", lead.preferred_config],
+                ["Email", lead.email], ["Source", lead.source], ["Looking for", lead.enquiry_type ? words(lead.enquiry_type) : null], ["Configuration", lead.preferred_config],
                 ["Location", lead.preferred_location], ["Budget", lead.budget ? inr(lead.budget, 0) : null], ["Timeline", lead.purchase_timeline],
-                ["Consent", pretty(lead.consent_status)], ["Last interaction", dt(lead.last_interaction_at)],
+                ["Permission to call", words(lead.consent_status)], ["Last contact", dt(lead.last_interaction_at)],
               ].map(([k, v]) => <div key={k as string}><dt className="text-xs text-slate-500">{k}</dt><dd>{(v as string) || "—"}</dd></div>)}
             </dl>
           </Card>
 
-          <details className="group rounded-2xl border border-[var(--border-default)] bg-white shadow-[var(--shadow-xs)]">
+          <details className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)]">
             <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-sm font-semibold text-slate-800">
-              Edit details <i className="ri-arrow-down-s-line text-lg text-slate-500 transition-transform group-open:rotate-180" aria-hidden />
+              Change details <i className="ri-arrow-down-s-line text-lg text-slate-500 transition-transform group-open:rotate-180" aria-hidden />
             </summary>
             <div className="border-t border-[var(--border-subtle)] p-5">
               <ActionForm action={updateLeadDetails} submit="Save details" className="space-y-3">
@@ -77,10 +77,10 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             </div>
           </details>
 
-          <Card title="Update lead">
+          <Card title="Status and notes">
             {locked ? (
               <p className="text-sm text-slate-600">
-                Status <strong>{pretty(lead.status)}</strong> is managed by the {lead.status.startsWith("visit") ? "site-visit workflow" : lead.status === "do_not_contact" ? "opt-out record (it cannot be reversed here)" : "calling system"}.
+                Status <strong>{words(lead.status)}</strong> updates by itself {lead.status.startsWith("visit") ? "as the site visit moves along" : lead.status === "do_not_contact" ? "because this person asked for no calls (this cannot be changed here)" : "while the AI is calling"}.
               </p>
             ) : (
               <form action={updateLead} className="space-y-3">
@@ -88,7 +88,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div><label className={label}>Status</label>
                     <select name="status" defaultValue={MANUAL_STATUSES.includes(lead.status) ? lead.status : "new"} className={input}>
-                      {MANUAL_STATUSES.map((x) => <option key={x} value={x}>{pretty(x)}</option>)}
+                      {MANUAL_STATUSES.map((x) => <option key={x} value={x}>{words(x)}</option>)}
                     </select></div>
                   <div><label className={label}>Next follow-up</label>
                     <input type="datetime-local" name="next_follow_up_at" defaultValue={lead.next_follow_up_at ? new Date(lead.next_follow_up_at).toISOString().slice(0, 16) : ""} className={input} /></div>
@@ -99,14 +99,14 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             )}
           </Card>
 
-          {(calls ?? []).length > 0 && <Card title="Call history">
+          {(calls ?? []).length > 0 && <Card title="Calls with Riya">
             {(calls ?? []).length === 0 ? <Empty>No calls yet.</Empty> : (
               <ul className="space-y-3">
                 {calls!.map((c) => (
-                  <li key={c.id} className="rounded border border-slate-200 p-3 text-sm">
-                    <div className="flex items-center justify-between"><span>{dt(c.started_at)} · {c.duration_seconds}s</span><Badge tone={c.connected ? "green" : "slate"}>{c.connected ? "Connected" : pretty(c.status)}</Badge></div>
+                  <li key={c.id} className="rounded-xl border border-[var(--border-subtle)] p-3 text-sm">
+                    <div className="flex items-center justify-between"><span>{dt(c.started_at)} · {c.duration_seconds}s</span><Badge tone={c.connected ? "green" : "slate"}>{c.connected ? "Spoke" : words(c.status)}</Badge></div>
                     {Array.isArray(c.transcript) && c.transcript.length > 0 && (
-                      <details className="mt-2"><summary className="cursor-pointer text-xs text-indigo-600">Transcript</summary>
+                      <details className="mt-2"><summary className="cursor-pointer text-xs text-[var(--brand)]">What was said</summary>
                         <div className="mt-2 space-y-1 text-xs">{(c.transcript as Line[]).map((t, i) => <p key={i}><strong>{t.speaker === "riya" ? "Riya" : "Customer"}:</strong> {t.text}</p>)}</div>
                       </details>
                     )}
@@ -116,9 +116,9 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             )}
           </Card>}
 
-          <Card title="Activity">
+          <Card title="History and notes">
             <form action={addNote} className="mb-4 flex gap-2"><input type="hidden" name="id" value={id} /><input name="note" placeholder="Add a note…" className={input} /><button className={btn}>Add</button></form>
-            {(activities ?? []).length === 0 ? <Empty>No activity yet.</Empty> : (
+            {(activities ?? []).length === 0 ? <Empty>Nothing yet. Add a note above to start the history.</Empty> : (
               <ul className="space-y-2 text-sm">
                 {activities!.map((a) => {
                   const who = Array.isArray(a.profiles) ? a.profiles[0] : a.profiles;
@@ -126,7 +126,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                   return (
                     <li key={a.id} className="border-l-2 border-slate-200 pl-3">
                       <div className="text-xs text-slate-500">{dt(a.created_at)} · {who?.full_name ?? who?.email ?? "System"}</div>
-                      <div>{a.kind === "status_change" ? <>Status: {pretty(a.from_status ?? "")} → <strong>{pretty(a.to_status ?? "")}</strong></> : a.kind === "note" ? p.note : pretty(a.kind)}</div>
+                      <div>{a.kind === "status_change" ? <>Status: {words(a.from_status ?? "")} → <strong>{words(a.to_status ?? "")}</strong></> : a.kind === "note" ? p.note : words(a.kind)}</div>
                     </li>
                   );
                 })}
@@ -136,9 +136,22 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         </div>
 
         <div className="space-y-4">
-          <Card title="Lead score">
+          <Card title="Site visit">
+            {(visits ?? []).map((v) => (
+              <div key={v.id} className="mb-2 rounded-xl border border-[var(--border-subtle)] p-2 text-sm">
+                <Badge tone={v.status === "confirmed" || v.status === "attended" ? "green" : "amber"}>{words(v.status)}</Badge>
+                <div className="mt-1 text-xs text-slate-600">{v.scheduled_at ? `Scheduled ${dt(v.scheduled_at)}` : `Preferred ${dt(v.preferred_at)}`}</div>
+              </div>
+            ))}
+            <form action={requestVisit} className="space-y-2"><input type="hidden" name="id" value={id} />
+              <label className={label}>Preferred date and time</label>
+              <input type="datetime-local" name="preferred_at" className={input} />
+              <button className={btnGhost}>Ask for a visit</button>
+              <p className="text-xs text-slate-500">It shows as booked once someone confirms a time.</p></form>
+          </Card>
+          <Card title="Priority">
             {score.band === "excluded" ? (
-              <p className="text-sm text-slate-600">Not scored: this lead must not be contacted.</p>
+              <p className="text-sm text-[var(--text-body)]">This person asked for no more calls, so there is no priority.</p>
             ) : (
               <>
                 <div className="flex items-baseline justify-between">
@@ -146,60 +159,47 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                   <Badge tone={BAND_TONE[score.band]}>{BAND_LABEL[score.band]}</Badge>
                 </div>
                 {score.nextAction && <p className="mt-2 rounded-[10px] bg-[var(--brand-soft)] px-3 py-2 text-sm text-[var(--brand)]">Next: {score.nextAction}</p>}
-                <details className="mt-3"><summary className="cursor-pointer text-sm font-medium text-[var(--brand-accent)]">How is this calculated?</summary><ul className="mt-3 space-y-2 text-xs">
+                <details className="mt-3"><summary className="cursor-pointer text-sm font-medium text-[var(--brand-accent)]">How is this worked out?</summary><ul className="mt-3 space-y-2 text-xs">
                   {score.reasons.map((r) => (
                     <li key={r.label}>
                       <div className="flex justify-between text-slate-600"><span>{r.label}</span><span className="figure">{r.points}/{r.max}</span></div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--surface-sunken)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${(r.points / r.max) * 100}%` }} /></div>
                     </li>
                   ))}
-                </ul><p className="mt-3 text-xs text-slate-500">A rule-based guide for prioritising. It is not a prediction.</p></details>
+                </ul><p className="mt-3 text-xs text-slate-500">A simple guide to decide who to call first. It is not a prediction.</p></details>
               </>
             )}
           </Card>
           {s.role === "partner_admin" && (
-            <Card title="Assignment">
+            <Card title="Who looks after this lead">
               <form action={assignLead} className="space-y-2"><input type="hidden" name="id" value={id} />
                 <select name="assigned_to" defaultValue={lead.assigned_to ?? ""} className={input}>
-                  <option value="">Unassigned</option>
+                  <option value="">No one yet</option>
                   {(employees ?? []).map((e) => <option key={e.id} value={e.id}>{e.full_name ?? e.email}</option>)}
                 </select>
-                <button className={btnGhost}>Reassign</button></form>
+                <button className={btnGhost}>Save</button></form>
             </Card>
           )}
-          <Card title="Site visit">
-            {(visits ?? []).map((v) => (
-              <div key={v.id} className="mb-2 rounded border border-slate-200 p-2 text-sm">
-                <Badge tone={v.status === "confirmed" || v.status === "attended" ? "green" : "amber"}>{pretty(v.status)}</Badge>
-                <div className="mt-1 text-xs text-slate-600">{v.scheduled_at ? `Scheduled ${dt(v.scheduled_at)}` : `Preferred ${dt(v.preferred_at)}`}</div>
-              </div>
-            ))}
-            <form action={requestVisit} className="space-y-2"><input type="hidden" name="id" value={id} />
-              <label className={label}>Preferred date and time</label>
-              <input type="datetime-local" name="preferred_at" className={input} />
-              <button className={btnGhost}>Request visit</button>
-              <p className="text-xs text-slate-500">A visit is only marked confirmed once a coordinator reserves the slot.</p></form>
-          </Card>
           {lead.status !== "do_not_contact" && (
-            <Card title="Talk to Riya (test)">
+            <Card title="Try Riya on this lead">
               <form action={startTestCall} className="space-y-2"><input type="hidden" name="id" value={id} />
                 <select name="language" className={input} defaultValue="en-IN" aria-label="Language"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select>
-                <button className={btn}>Start test call</button>
-                <p className="text-xs text-slate-500">Runs in your browser with this project&apos;s approved facts. No phone call is placed. The result is saved on this lead.</p></form>
+                <button className={btn}>Start a practice call</button>
+                <p className="text-xs text-slate-500">Riya talks to you in this browser using the project's live facts. No phone call is made, and the result is saved on this lead.</p></form>
             </Card>
           )}
-          <Card title="Callback">
+          <Card title="Follow-up">
             {(tasks ?? []).filter((t) => t.status === "open").map((t) => <div key={t.id} className="mb-2 text-sm">Due {dt(t.due_at)}{t.notes ? ` — ${t.notes}` : ""}</div>)}
             <form action={createCallback} className="space-y-2"><input type="hidden" name="id" value={id} />
               <input type="datetime-local" name="due_at" className={input} />
-              <input name="notes" placeholder="Reason" className={input} />
-              <button className={btnGhost}>Schedule callback</button></form>
+              <input name="notes" placeholder="What is it about?" className={input} />
+              <button className={btnGhost}>Set a follow-up</button></form>
           </Card>
           {lead.status !== "do_not_contact" && (
-            <details className="rounded-2xl border border-[var(--border-default)] bg-white px-5 py-3.5 shadow-[var(--shadow-xs)]">
-              <summary className="cursor-pointer text-sm font-medium text-slate-600">Customer asked not to be contacted?</summary>
-              <p className="my-3 text-sm text-slate-600">This stops all future calls to this number and cannot be undone here.</p>
-              <form action={recordOptOut}><input type="hidden" name="id" value={id} /><button className={btnDanger}>Mark as do not contact</button></form>
+            <details className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] px-5 py-3.5">
+              <summary className="cursor-pointer text-sm font-medium text-slate-600">Does this person want no more calls?</summary>
+              <p className="my-3 text-sm text-slate-600">This stops every future call to this number and cannot be undone here.</p>
+              <form action={recordOptOut}><input type="hidden" name="id" value={id} /><button className={btnDanger}>Stop calls to this number</button></form>
             </details>
           )}
         </div>

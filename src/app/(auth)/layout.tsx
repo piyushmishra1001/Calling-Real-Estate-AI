@@ -5,7 +5,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <div className="text-2xl font-semibold tracking-tight text-[var(--brand)]">LeadPilot AI</div>
+          <div className="text-2xl font-semibold tracking-tight text-[var(--brand)]">Crari AI</div>
           <p className="mt-2 text-sm text-[var(--text-body)]">Real estate lead-conversion platform</p>
         </div>
         <div className="rounded-2xl border border-[var(--border-default)] bg-white p-6 shadow-[var(--shadow-xs)]">{children}</div>

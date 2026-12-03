@@ -5,28 +5,28 @@
 
 :root {
   /* ── Brand ────────────────────────────────────────────────── */
-  --brand: var(--blue-900);            /* #1E3A8A — wordmark, CTA fills */
-  --brand-hover: var(--blue-950);      /* #172554 */
-  --brand-accent: var(--blue-500);     /* #3B82F6 — primary-base, links, focus */
-  --brand-soft: var(--blue-50);        /* #EFF6FF — tinted surfaces */
+  --brand: var(--v-brand);
+  --brand-hover: var(--v-brand-hover);
+  --brand-accent: var(--v-brand);
+  --brand-soft: var(--v-brand-soft);
   --brand-on: var(--gray-0);           /* text/icon on brand */
 
   /* ── Surfaces ─────────────────────────────────────────────── */
   --surface-page: var(--bg-white-0);   /* app background (white) */
   --surface-card: var(--gray-0);       /* cards, sheets */
-  --surface-sunken: var(--bg-weak-50); /* #F9FAFB — wells, table headers */
+  --surface-sunken: var(--v-bg);
   --surface-inverse: var(--gray-950);
 
   /* ── Text ─────────────────────────────────────────────────── */
-  --text-title: var(--text-strong-900);
-  --text-body: var(--text-sub-500);
+  --text-title: var(--v-ink);
+  --text-body: var(--v-muted);
   --text-muted: var(--text-soft-400);
   --text-disabled: var(--text-disabled-300);
   --text-on-brand: var(--gray-0);
   --text-link: var(--primary-link-button);
 
   /* ── Borders ──────────────────────────────────────────────── */
-  --border-subtle: var(--stroke-soft-200); /* hairlines, card edges */
+  --border-subtle: var(--v-line);
   --border-default: var(--stroke-sub-300);
   --border-strong: var(--stroke-strong-950);
 

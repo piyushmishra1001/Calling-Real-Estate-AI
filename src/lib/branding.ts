@@ -1,6 +1,6 @@
 export type Brand = { name: string | null; color: string | null; logoUrl: string | null; hidePoweredBy: boolean };
 
-export const DEFAULT_BRAND_NAME = "LeadPilot AI";
+export const DEFAULT_BRAND_NAME = "Crari AI";
 
 /** Only a plain 6-digit hex colour is ever put into a style attribute. */
 export function safeBrandColor(value: string | null | undefined): string | null {

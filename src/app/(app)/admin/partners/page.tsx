@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteButton } from "@/components/delete-button";
 import { ActionForm } from "@/components/simple-form";
-import { Badge, Card, Notice, PageHeader, btnDanger, btnGhost, input, label, pretty } from "@/components/ui";
+import { Badge, Card, Notice, PageHeader, btnDanger, btnGhost, input, label, words } from "@/components/ui";
 import { PLAN_PRESETS } from "@/lib/plans";
 import { setWhiteLabel, createPartner, deletePartner, reinvitePartnerAdmin, setPartnerStatus, updateEntitlements } from "../actions";
 
@@ -37,7 +37,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
           const members = (profiles ?? []).filter((p) => p.org_id === o.id);
           const admins = members.filter((m) => m.role === "partner_admin");
           return (
-            <Card key={o.id} title={o.name} action={<div className="flex items-center gap-2"><Badge tone={o.status === "active" ? "green" : "red"}>{pretty(o.status)}</Badge><DeleteButton action={deletePartner} id={o.id} label="Delete partner" confirm={`Delete ${o.name}? All its leads, users and call records will be removed permanently.`} /></div>}>
+            <Card key={o.id} title={o.name} action={<div className="flex items-center gap-2"><Badge tone={o.status === "active" ? "green" : "red"}>{words(o.status)}</Badge><DeleteButton action={deletePartner} id={o.id} label="Delete partner" confirm={`Delete ${o.name}? All its leads, users and call records will be removed permanently.`} /></div>}>
               <p className="mb-3 text-xs text-slate-500">{members.filter((m) => m.is_active).length} active users · Admin: {admins.map((a) => a.email).join(", ") || "not yet accepted"}</p>
               {e && (
                 <ActionForm action={updateEntitlements} submit="Save limits" className="grid gap-3 sm:grid-cols-5 sm:items-end">

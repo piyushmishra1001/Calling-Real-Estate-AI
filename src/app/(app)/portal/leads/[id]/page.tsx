@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, LEAD_TONE, PageHeader, pretty } from "@/components/ui";
+import { Badge, Card, Empty, LEAD_TONE, PageHeader, words } from "@/components/ui";
 import { dt } from "@/lib/format";
 
 export default async function PortalLead({ params }: { params: Promise<{ id: string }> }) {
@@ -13,9 +13,9 @@ export default async function PortalLead({ params }: { params: Promise<{ id: str
   if (!lead) notFound(); // not visible to this client (or does not exist)
   const { data: events } = await supabase.from("client_timeline").select("at, kind, from_status, to_status, detail").eq("lead_id", id).order("at", { ascending: false });
   const describe = (e: { kind: string; from_status: string | null; to_status: string | null; detail: string | null }) =>
-    e.kind === "status_change" ? `Status changed from ${pretty(e.from_status ?? "new")} to ${pretty(e.to_status ?? "")}`
+    e.kind === "status_change" ? `Status changed from ${words(e.from_status ?? "new")} to ${words(e.to_status ?? "")}`
     : e.kind === "call" ? `AI call: ${e.detail}`
-    : e.kind === "site_visit" ? `Site visit ${e.detail ? `(${pretty(e.detail)})` : ""}`
+    : e.kind === "site_visit" ? `Site visit ${e.detail ? `(${words(e.detail)})` : ""}`
     : "AI call";
   return (
     <>
@@ -23,7 +23,7 @@ export default async function PortalLead({ params }: { params: Promise<{ id: str
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Lead">
           <dl className="space-y-2 text-sm">
-            <div><dt className="text-xs text-slate-500">Status</dt><dd><Badge tone={LEAD_TONE[lead.status] ?? "slate"}>{pretty(lead.status)}</Badge></dd></div>
+            <div><dt className="text-xs text-slate-500">Status</dt><dd><Badge tone={LEAD_TONE[lead.status] ?? "slate"}>{words(lead.status)}</Badge></dd></div>
             {[["Source", lead.source], ["Looking for", lead.preferred_config], ["Preferred location", lead.preferred_location], ["Timeline", lead.purchase_timeline]].map(([k, v]) => v ? <div key={k as string}><dt className="text-xs text-slate-500">{k}</dt><dd>{String(v)}</dd></div> : null)}
             <div><dt className="text-xs text-slate-500">Next follow-up</dt><dd>{lead.next_follow_up_at ? dt(lead.next_follow_up_at) : "Not scheduled"}</dd></div>
           </dl>

@@ -1,35 +1,35 @@
 import type { ReactNode } from "react";
 
-const BTN = "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border px-4 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed";
+const BTN = "inline-flex min-h-11 items-center sm:min-h-10 justify-center gap-2 whitespace-nowrap rounded-[10px] border px-4 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed";
 export const btn =
-  BTN + " border-transparent bg-[var(--primary-cta-button)] text-white shadow-[var(--shadow-button-primary)] hover:bg-[var(--brand-hover)] disabled:bg-[var(--bg-soft-200)] disabled:text-[var(--text-disabled)] disabled:shadow-none";
+  BTN + " border-transparent bg-[var(--brand)] text-[var(--brand-ink,#fff)] hover:bg-[var(--brand-hover)] disabled:bg-[var(--bg-soft-200)] disabled:text-[var(--text-disabled)] disabled:shadow-none";
 export const btnGhost =
   BTN + " border-[var(--border-default)] bg-white text-[var(--text-title)] shadow-[var(--shadow-xs)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)]";
 export const btnDanger =
   BTN + " border-transparent bg-[var(--state-error-base)] text-white shadow-[var(--shadow-button-primary)] hover:bg-[var(--red-900)] disabled:opacity-50";
 export const input =
-  "block h-10 w-full rounded-[10px] border border-[var(--border-default)] bg-white px-3 text-sm text-[var(--text-title)] shadow-[var(--shadow-xs)] placeholder:text-[var(--text-soft-400)] focus:border-[var(--brand-accent)] focus:outline-none focus:shadow-[var(--ring-primary)]";
+  "block min-h-11 w-full sm:min-h-10 rounded-[10px] border border-[var(--border-default)] bg-white px-3 text-base text-[var(--text-title)] shadow-[var(--shadow-xs)] sm:text-sm placeholder:text-[var(--text-soft-400)] focus:border-[var(--brand-accent)] focus:outline-none focus:shadow-[var(--ring-primary)]";
 export const label = "mb-1.5 block text-sm font-medium text-[var(--text-title)]";
 
 export function Card({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[var(--border-default)] bg-white shadow-[var(--shadow-xs)]">
+    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)]">
       {(title || action) && (
-        <header className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+          <h2 className="text-base font-semibold text-[var(--text-title)]">{title}</h2>
           {action}
         </header>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }
 
 export function Stat({ label: l, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-white p-5 shadow-[var(--shadow-xs)]">
-      <div className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-body)]">{l}</div>
-      <div className="figure mt-1.5 text-[28px] font-semibold leading-9 tracking-tight text-[var(--text-title)]">{value}</div>
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4 sm:p-5">
+      <div className="text-sm text-[var(--text-body)]">{l}</div>
+      <div className="figure mt-1 font-[family-name:var(--v-display)] text-[28px] font-semibold leading-9 tracking-tight text-[var(--text-title)]">{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
     </div>
   );
@@ -53,10 +53,10 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | 
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="text-[24px] font-semibold leading-8 tracking-tight text-[var(--text-title)]">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-7">
+      <div className="min-w-0">
+        <h1 className="font-[family-name:var(--v-display)] text-[26px] font-semibold leading-8 tracking-tight text-[var(--text-title)] sm:text-[30px] sm:leading-9">{title}</h1>
+        {subtitle && <p className="mt-1 max-w-[60ch] text-sm text-[var(--text-body)]">{subtitle}</p>}
       </div>
       {actions}
     </div>
@@ -64,13 +64,32 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-8 text-center text-sm text-slate-500">{children}</p>;
+  return <p className="py-8 text-center text-sm text-[var(--text-body)]">{children}</p>;
 }
 
 export const LEAD_TONE: Record<string, keyof typeof TONES> = {
   new: "slate", queued: "slate", calling: "blue", connected: "blue", interested: "green",
   callback_requested: "amber", visit_requested: "amber", visit_confirmed: "green", visit_attended: "green",
-  not_interested: "slate", wrong_number: "red", do_not_contact: "red",
+  not_interested: "slate", wrong_number: "slate", do_not_contact: "slate",
 };
 
 export const pretty = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+/** Plain words for every status code shown on screen. The stored codes never change; only what people read does. */
+const WORDS: Record<string, string> = {
+  // leads
+  new: "New", queued: "Ready to call", calling: "Calling now", connected: "Spoke with", interested: "Interested",
+  callback_requested: "Wants a callback", visit_requested: "Site visit requested", visit_confirmed: "Site visit booked", visit_attended: "Visited",
+  not_interested: "Not now", wrong_number: "Number to check", do_not_contact: "No calls, as asked",
+  // site visits
+  requested: "Requested", pending_confirmation: "Waiting to be confirmed", confirmed: "Booked", attended: "Visited", cancelled: "Cancelled", no_show: "Did not come", rescheduled: "Moved",
+  // calling rounds
+  draft: "Not started", running: "Running", paused: "Paused", stopped: "Stopped", completed: "Finished",
+  // project facts
+  pending_review: "Waiting for review", approved: "Live", rejected: "Needs changes", superseded: "Replaced",
+  // people and accounts
+  super_admin: "Platform owner", partner_admin: "Admin", partner_employee: "Team member", client_viewer: "Client",
+  active: "Active", suspended: "Paused", deactivated: "Switched off",
+  granted: "Given", unknown: "Not recorded", revoked: "Withdrawn",
+};
+export const words = (s: string | null | undefined) => (s == null || s === "" ? "—" : WORDS[s] ?? pretty(s));

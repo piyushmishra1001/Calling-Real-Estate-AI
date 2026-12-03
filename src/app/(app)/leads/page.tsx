@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, PageHeader, btn, btnGhost, input, LEAD_TONE, pretty } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, btn, btnGhost, input, LEAD_TONE, words } from "@/components/ui";
 import { daysAgoIso, dt } from "@/lib/format";
 import { BAND_LABEL, BAND_TONE, scoreLead, strongestVisitStatus } from "@/lib/insights/score";
 import { bulkAssign } from "./actions";
@@ -59,56 +59,56 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Leads"
-        subtitle={s.role === "partner_admin" ? "All leads in your organisation." : "Leads assigned to you."}
+        subtitle={s.role === "partner_admin" ? "Everyone who has enquired about your projects." : "The leads assigned to you."}
         actions={isAdmin ? (
           <div className="flex flex-wrap gap-2">
             {/* A file download, not a page: a plain link is correct here. */}
-            <a href="/leads/export" download className={btnGhost}>Export CSV</a>
-            <Link href="/leads/import" className={btnGhost}>Import CSV</Link>
-            <Link href="/leads/new" className={btn}>Add lead</Link>
+            <Link href="/leads/new" className={btn}>Add a lead</Link>
+            <Link href="/leads/import" className={btnGhost}>Upload a list</Link>
+            <a href="/leads/export" download className={btnGhost}>Download list</a>
           </div>
         ) : undefined}
       />
-      <form className="mb-4 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="Search name or phone" className={input + " max-w-xs"} />
-        <select name="status" defaultValue={status} className={input + " max-w-[11rem]"}>
-          <option value="">All statuses</option>
-          {STATUSES.map((x) => <option key={x} value={x}>{pretty(x)}</option>)}
+      <form className="mb-4 grid gap-2 sm:flex sm:flex-wrap">
+        <input name="q" defaultValue={q} placeholder="Search by name or phone" className={input + " sm:max-w-xs"} />
+        <select name="status" defaultValue={status} className={input + " sm:max-w-[12rem]"}>
+          <option value="">Any status</option>
+          {STATUSES.map((x) => <option key={x} value={x}>{words(x)}</option>)}
         </select>
-        <select name="project" defaultValue={project} className={input + " max-w-[13rem]"}>
+        <select name="project" defaultValue={project} className={input + " sm:max-w-[13rem]"}>
           <option value="">All projects</option>
           {(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <button className={btnGhost}>Filter</button>
+        <button className={btnGhost}>Search</button>
       </form>
       <Card>
-        {(leads ?? []).length === 0 ? <Empty>No leads match.</Empty> : (
+        {(leads ?? []).length === 0 ? <Empty>No leads here yet. <Link href="/leads/new" className="font-medium text-[var(--brand)] underline">Click here to add one</Link>, or <Link href="/leads/import" className="font-medium text-[var(--brand)] underline">click here to upload a list</Link>.</Empty> : (
           <form action={bulkAssign}>
           {isAdmin && (
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-slate-600">For selected leads:</span>
+              <span className="text-slate-600">For the leads you tick:</span>
               <select name="assigned_to" className={input + " max-w-[13rem]"}>
-                <option value="">Unassign</option>
+                <option value="">Take off the team member</option>
                 {(employees ?? []).map((e) => <option key={e.id} value={e.id}>Assign to {e.full_name ?? e.email}</option>)}
               </select>
-              <button className={btnGhost}>Apply</button>
+              <button className={btnGhost}>Save</button>
             </div>
           )}
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs font-medium uppercase tracking-wide text-slate-500">{isAdmin && <th className="w-8 pb-3" />}<th className="pb-3">Lead</th><th className="pb-3">Priority</th><th className="pb-3">Status</th><th className="pb-3">Owner</th><th className="pb-3">Follow-up</th></tr></thead>
+          <div>
+            <table className="stack w-full text-sm">
+              <thead><tr className="text-left text-xs font-medium uppercase tracking-wide text-slate-500">{isAdmin && <th className="w-8 pb-3" />}<th className="pb-3">Lead</th><th className="pb-3">Priority</th><th className="pb-3">Where they are</th><th className="pb-3">Looked after by</th><th className="pb-3">Next follow-up</th></tr></thead>
               <tbody>
                 {leads!.map((l) => {
                   const owner = Array.isArray(l.profiles) ? l.profiles[0] : l.profiles;
                   const r = scoreOf(l);
                   return (
                     <tr key={l.id} className="border-t border-[var(--border-subtle)] hover:bg-[var(--surface-sunken)]">
-                      {isAdmin && <td className="py-3 pr-2"><input type="checkbox" name="ids" value={l.id} aria-label={`Select ${l.name}`} /></td>}
+                      {isAdmin && <td className="py-3 pr-2 !hidden sm:!table-cell"><input type="checkbox" name="ids" value={l.id} aria-label={`Select ${l.name}`} /></td>}
                       <td className="py-3 pr-4"><Link href={`/leads/${l.id}`} className="block font-medium text-[var(--text-title)] hover:text-[var(--brand-accent)]">{l.name}</Link><span className="text-xs text-slate-500">{l.phone}</span></td>
-                      <td className="py-3 pr-4">{r.band === "excluded" ? <span className="text-slate-400">—</span> : <span title={r.reasons.map((x) => `${x.label}: ${x.points}/${x.max}`).join("\n")}><Badge tone={BAND_TONE[r.band]}>{BAND_LABEL[r.band]}</Badge></span>}</td>
-                      <td className="py-3 pr-4"><Badge tone={LEAD_TONE[l.status] ?? "slate"}>{pretty(l.status)}</Badge></td>
-                      <td className="py-3 pr-4 text-slate-600">{owner?.full_name ?? owner?.email ?? "Unassigned"}</td>
-                      <td className="py-3 text-slate-600">{dt(l.next_follow_up_at)}</td>
+                      <td data-label="Priority" className="py-3 pr-4">{r.band === "excluded" ? <span className="text-slate-400">—</span> : <span title={r.reasons.map((x) => `${x.label}: ${x.points}/${x.max}`).join("\n")}><Badge tone={BAND_TONE[r.band]}>{BAND_LABEL[r.band]}</Badge></span>}</td>
+                      <td data-label="Where they are" className="py-3 pr-4"><Badge tone={LEAD_TONE[l.status] ?? "slate"}>{words(l.status)}</Badge></td>
+                      <td data-label="Looked after by" className="py-3 pr-4 text-slate-600">{owner?.full_name ?? owner?.email ?? "No one yet"}</td>
+                      <td data-label="Next follow-up" className="py-3 text-slate-600">{dt(l.next_follow_up_at)}</td>
                     </tr>
                   );
                 })}
@@ -119,7 +119,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         )}
       </Card>
       <div className="mt-3 flex items-center justify-between text-sm text-slate-600">
-        <span>{total} lead{total === 1 ? "" : "s"}</span>
+        <span>{total} {total === 1 ? "lead" : "leads"}</span>
         <span className="flex gap-2">
           {page > 1 && <Link className={btnGhost} href={`/leads?${qs(page - 1)}`}>Previous</Link>}
           {page * PAGE < total && <Link className={btnGhost} href={`/leads?${qs(page + 1)}`}>Next</Link>}

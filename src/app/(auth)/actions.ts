@@ -52,7 +52,7 @@ export async function requestPasswordReset(_: FormState, form: FormData): Promis
         url,
         footer: "If you didn't ask for this, you can ignore this email. Your password won't change.",
       });
-      const sent = await sendEmail({ to: email, subject: "Reset your LeadPilot AI password", ...mail });
+      const sent = await sendEmail({ to: email, subject: "Reset your Crari AI password", ...mail });
       if (!sent.ok) return { error: `We could not send the email: ${sent.error}` };
     }
     return { message: "If an account exists for that email, a reset link is on its way." };

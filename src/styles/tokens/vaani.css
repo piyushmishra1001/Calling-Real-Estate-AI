@@ -1,0 +1,25 @@
+/* Crari AI — one identity for the website and the CRM. Warm white, deep emerald, saffron for the single highlight. */
+:root {
+  --v-bg: #fbfaf6;
+  --v-surface: #ffffff;
+  --v-sunken: #f4f2ea;
+  --v-ink: #10231c;
+  --v-muted: #52655d;
+  --v-soft: #7d8d86;
+  --v-line: #e3e8e3;
+  --v-brand: #0f5c45;
+  --v-brand-hover: #0b4735;
+  --v-brand-soft: #e4f2eb;
+  --v-brand-ink: #ffffff;
+  --v-accent: #e8913a;
+  --v-accent-soft: #fdf0dd;
+  --v-accent-ink: #5a3207;
+  --v-ok: #14803c;
+  --v-ok-soft: #e3f5ea;
+  --v-warn: #b45f06;
+  --v-warn-soft: #fdf1df;
+  --v-err: #b42318;
+  --v-err-soft: #fdecea;
+  --v-display: var(--font-display), Georgia, "Times New Roman", serif;
+  --v-text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}

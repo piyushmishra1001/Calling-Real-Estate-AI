@@ -16,9 +16,9 @@ export default async function TasksPage() {
     .limit(200);
   return (
     <>
-      <PageHeader title="Callbacks" subtitle="Customers waiting for a call from a person." />
+      <PageHeader title="Follow-ups" subtitle="People waiting to hear from you. A quick call now keeps them warm." />
       <Card>
-        {(tasks ?? []).length === 0 ? <Empty>No open callbacks.</Empty> : (
+        {(tasks ?? []).length === 0 ? <Empty>You are all caught up. New follow-ups show up here after AI calls.</Empty> : (
           <ul className="divide-y divide-slate-100 text-sm">
             {tasks!.map((t) => {
               const l = Array.isArray(t.leads) ? t.leads[0] : t.leads;
@@ -26,11 +26,11 @@ export default async function TasksPage() {
               return (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div>
-                    <Link href={`/leads/${l?.id}`} className="font-medium text-indigo-700">{l?.name}</Link>
+                    <Link href={`/leads/${l?.id}`} className="font-medium text-[var(--brand)]">{l?.name}</Link>
                     <span className="ml-2 text-slate-500">{l?.phone}</span>
-                    <div className={`text-xs ${overdue ? "text-red-600" : "text-slate-500"}`}>{dt(t.due_at)}{overdue ? " · overdue" : ""}{t.notes ? ` · ${t.notes}` : ""}</div>
+                    <div className={`text-xs ${overdue ? "text-[var(--v-warn)]" : "text-slate-500"}`}>{dt(t.due_at)}{overdue ? " · due now" : ""}{t.notes ? ` · ${t.notes}` : ""}</div>
                   </div>
-                  <form action={completeTask}><input type="hidden" name="id" value={t.id} /><button className={btnGhost}>Mark done</button></form>
+                  <form action={completeTask}><input type="hidden" name="id" value={t.id} /><button className={btnGhost}>Done</button></form>
                 </li>
               );
             })}

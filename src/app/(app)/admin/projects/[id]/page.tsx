@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
-import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, pretty } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, words } from "@/components/ui";
 import { dt } from "@/lib/format";
 import { saveAndApproveKb, decideKb, setAssignment, submitKbForReview } from "../../actions";
 
@@ -43,7 +43,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
               <ul className="space-y-3">
                 {versions!.map((v) => (
                   <li key={v.id} className="rounded border border-slate-200 p-3 text-sm">
-                    <div className="flex items-center justify-between"><span className="font-medium">Version {v.version} <span className="text-xs font-normal text-slate-500">· {v.source_document}</span></span><Badge tone={TONE[v.status]}>{pretty(v.status)}</Badge></div>
+                    <div className="flex items-center justify-between"><span className="font-medium">Version {v.version} <span className="text-xs font-normal text-slate-500">· {v.source_document}</span></span><Badge tone={TONE[v.status]}>{words(v.status)}</Badge></div>
                     <ul className="mt-2 list-disc pl-5 text-xs text-slate-700">{Object.entries(v.facts as Record<string, string>).map(([k, val]) => <li key={k}><strong>{k}:</strong> {val}</li>)}</ul>
                     {Array.isArray(v.faqs) && v.faqs.length > 0 && <p className="mt-1 text-xs text-slate-500">{v.faqs.length} approved FAQ(s)</p>}
                     {v.reviewed_at && <p className="mt-1 text-xs text-slate-500">Reviewed {dt(v.reviewed_at)}</p>}

@@ -48,6 +48,24 @@ async def register_call(request: Request):
     return {"token": token, "ws_path": f"/ws?token={token}"}
 
 
+@app.post("/v1/kb/extract")
+async def kb_extract(request: Request):
+    """Brochure text in, facts with quotes out. Signed with the shared secret like /v1/calls. Nothing is stored here."""
+    body = (await request.body()).decode()
+    if len(body) > 200_000:
+        raise HTTPException(413)
+    if not verify(settings.worker_secret, request.headers.get("x-timestamp", ""), body, request.headers.get("x-signature", "")):
+        raise HTTPException(401)
+    import json as _json
+    from .extract import extract_facts
+    data = _json.loads(body)
+    try:
+        return await asyncio.to_thread(extract_facts, settings, str(data.get("text", "")), str(data.get("project_name", "")))
+    except Exception:
+        logger.exception("kb extract failed")
+        raise HTTPException(502)
+
+
 @app.websocket("/ws")
 async def telephony_ws(websocket: WebSocket, token: str = ""):
     session = sessions.take(settings.worker_secret, token)

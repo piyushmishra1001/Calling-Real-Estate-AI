@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
+import { Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
+const display = Source_Serif_4({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-display", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "LeadPilot AI",
-  description: "Real estate lead-conversion platform: CRM, AI follow-up calls and site-visit tracking.",
+  title: "Crari AI",
+  description: "An AI voice assistant that calls your leads in their language and books site visits, with a CRM that shows every step.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${display.variable} h-full antialiased`}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

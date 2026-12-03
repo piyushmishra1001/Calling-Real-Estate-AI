@@ -4,7 +4,7 @@ export type MailResult = { ok: true } | { ok: false; error: string };
 
 export const emailConfigured = () => !!process.env.RESEND_API_KEY;
 
-const FROM = () => process.env.EMAIL_FROM || "LeadPilot AI <onboarding@resend.dev>";
+const FROM = () => process.env.EMAIL_FROM || "Crari AI <onboarding@resend.dev>";
 
 /** Sends one transactional email through Resend. The API key stays on the server. */
 export async function sendEmail(args: { to: string; subject: string; html: string; text: string }): Promise<MailResult> {
@@ -32,7 +32,7 @@ export function actionEmail(args: { heading: string; intro: string; button: stri
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border:1px solid #e1e4ea;border-radius:16px">
 <tr><td style="padding:32px">
-<div style="font-weight:600;color:#1e3a8a;margin-bottom:20px">LeadPilot AI</div>
+<div style="font-weight:600;color:#1e3a8a;margin-bottom:20px">Crari AI</div>
 <h1 style="font-size:20px;margin:0 0 12px">${args.heading}</h1>
 <p style="font-size:15px;line-height:22px;margin:0 0 24px;color:#525866">${args.intro}</p>
 <a href="${args.url}" style="display:inline-block;background:#1e3a8a;color:#fff;text-decoration:none;font-weight:500;font-size:15px;padding:12px 20px;border-radius:10px">${args.button}</a>

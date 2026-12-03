@@ -14,7 +14,7 @@ export async function inviteEmployee(_: TeamState, form: FormData): Promise<Team
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("is_active", true).neq("role", "client_viewer"),
     supabase.from("org_entitlements").select("seats").eq("org_id", s.orgId!).maybeSingle(),
   ]);
-  if (ent && (used ?? 0) >= ent.seats) return { error: `Your plan includes ${ent.seats} seats and all are in use. Ask LeadPilot to upgrade.` };
+  if (ent && (used ?? 0) >= ent.seats) return { error: `Your plan includes ${ent.seats} seats and all are in use. Ask Crari to upgrade.` };
 
   const email = String(form.get("email") ?? "");
   const r = await inviteUser({ orgId: s.orgId!, email, role: "partner_employee", invitedBy: s.userId, shareLinkIfEmailFails: true });

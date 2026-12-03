@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, LEAD_TONE, PageHeader, Stat, pretty } from "@/components/ui";
+import { Badge, Card, Empty, LEAD_TONE, PageHeader, Stat, words } from "@/components/ui";
 import { dt } from "@/lib/format";
 
 // Client view. Reads ONLY the three client_* views; the database decides which projects are visible.
@@ -32,7 +32,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
           </div>
           <div className="mb-4 grid gap-3 sm:grid-cols-4">
             <Stat label="Leads" value={shown.length} />
-            {[...counts.entries()].slice(0, 3).map(([k, v]) => <Stat key={k} label={pretty(k)} value={v} />)}
+            {[...counts.entries()].slice(0, 3).map(([k, v]) => <Stat key={k} label={words(k)} value={v} />)}
           </div>
           <Card title="Leads">
             {shown.length === 0 ? <Empty>No leads yet.</Empty> : (
@@ -41,7 +41,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
                   <li key={l.id} className="py-2">
                     <Link href={`/portal/leads/${l.id}`} className="flex items-center justify-between gap-3">
                       <div><div className="font-medium">{l.name}</div><div className="text-xs text-slate-500">{names.get(l.project_id)} · last activity {l.last_interaction_at ? dt(l.last_interaction_at) : "none yet"}</div></div>
-                      <Badge tone={LEAD_TONE[l.status] ?? "slate"}>{pretty(l.status)}</Badge>
+                      <Badge tone={LEAD_TONE[l.status] ?? "slate"}>{words(l.status)}</Badge>
                     </Link>
                   </li>
                 ))}

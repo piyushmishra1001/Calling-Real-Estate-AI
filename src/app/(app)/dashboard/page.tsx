@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, Notice, PageHeader, Stat, LEAD_TONE, pretty } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, Stat, LEAD_TONE, words } from "@/components/ui";
 import { dt, inr, num, pct } from "@/lib/format";
 import { costPerAttendedVisit } from "@/lib/voice/cost";
 import { loadInsights } from "@/lib/insights/load";
@@ -49,12 +49,12 @@ async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" |
   const items = await loadApprovals(supabase, role);
   const groups: Group[] = ["super_admin", "partner_team", "invitee"];
   return (
-    <div className="mb-4"><Card title="Approvals pending" action={<Link href="/approvals" className="text-sm font-medium text-indigo-700">View all</Link>}>
-      {items.length === 0 ? <p className="text-sm text-slate-600">Nothing is waiting for approval.</p> : (
+    <div className="mb-4"><Card title="Waiting on someone" action={<Link href="/approvals" className="text-sm font-medium text-[var(--brand)]">Click here to see all</Link>}>
+      {items.length === 0 ? <p className="text-sm text-[var(--text-body)]">All clear. Nothing is waiting for a yes.</p> : (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-semibold">{items.length} waiting:</span>
+          <span className="font-semibold">{items.length} to look at:</span>
           {groups.filter((g) => items.some((i) => i.group === g)).map((g) => (
-            <Link key={g} href={`/approvals?on=${g}`}><Badge tone="amber">{items.filter((i) => i.group === g).length} on {waitingLabel(g, role)}</Badge></Link>
+            <Link key={g} href={`/approvals?on=${g}`}><Badge tone="amber">{items.filter((i) => i.group === g).length} waiting on {waitingLabel(g, role)}</Badge></Link>
           ))}
         </div>
       )}
@@ -65,7 +65,7 @@ async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" |
 async function SuperAdminDashboard() {
   const supabase = await createClient();
   const { data: st, error } = await supabase.rpc("platform_stats");
-  if (error || !st) return <Notice tone="red">Could not load platform statistics.</Notice>;
+  if (error || !st) return <Notice tone="amber">We could not load the numbers just now. Please refresh in a minute.</Notice>;
   const totalCost = Number(st.ai_cost_inr) + Number(st.telephony_cost_inr);
   const minutes = Number(st.connected_minutes);
   const perAttended = costPerAttendedVisit(totalCost, st.visits_attended);
@@ -74,28 +74,28 @@ async function SuperAdminDashboard() {
 
   return (
     <>
-      <PageHeader title="Platform overview" subtitle="Aggregates only. Customer records stay inside each partner's workspace." />
+      <PageHeader title="Platform overview" subtitle="Totals only. Each partner's customer records stay private to them." />
       <ApprovalsCard role="super_admin" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Active partners" value={num(st.partners_active)} hint={`${st.partners_suspended} suspended or inactive`} />
+        <Stat label="Partners using Crari" value={num(st.partners_active)} hint={`${st.partners_suspended} paused or switched off`} />
         <Stat label="Projects" value={num(st.projects)} />
         <Stat label="Leads" value={num(st.leads)} />
-        <Stat label="Partners with AI minutes" value={num(withLimit)} />
-        <Stat label="Calls attempted" value={num(st.calls_attempted)} />
-        <Stat label="Calls connected" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
-        <Stat label="Connected minutes" value={num(minutes.toFixed(1))} />
-        <Stat label="Visits attended" value={num(st.visits_attended)} hint={`${st.visits_confirmed} confirmed, ${st.visits_requested} requested`} />
+        <Stat label="Partners with AI calling" value={num(withLimit)} />
+        <Stat label="Calls made" value={num(st.calls_attempted)} />
+        <Stat label="Calls answered" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
+        <Stat label="Minutes talked" value={num(minutes.toFixed(1))} />
+        <Stat label="Site visits done" value={num(st.visits_attended)} hint={`${st.visits_confirmed} booked, ${st.visits_requested} requested`} />
       </div>
-      <h2 className="mb-3 mt-8 text-sm font-semibold text-slate-800">Cost (measured, not estimated)</h2>
+      <h2 className="mb-3 mt-8 text-base font-semibold text-[var(--text-title)]">What calls cost (measured from real calls)</h2>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="AI cost" value={inr(st.ai_cost_inr)} hint="STT + TTS + LLM + orchestration" />
-        <Stat label="Telephony cost" value={inr(st.telephony_cost_inr)} hint="Reported separately" />
-        <Stat label="AI cost / connected min" value={minutes > 0 ? inr(Number(st.ai_cost_inr) / minutes) : "—"} hint="Target ₹1.70 (≈$0.02); not a claim until 100+ real calls" />
-        <Stat label="Total cost / connected min" value={minutes > 0 ? inr(totalCost / minutes) : "—"} />
-        <Stat label="Cost per attended visit" value={perAttended == null ? "—" : inr(perAttended)} hint="North-star metric" />
+        <Stat label="AI cost" value={inr(st.ai_cost_inr)} hint="Listening, speaking and thinking" />
+        <Stat label="Phone line cost" value={inr(st.telephony_cost_inr)} hint="Shown separately" />
+        <Stat label="AI cost per minute" value={minutes > 0 ? inr(Number(st.ai_cost_inr) / minutes) : "—"} hint="Our goal is ₹1.70. We will only claim it after 100+ real calls." />
+        <Stat label="All-in cost per minute" value={minutes > 0 ? inr(totalCost / minutes) : "—"} />
+        <Stat label="Cost per site visit done" value={perAttended == null ? "—" : inr(perAttended)} hint="The number that matters most" />
       </div>
       {Number(st.calls_attempted) === 0 && (
-        <div className="mt-6"><Notice tone="blue">No calls have been placed yet, so there is no real cost data. Figures above fill in from actual call records only.</Notice></div>
+        <div className="mt-6"><Notice tone="blue">No calls have been made yet, so there is no cost data. These figures fill in from real calls only.</Notice></div>
       )}
     </>
   );
@@ -110,7 +110,7 @@ async function PartnerDashboard({ orgId, calling }: { orgId: string; calling: bo
     supabase.from("leads").select("assigned_to, status"),
   ]);
   const { data: level } = await supabase.rpc("usage_alert_level", { p_org: orgId });
-  if (error || !st) return <Notice tone="red">Could not load your dashboard.</Notice>;
+  if (error || !st) return <Notice tone="amber">We could not load your home page just now. Please refresh in a minute.</Notice>;
 
   const used = Number(st.minutes_used);
   const limit = Number(st.minutes_limit);
@@ -125,59 +125,59 @@ async function PartnerDashboard({ orgId, calling }: { orgId: string; calling: bo
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="What needs your attention today." />
+      <PageHeader title="Good to see you" subtitle="Here is what needs you today." />
       <ApprovalsCard role="partner_admin" />
-      {level === 100 && <div className="mb-4"><Notice tone="red">You have used 100% of this month&apos;s AI minutes. Campaigns are paused. Ask LeadPilot to upgrade your plan.</Notice></div>}
-      {level === 85 && <div className="mb-4"><Notice tone="amber">85% of this month&apos;s AI minutes used.</Notice></div>}
-      {level === 70 && <div className="mb-4"><Notice tone="amber">70% of this month&apos;s AI minutes used.</Notice></div>}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Total leads" value={num(st.leads_total)} />
-        <Stat label="New, not contacted" value={num(st.leads_new)} />
+      {level === 100 && <div className="mb-4"><Notice tone="amber">You have used all of this month&apos;s AI minutes, so AI calling is paused. Ask Crari to add more minutes.</Notice></div>}
+      {level === 85 && <div className="mb-4"><Notice tone="amber">85% of this month&apos;s AI minutes are used.</Notice></div>}
+      {level === 70 && <div className="mb-4"><Notice tone="blue">70% of this month&apos;s AI minutes are used.</Notice></div>}
+      <DoNext />
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Stat label="Leads" value={num(st.leads_total)} />
+        <Stat label="Waiting for a first call" value={num(st.leads_new)} />
         <Stat label="Interested" value={num(st.leads_interested)} />
-        <Stat label="Callbacks open" value={num(st.callbacks_open)} />
+        <Stat label="Callbacks to make" value={num(st.callbacks_open)} />
       </div>
       {calling && (
-        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Stat label="Eligible to call" value={num(st.leads_eligible)} hint="Consent recorded, not opted out" />
-          <Stat label="Calls attempted" value={num(st.calls_attempted)} />
-          <Stat label="Calls connected" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
-          <Stat label="Visits confirmed / attended" value={`${st.visits_confirmed} / ${st.visits_attended}`} />
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Stat label="Ready for AI to call" value={num(st.leads_eligible)} hint="Consent recorded, not opted out" />
+          <Stat label="Calls made" value={num(st.calls_attempted)} />
+          <Stat label="Calls answered" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
+          <Stat label="Site visits booked / done" value={`${st.visits_confirmed} / ${st.visits_attended}`} />
         </div>
       )}
-      <div className="mt-6"><DoNext /></div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {calling && <Card title="AI usage this month">
+        {calling && <Card title="AI minutes this month">
           {limit > 0 ? (
             <>
-              <div className="mb-2 text-sm text-slate-700">{used.toFixed(1)} of {num(limit)} minutes used · {Math.max(limit - used, 0).toFixed(1)} remaining</div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-indigo-600" style={{ width: `${Math.min((used / limit) * 100, 100)}%` }} /></div>
+              <div className="mb-2 text-sm text-[var(--text-body)]">{used.toFixed(1)} of {num(limit)} minutes used, {Math.max(limit - used, 0).toFixed(1)} left</div>
+              <div className="h-2 overflow-hidden rounded-full bg-[var(--v-sunken)]"><div className="h-full bg-[var(--brand)]" style={{ width: `${Math.min((used / limit) * 100, 100)}%` }} /></div>
             </>
-          ) : <p className="text-sm text-slate-600">Your plan includes no AI calling minutes.</p>}
+          ) : <p className="text-sm text-[var(--text-body)]">Your plan does not include AI calling minutes yet.</p>}
         </Card>}
-        <Card title="Employee performance">
-          {byEmployee.size === 0 ? <Empty>No assigned leads yet.</Empty> : (
-            <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-slate-500"><th className="pb-2">Employee</th><th>Leads</th><th>Interested</th></tr></thead>
+        <Card title="Your team">
+          {byEmployee.size === 0 ? <Empty>No leads are assigned to your team yet. <Link href="/leads" className="font-medium text-[var(--brand)] underline">Click here to assign leads</Link>.</Empty> : (
+            <table className="stack w-full text-sm">
+              <thead><tr className="text-left text-xs text-slate-500"><th className="pb-2">Team member</th><th>Leads</th><th>Interested</th></tr></thead>
               <tbody>
                 {(employees ?? []).filter((e) => byEmployee.has(e.id)).map((e) => (
-                  <tr key={e.id} className="border-t border-slate-100"><td className="py-2">{e.full_name ?? e.email}</td><td>{byEmployee.get(e.id)!.total}</td><td>{byEmployee.get(e.id)!.interested}</td></tr>
+                  <tr key={e.id} className="border-t border-slate-100"><td className="py-2">{e.full_name ?? e.email}</td><td data-label="Leads">{byEmployee.get(e.id)!.total}</td><td data-label="Interested">{byEmployee.get(e.id)!.interested}</td></tr>
                 ))}
               </tbody>
             </table>
           )}
         </Card>
-        {calling && <Card title="Recent campaigns" action={<Link href="/campaigns" className="text-xs text-indigo-600">View all</Link>}>
-          {(campaigns ?? []).length === 0 ? <Empty>No campaigns yet.</Empty> : (
+        {calling && <Card title="Recent calling rounds" action={<Link href="/campaigns" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
+          {(campaigns ?? []).length === 0 ? <Empty>No calling rounds yet. <Link href="/campaigns/new" className="font-medium text-[var(--brand)] underline">Click here to start one</Link>.</Empty> : (
             <ul className="divide-y divide-slate-100 text-sm">
-              {campaigns!.map((c) => <li key={c.id} className="flex items-center justify-between py-2"><Link href={`/campaigns/${c.id}`} className="text-indigo-700">{c.name}</Link><Badge>{pretty(c.status)}</Badge></li>)}
+              {campaigns!.map((c) => <li key={c.id} className="flex items-center justify-between py-2"><Link href={`/campaigns/${c.id}`} className="font-medium text-[var(--brand)]">{c.name}</Link><Badge>{words(c.status)}</Badge></li>)}
             </ul>
           )}
         </Card>}
-        {calling && <Card title="Cost">
+        {calling && <Card title="What calls cost">
           <dl className="space-y-1 text-sm">
-            <div className="flex justify-between"><dt className="text-slate-600">AI processing</dt><dd>{inr(st.ai_cost_inr)}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-600">Telephony</dt><dd>{inr(st.telephony_cost_inr)}</dd></div>
-            <div className="flex justify-between border-t pt-1 font-medium"><dt>Cost per attended visit</dt><dd>{(() => { const c = costPerAttendedVisit(Number(st.ai_cost_inr) + Number(st.telephony_cost_inr), st.visits_attended); return c == null ? "—" : inr(c); })()}</dd></div>
+            <div className="flex justify-between"><dt className="text-[var(--text-body)]">AI (listening, speaking, thinking)</dt><dd>{inr(st.ai_cost_inr)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[var(--text-body)]">Phone line</dt><dd>{inr(st.telephony_cost_inr)}</dd></div>
+            <div className="flex justify-between border-t pt-1 font-medium"><dt>Cost per site visit done</dt><dd>{(() => { const c = costPerAttendedVisit(Number(st.ai_cost_inr) + Number(st.telephony_cost_inr), st.visits_attended); return c == null ? "—" : inr(c); })()}</dd></div>
           </dl>
         </Card>}
       </div>
@@ -196,36 +196,36 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
   for (const l of leads ?? []) counts.set(l.status, (counts.get(l.status) ?? 0) + 1);
   return (
     <>
-      <PageHeader title="My work" subtitle="Leads assigned to you." />
+      <PageHeader title="Your day" subtitle="Your leads, callbacks and site visits." />
       <ApprovalsCard role="partner_employee" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="My leads" value={num((leads ?? []).length)} />
+      <DoNext />
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Stat label="Your leads" value={num((leads ?? []).length)} />
         <Stat label="New" value={num(counts.get("new") ?? 0)} />
         <Stat label="Interested" value={num(counts.get("interested") ?? 0)} />
-        <Stat label="Open callbacks" value={num((tasks ?? []).length)} />
+        <Stat label="Callbacks to make" value={num((tasks ?? []).length)} />
       </div>
-      <div className="mt-6"><DoNext /></div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Card title="Callbacks due" action={<Link href="/tasks" className="text-xs text-indigo-600">All</Link>}>
-          {(tasks ?? []).length === 0 ? <Empty>Nothing due.</Empty> : (
+        <Card title="Callbacks to make" action={<Link href="/tasks" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
+          {(tasks ?? []).length === 0 ? <Empty>You are all caught up.</Empty> : (
             <ul className="divide-y divide-slate-100 text-sm">
               {tasks!.map((t) => { const l = Array.isArray(t.leads) ? t.leads[0] : t.leads; return (
-                <li key={t.id} className="flex justify-between py-2"><Link href={`/leads/${l?.id}`} className="text-indigo-700">{l?.name}</Link><span className="text-slate-500">{dt(t.due_at)}</span></li>
+                <li key={t.id} className="flex justify-between py-2"><Link href={`/leads/${l?.id}`} className="text-[var(--brand)]">{l?.name}</Link><span className="text-slate-500">{dt(t.due_at)}</span></li>
               ); })}
             </ul>
           )}
         </Card>
-        <Card title="Site visits" action={<Link href="/visits" className="text-xs text-indigo-600">All</Link>}>
-          {(visits ?? []).length === 0 ? <Empty>No upcoming visits.</Empty> : (
+        <Card title="Site visits" action={<Link href="/visits" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
+          {(visits ?? []).length === 0 ? <Empty>No site visits coming up yet.</Empty> : (
             <ul className="divide-y divide-slate-100 text-sm">
               {visits!.map((v) => { const l = Array.isArray(v.leads) ? v.leads[0] : v.leads; return (
-                <li key={v.id} className="flex items-center justify-between py-2"><Link href={`/leads/${l?.id}`} className="text-indigo-700">{l?.name}</Link><span className="flex items-center gap-2"><Badge tone={v.status === "confirmed" ? "green" : "amber"}>{pretty(v.status)}</Badge><span className="text-slate-500">{dt(v.scheduled_at ?? v.preferred_at)}</span></span></li>
+                <li key={v.id} className="flex items-center justify-between py-2"><Link href={`/leads/${l?.id}`} className="text-[var(--brand)]">{l?.name}</Link><span className="flex items-center gap-2"><Badge tone={v.status === "confirmed" ? "green" : "amber"}>{words(v.status)}</Badge><span className="text-slate-500">{dt(v.scheduled_at ?? v.preferred_at)}</span></span></li>
               ); })}
             </ul>
           )}
         </Card>
-        <Card title="Lead status">
-          <div className="flex flex-wrap gap-2">{[...counts.entries()].map(([k, v]) => <Badge key={k} tone={LEAD_TONE[k] ?? "slate"}>{pretty(k)}: {v}</Badge>)}</div>
+        <Card title="Where your leads are">
+          <div className="flex flex-wrap gap-2">{[...counts.entries()].map(([k, v]) => <Badge key={k} tone={LEAD_TONE[k] ?? "slate"}>{words(k)}: {v}</Badge>)}</div>
         </Card>
       </div>
     </>

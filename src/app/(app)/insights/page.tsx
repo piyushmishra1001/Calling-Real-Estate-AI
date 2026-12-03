@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, PageHeader, Notice, Stat, pretty } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, Notice, Stat, words } from "@/components/ui";
 import { daysAgoIso, num } from "@/lib/format";
 import { buildInsights, type LeadRow } from "@/lib/insights/metrics";
 import { BAND_LABEL, BAND_TONE, strongestVisitStatus } from "@/lib/insights/score";
@@ -181,7 +181,7 @@ function LeadList({ items, showAction }: { items: ReturnType<typeof buildInsight
           <div className="min-w-0">
             <Link href={`/leads/${l.id}`} className="font-medium text-indigo-700">{l.name}</Link>
             <div className="text-xs text-[var(--text-body)]">
-              {pretty(l.status)}
+              {words(l.status)}
               {showAction && l.result.nextAction ? ` · ${l.result.nextAction}` : l.result.nextAction ? ` · Next: ${l.result.nextAction}` : ""}
             </div>
           </div>

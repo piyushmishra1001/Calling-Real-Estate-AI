@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, PageHeader, btn, btnGhost, input, pretty } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, btn, btnGhost, input, words } from "@/components/ui";
 import { dt, pct } from "@/lib/format";
 import { updateVisit } from "./actions";
 
 const TONE: Record<string, "green" | "amber" | "red" | "slate" | "blue"> = {
-  requested: "amber", pending_confirmation: "amber", confirmed: "green", attended: "green", cancelled: "slate", rescheduled: "blue", no_show: "red",
+  requested: "amber", pending_confirmation: "amber", confirmed: "green", attended: "green", cancelled: "slate", rescheduled: "blue", no_show: "slate",
 };
 
 export default async function VisitsPage() {
@@ -25,12 +25,12 @@ export default async function VisitsPage() {
 
   return (
     <>
-      <PageHeader title="Site visits" subtitle="A visit is confirmed only when a coordinator reserves a slot here." />
+      <PageHeader title="Site visits" subtitle="Every visit your callers and the AI have lined up. Pick a time to confirm it." />
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
-        <Badge>Requested: {requested}</Badge><Badge tone="green">Confirmed: {confirmed} ({pct(confirmed, requested)})</Badge><Badge tone="green">Attended: {attended} ({pct(attended, confirmed)} of confirmed)</Badge>
+        <Badge>Asked for: {requested}</Badge><Badge tone="green">Booked: {confirmed} ({pct(confirmed, requested)})</Badge><Badge tone="green">Visited: {attended} ({pct(attended, confirmed)} of booked)</Badge>
       </div>
       <Card>
-        {all.length === 0 ? <Empty>No site visits yet.</Empty> : (
+        {all.length === 0 ? <Empty>No site visits yet. They appear here as soon as a lead asks to see the property.</Empty> : (
           <ul className="divide-y divide-slate-100">
             {all.map((v) => {
               const lead = Array.isArray(v.leads) ? v.leads[0] : v.leads;
@@ -40,24 +40,24 @@ export default async function VisitsPage() {
                 <li key={v.id} className="py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <Link href={`/leads/${lead?.id}`} className="font-medium text-indigo-700">{lead?.name}</Link>
+                      <Link href={`/leads/${lead?.id}`} className="font-medium text-[var(--brand)]">{lead?.name}</Link>
                       <span className="ml-2 text-sm text-slate-500">{proj?.name} · {lead?.phone}</span>
-                      <div className="text-xs text-slate-500">{v.scheduled_at ? `Scheduled ${dt(v.scheduled_at)} (${v.confirmation_source})` : `Preferred ${dt(v.preferred_at)}`}</div>
+                      <div className="text-xs text-slate-500">{v.scheduled_at ? `Scheduled ${dt(v.scheduled_at)} (${v.confirmation_source ?? "booked"})` : `Preferred ${dt(v.preferred_at)}`}</div>
                     </div>
-                    <Badge tone={TONE[v.status] ?? "slate"}>{pretty(v.status)}</Badge>
+                    <Badge tone={TONE[v.status] ?? "slate"}>{words(v.status)}</Badge>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {(open || v.status === "confirmed") && (
                       <form action={updateVisit} className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="id" value={v.id} />
                         <input type="datetime-local" name="scheduled_at" required className={input + " w-auto"} />
-                        <button name="action" value={open ? "confirm" : "reschedule"} className={btn}>{open ? "Confirm slot" : "Reschedule"}</button>
+                        <button name="action" value={open ? "confirm" : "reschedule"} className={btn}>{open ? "Confirm time" : "Change time"}</button>
                       </form>
                     )}
                     {v.status === "confirmed" && (
                       <form action={updateVisit} className="flex gap-2"><input type="hidden" name="id" value={v.id} />
-                        <button name="action" value="attended" className={btnGhost}>Mark attended</button>
-                        <button name="action" value="no_show" className={btnGhost}>No-show</button></form>
+                        <button name="action" value="attended" className={btnGhost}>They visited</button>
+                        <button name="action" value="no_show" className={btnGhost}>Did not come</button></form>
                     )}
                     {(open || v.status === "confirmed") && (
                       <form action={updateVisit}><input type="hidden" name="id" value={v.id} /><button name="action" value="cancel" className={btnGhost}>Cancel</button></form>

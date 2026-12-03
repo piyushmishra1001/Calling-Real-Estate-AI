@@ -3,6 +3,7 @@
 @import "../styles/tokens/typography.css";
 @import "../styles/tokens/shadows.css";
 @import "../styles/tokens/brand.css";
+@import "../styles/tokens/vaani.css";
 
 /*
  * Design system: BondScanner (blue primary, gray secondary, Inter, hairline cards, soft cool shadows).
@@ -10,6 +11,7 @@
  * design-system ramps so every page follows the tokens without per-page rewrites.
  */
 @theme inline {
+  --font-display: var(--font-display);
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   --color-slate-50: var(--gray-50);
@@ -24,16 +26,16 @@
   --color-slate-900: var(--gray-900);
   --color-slate-950: var(--gray-950);
 
-  --color-indigo-50: var(--blue-50);
-  --color-indigo-100: var(--blue-100);
-  --color-indigo-200: var(--blue-200);
-  --color-indigo-300: var(--blue-300);
-  --color-indigo-400: var(--blue-400);
-  --color-indigo-500: var(--blue-500);
-  --color-indigo-600: var(--blue-900); /* brand CTA fill / links */
-  --color-indigo-700: var(--blue-950); /* hover */
-  --color-indigo-800: var(--blue-950);
-  --color-indigo-900: var(--blue-950);
+  --color-indigo-50: var(--v-brand-soft);
+  --color-indigo-100: #cfe8dc;
+  --color-indigo-200: #a9d3c0;
+  --color-indigo-300: #6fb095;
+  --color-indigo-400: #3f8d70;
+  --color-indigo-500: var(--v-brand);
+  --color-indigo-600: var(--v-brand); /* brand CTA fill / links */
+  --color-indigo-700: var(--v-brand-hover); /* hover */
+  --color-indigo-800: var(--v-brand-hover);
+  --color-indigo-900: var(--v-brand-hover);
 
   --color-red-50: var(--state-error-lighter);
   --color-red-200: var(--state-error-light);
@@ -92,3 +94,17 @@ table tbody tr:hover td { background: var(--surface-sunken); }
 
 /* Links inside content */
 main a:not([class*="rounded"]):hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Phones: tables with class "stack" become one card per row. Each cell shows its column name from data-label. */
+@media (max-width: 640px) {
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.stack tbody tr { padding: 12px 0; border-top: 1px solid var(--border-subtle); }
+  table.stack tbody tr:first-child { border-top: 0; }
+  table.stack td { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; text-align: right; }
+  table.stack td::before { content: attr(data-label); flex: none; color: var(--text-body); font-size: 13px; text-align: left; }
+  table.stack td[data-label=""]::before, table.stack td:not([data-label])::before { content: none; }
+  table.stack td:first-child { display: block; text-align: left; }
+  table.stack td:first-child::before { content: none; }
+  table.stack tbody tr:hover td { background: transparent; }
+}

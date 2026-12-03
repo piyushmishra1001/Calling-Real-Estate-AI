@@ -50,13 +50,13 @@ export async function inviteUser(args: { orgId: string; email: string; role: "pa
       return { ok: false, error: friendlyError(linkError, "Could not create the invitation. Please try again.") };
     }
     const mail = actionEmail({
-      heading: "You've been invited to LeadPilot AI",
+      heading: "You've been invited to Crari AI",
       intro: "Set a password to finish creating your account.",
       button: "Accept invitation",
       url,
       footer: "If you weren't expecting this invitation, you can ignore this email.",
     });
-    const sent = await sendEmail({ to: email, subject: "You're invited to LeadPilot AI", ...mail });
+    const sent = await sendEmail({ to: email, subject: "You're invited to Crari AI", ...mail });
     if (!sent.ok && args.shareLinkIfEmailFails) {
       // The login and invitation stay valid; the caller (a Super Admin) passes the link on by hand.
       return { ok: true, invitationId: inv.id, link: url, emailError: sent.error };

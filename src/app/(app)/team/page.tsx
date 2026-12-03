@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
-import { Badge, Card, Empty, PageHeader, btnGhost, input, label, pretty } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, btnGhost, input, label, words } from "@/components/ui";
 import { dt } from "@/lib/format";
 import { inviteEmployee, setEmployeeActive } from "./actions";
 
@@ -23,7 +23,7 @@ export default async function TeamPage() {
             <ul className="divide-y divide-slate-100 text-sm">
               {(members ?? []).map((m) => (
                 <li key={m.id} className="flex items-center justify-between py-2">
-                  <div><div className="font-medium">{m.full_name ?? m.email}</div><div className="text-xs text-slate-500">{m.email} · {pretty(m.role)}</div></div>
+                  <div><div className="font-medium">{m.full_name ?? m.email}</div><div className="text-xs text-slate-500">{m.email} · {words(m.role)}</div></div>
                   <div className="flex items-center gap-2">
                     <Badge tone={m.is_active ? "green" : "slate"}>{m.is_active ? "Active" : "Deactivated"}</Badge>
                     {m.role === "partner_employee" && (

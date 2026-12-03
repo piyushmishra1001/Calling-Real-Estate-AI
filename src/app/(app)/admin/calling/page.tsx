@@ -1,6 +1,6 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, Notice, PageHeader, Stat, btn, btnDanger, pretty } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, Stat, btn, btnDanger, words } from "@/components/ui";
 import { num } from "@/lib/format";
 import { setKillSwitch, stopAnyCampaign } from "../actions";
 
@@ -42,7 +42,7 @@ export default async function CallingPage() {
             {campaigns!.map((c) => { const p = Array.isArray(c.projects) ? c.projects[0] : c.projects; return (
               <li key={c.id} className="flex items-center justify-between py-2">
                 <div><div className="font-medium">{c.name}</div><div className="text-xs text-slate-500">{orgName.get(c.org_id)} · {p?.name}</div></div>
-                <div className="flex items-center gap-2"><Badge tone={c.status === "running" ? "green" : "amber"}>{pretty(c.status)}</Badge>
+                <div className="flex items-center gap-2"><Badge tone={c.status === "running" ? "green" : "amber"}>{words(c.status)}</Badge>
                   <form action={stopAnyCampaign}><input type="hidden" name="id" value={c.id} /><button className={btnDanger}>Stop</button></form></div>
               </li>
             ); })}

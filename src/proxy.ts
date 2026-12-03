@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /** Paths reachable without a session. Everything else requires sign-in. */
 // /api/voice/events has no user session: the voice worker authenticates with an HMAC signature that the route verifies itself.
-const PUBLIC = ["/login", "/forgot-password", "/auth/callback", "/auth/confirm", "/api/voice/events"];
+const PUBLIC = ["/", "/login", "/forgot-password", "/auth/callback", "/auth/confirm", "/api/voice/events"];
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   console.info(`[perf] proxy claims=${Date.now() - t0}ms path=${request.nextUrl.pathname}`);
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC.some((p) => path === p || path.startsWith(p + "/"));
+  const isPublic = PUBLIC.some((p) => (p === "/" ? path === "/" : path === p || path.startsWith(p + "/")));
 
   if (!data?.claims && !isPublic) {
     const redirect = request.nextUrl.clone();
