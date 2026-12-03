@@ -3,106 +3,94 @@ import "@/components/landing/landing.css";
 import { Calculator } from "@/components/landing/Calculator";
 import { DemoCall } from "@/components/landing/DemoCall";
 import { PilotForm } from "@/components/landing/PilotForm";
-import { Reveal } from "@/components/landing/Reveal";
 import { StickyCta } from "@/components/landing/StickyCta";
-import { INDUSTRIES } from "@/components/landing/industries";
 
 export const metadata: Metadata = {
-  title: "Crari AI: an AI caller that books your next conversation",
-  description: "Riya phones your leads and customers in Hindi or English, answers from your own facts, and books the next step: a site visit, an advisor call, a service visit or an appointment.",
+  title: "Crari AI — Make every conversation count",
+  description: "AI voice agents for sales and customer-facing teams. Engage leads, understand their needs and manage the next step in one workspace.",
 };
 
-const STEPS = [
-  { t: "Give Riya your facts", d: "Share your brochure, price list or FAQs. For property, upload the brochure and Riya learns it. For other industries we set it up with you during the pilot." },
-  { t: "Riya makes the call", d: "She phones each lead or customer in Hindi or English, says she is an AI assistant, answers from your facts, and offers two time slots." },
-  { t: "Your team takes over", d: "The request lands on the record with the full call. Your team confirms the time and meets the customer." },
+const solutions = [
+  ["ri-building-2-line", "Real estate", "Turn property enquiries into qualified buyers and site-visit requests.", "Initial pilot focus"],
+  ["ri-bank-line", "Financial services", "Follow up on enquiries and arrange conversations with your advisors.", "Tailored pilot"],
+  ["ri-graduation-cap-line", "Education", "Engage prospective students and coordinate counselling sessions.", "Tailored pilot"],
+  ["ri-customer-service-2-line", "Service businesses", "Capture customer needs and coordinate service visits and callbacks.", "Tailored pilot"],
 ];
-const FEATS = [
-  { t: "Every call, saved", d: "The transcript, the result and the length of each call sit on the lead, so you never wonder what was said." },
-  { t: "One place for every lead", d: "Leads, calls, follow-ups and bookings live in one simple CRM, so nothing is lost between teams." },
-  { t: "Built for teams and BPOs", d: "Give each person only the leads they should see. Each of your clients can see only their own project." },
+const faq = [
+  ["Do I need technical knowledge?", "No. For real estate, start with a text-based PDF brochure. For other industries, we work with you to prepare approved information during the pilot."],
+  ["Which languages can I use?", "The voice pilot is designed for English and Hindi. We validate language performance for your use case before activating campaigns."],
+  ["What if the agent does not know the answer?", "The agent is instructed to use approved business information and refer unanswered questions to your team rather than invent details."],
+  ["Can I review conversations?", "The CRM is designed to keep call outcomes and transcripts with each lead. We validate the available records during the pilot."],
+  ["Can the agent confirm appointments?", "Riya records the requested appointment. Your team confirms availability. A visit request is not a guaranteed booking."],
+  ["How much does it cost?", "We discuss your use case, calling volume and applicable telephony costs before you commit. Requesting a demo does not take a payment."],
 ];
-const TRUST = [
-  { t: "She sticks to your facts", d: "Riya answers only from what you give her. If she is asked something she does not have, she says a colleague will follow up." },
-  { t: "Your team stays in charge", d: "Riya requests the booking. Your team confirms it, so no customer is promised a time you cannot keep." },
-  { t: "Honest from the first sentence", d: "Every call opens by saying it is an AI assistant, and every call can be reviewed later." },
-];
+function Mark() { return <span className="brandmark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M8 16v-3m5 7v-11m5 14V6m5 13v-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg></span>; }
 
 export default function Home() {
   return (
-    <div className="vl" id="top">
+    <div className="vl premium" id="top">
+      <a href="#main" className="skip">Skip to content</a>
       <header className="top"><div className="wrap in">
-        <a className="logo" href="#top"><i />Crari AI</a>
-        <nav aria-label="Sections"><a href="#how">How it works</a><a href="#who">Who it is for</a><a href="#save">Your time</a><a href="#trust">Why it is safe</a><a href="/login">Log in</a></nav>
-        <a className="btn btn-primary" href="#pilot">Request a pilot</a>
-      </div></header>
-
-      <main>
-        <section className="hero"><div className="wrap grid">
-          <div>
-            <span className="pill"><b />Early pilot · a small number of teams</span>
-            <h1>Turn every enquiry into a <em>booked next step.</em></h1>
-            <p className="lead">Riya is an AI caller. She phones your leads and customers in Hindi or English, answers from your own facts, and books the next step: a site visit, an advisor call, a service visit or an appointment. Your team gets back the time spent on first calls.</p>
-            <div className="cta"><a className="btn btn-primary" href="#pilot">Request a pilot</a><a className="btn btn-line" href="#how">See how it works</a></div>
-            <div className="ticks"><span>Calls under 15 seconds are not charged</span><span>Every call saved on the record</span><span>Your team confirms every booking</span></div>
+        <a className="logo" href="#top" aria-label="Crari AI home"><Mark/><span>crari<span className="brand-ai">ai</span></span></a>
+        <nav aria-label="Main navigation"><a href="#product">Product</a><a href="#how">How it works</a><a href="#who">Solutions</a><a href="#trust">Trust</a></nav>
+        <div className="nav-actions"><a className="login-link" href="/login">Log in</a><a className="btn btn-primary" href="#pilot">Book a demo</a></div>
+      </div><nav className="mobile-nav" aria-label="Mobile navigation"><a href="#product">Product</a><a href="#how">How it works</a><a href="#who">Solutions</a><a href="#trust">Trust</a></nav></header>
+      <main id="main">
+        <section className="hero"><div className="wrap">
+          <div className="hero-copy">
+            <p className="overline">Crari AI for business</p>
+            <h1>Make every<br className="hero-break"/> conversation <em>count.</em></h1>
+            <p className="lead">Your AI voice agent speaks with customers, understands their needs and brings the next opportunity back to your team.</p>
+            <div className="cta"><a className="btn btn-primary" href="#pilot">Book a personalized demo <span aria-hidden="true">↗</span></a><a className="text-link" href="#product">Explore the product <span aria-hidden="true">↓</span></a></div>
+            <p className="hero-note">Built for real estate first. Open to new industry pilots.</p>
           </div>
-          <DemoCall />
+          <div className="product-stage" id="product">
+            <div className="stage-top"><span><span className="status-dot"/> Crari / Voice workspace</span><span>Interactive example</span></div>
+            <div className="stage-grid">
+              <div className="stage-story"><p className="overline">Meet Riya.</p><h2>A better first conversation.</h2><p>From a new enquiry to a meaningful next step. Explore an illustrative conversation and see how the outcome reaches your CRM.</p><div className="stage-metrics"><div><i className="ri-translate-2" aria-hidden="true"/><span>English &amp; Hindi</span></div><div><i className="ri-book-open-line" aria-hidden="true"/><span>Your business knowledge</span></div><div><i className="ri-calendar-check-line" aria-hidden="true"/><span>Appointment requests</span></div></div><small>Simulated transcript, not a live call or recording.</small></div>
+              <DemoCall />
+            </div>
+          </div>
+          <div className="capability-strip"><span>One workspace. Four essentials.</span><div><span><i className="ri-phone-line" aria-hidden="true"/> Voice</span><span><i className="ri-book-open-line" aria-hidden="true"/> Knowledge</span><span><i className="ri-team-line" aria-hidden="true"/> CRM</span><span><i className="ri-calendar-check-line" aria-hidden="true"/> Follow-ups</span></div></div>
         </div></section>
 
-        <section id="how"><div className="wrap">
-          <Reveal><div className="eyebrow">How it works</div><h2>Three steps from a new enquiry to a booked conversation.</h2></Reveal>
+        <section id="how" className="how-section"><div className="wrap">
+          <div className="section-intro"><div><span className="eyebrow">How it works</span><h2>Less setup.<br/>More selling.</h2></div><p className="lead">Your business information becomes the foundation for every conversation.</p></div>
           <div className="steps">
-            {STEPS.map((s, i) => <Reveal key={s.t} delay={i * 90}><div className="step"><div className="n">{i + 1}</div><h3>{s.t}</h3><p>{s.d}</p></div></Reveal>)}
+            <article className="step"><div className="step-visual file-visual"><div className="paper"><i className="ri-file-text-line" aria-hidden="true"/><span>Project brochure.pdf</span><small>Project knowledge</small><b/><b/><b/></div><div className="mini-label"><i className="ri-check-line" aria-hidden="true"/> Facts extracted</div></div><span className="step-no">01</span><h3>Teach your agent.</h3><p>Upload a text-based property brochure or share approved business information.</p></article>
+            <article className="step"><div className="step-visual voice-visual"><div className="voice-orb"><i className="ri-mic-line" aria-hidden="true"/></div><div className="static-wave" aria-hidden="true">{[12,22,36,18,46,58,28,44,18,30,12].map((h,i)=><b key={i} style={{height:h}}/>)}</div><div className="mini-label">Riya / AI voice agent</div></div><span className="step-no">02</span><h3>Start conversations.</h3><p>Engage interested customers, answer questions and capture their requirements.</p></article>
+            <article className="step"><div className="step-visual visit-visual"><div className="visit-ticket"><small>Visit requested</small><strong>Monday</strong><span>6:00 PM – 6:30 PM</span><div><i className="ri-calendar-check-line" aria-hidden="true"/> Team to confirm</div></div></div><span className="step-no">03</span><h3>Move the lead forward.</h3><p>Review the conversation and follow up on appointment requests in your CRM.</p></article>
           </div>
         </div></section>
 
-        <section id="who"><div className="wrap">
-          <Reveal><div className="eyebrow">Who it is for</div><h2>Any team that has to start a lot of conversations.</h2>
-            <p className="lead">Property is the first industry we have built in full. For the others, we set Riya up with you during the pilot, using your own script and facts.</p></Reveal>
-          <div className="indgrid">
-            {INDUSTRIES.map((x, i) => (
-              <Reveal key={x.id} delay={i * 70}><div className="ind">
-                <span className="ic" aria-hidden="true">{x.icon}</span>
-                <h3>{x.name}</h3>
-                <p>{x.job}</p>
-                <span className={`badge ${x.status === "built" ? "" : "pilot"}`}>{x.status === "built" ? "Built in full" : "Set up with you in the pilot"}</span>
-                {x.note && <small>{x.note}</small>}
-              </div></Reveal>
-            ))}
-          </div>
-          <Reveal><p className="lead" style={{ marginTop: 22 }}>Do not see your industry? <a href="#pilot" style={{ color: "var(--brand)", fontWeight: 600 }}>Tell us what you need.</a> Riya follows whatever script and facts you give her.</p></Reveal>
-        </div></section>
-
-        <section id="save" style={{ paddingTop: 8 }}><div className="wrap">
-          <Reveal><div className="eyebrow">Try it with your numbers</div><h2>How much calling time could you get back?</h2>
-            <p className="lead">Move the two sliders to match your team.</p></Reveal>
-          <Reveal><Calculator /></Reveal>
-          <div className="feats">
-            {FEATS.map((f, i) => <Reveal key={f.t} delay={i * 90}><div className="feat"><i /><h3>{f.t}</h3><p>{f.d}</p></div></Reveal>)}
+        <section className="workspace-section"><div className="wrap workspace-grid">
+          <div className="workspace-copy"><span className="eyebrow">The workspace</span><h2>Clarity after every call.</h2><p className="lead">Know what your customers need, what was discussed and what your team should do next.</p><div className="feature-lines"><div><i className="ri-list-check-3" aria-hidden="true"/><span><strong>Conversations in context</strong><small>Call history and outcomes alongside each lead.</small></span></div><div><i className="ri-calendar-event-line" aria-hidden="true"/><span><strong>Visible next steps</strong><small>Requested visits and callbacks for your team.</small></span></div><div><i className="ri-shield-user-line" aria-hidden="true"/><span><strong>Team-based access</strong><small>Roles and organization-scoped records.</small></span></div></div></div>
+          <div className="workspace-preview" aria-label="Illustrative CRM workspace">
+            <div className="mock-top"><Mark/><strong>Sales workspace</strong><span>Sample data</span></div>
+            <div className="mock-body"><aside aria-hidden="true"><span className="selected"><i className="ri-dashboard-line"/> Overview</span><span><i className="ri-team-line"/> Leads</span><span><i className="ri-building-line"/> Projects</span><span><i className="ri-phone-line"/> Calls</span><span><i className="ri-calendar-line"/> Visits</span></aside><div className="mock-main">
+              <div className="mock-heading"><strong>Today's activity</strong><span>Illustrative</span></div>
+              <div className="mock-kpis"><div><small>Calls reviewed</small><b>48</b></div><div><small>Qualified leads</small><b>16</b></div><div><small>Visit requests</small><b>7</b></div></div>
+              <div className="mock-table"><div className="mock-row heading"><span>Customer</span><span>Outcome</span></div>{[["Aarav M.","Visit requested"],["Neha S.","Callback requested"],["Rohan K.","Qualified"],["Meera P.","Visit requested"]].map(([name,outcome])=><div className="mock-row" key={name}><span><i className="ri-user-3-line" aria-hidden="true"/>{name}</span><span className="mock-status">{outcome}</span></div>)}</div>
+              <div className="mock-detail"><i className="ri-file-list-3-line" aria-hidden="true"/><div><strong>Latest call summary</strong><p>Looking for a 2 BHK. Prefers a weekend visit. Team to confirm availability.</p></div></div>
+            </div></div>
           </div>
         </div></section>
 
-        <section id="trust" className="band"><div className="wrap">
-          <Reveal><div className="eyebrow">Built to be trusted with your leads</div><h2>She says only what you have given her.</h2>
-            <p className="lead">A caller speaks in your name. These three rules are part of how Riya works.</p></Reveal>
-          <div className="principles">
-            {TRUST.map((t, i) => <Reveal key={t.t} delay={i * 90}><div className="principle"><h3>{t.t}</h3><p>{t.d}</p></div></Reveal>)}
-          </div>
+        <section id="who" className="solutions"><div className="wrap">
+          <div className="section-intro"><div><span className="eyebrow">Solutions</span><h2>Built around<br/>your business.</h2></div><p className="lead">Start with real estate, or explore a tailored pilot for your industry.</p></div>
+          <div className="solution-list">{solutions.map(([icon,title,copy,status])=><article key={title}><i className={icon} aria-hidden="true"/><div><h3>{title}</h3><p>{copy}</p></div><span>{status}</span></article>)}</div>
         </div></section>
 
-        <section id="pilot" className="pilot"><div className="wrap pilotgrid">
-          <Reveal>
-            <div className="eyebrow">Request a pilot</div>
-            <h2>See Riya on your own leads.</h2>
-            <p className="lead">Leave your name and number. We will set Riya up for one use case, and you will see exactly what she says to your customers.</p>
-            <div className="fair"><span aria-hidden="true" style={{ fontSize: 24 }}>⏱</span><div><b>Fair by design</b><span style={{ color: "var(--muted)", fontSize: 15 }}>If a call ends within 15 seconds, you are not charged for it. No payment is taken on this page.</span></div></div>
-          </Reveal>
-          <Reveal delay={100}><div className="card formcard"><PilotForm /></div></Reveal>
-        </div></section>
+        <section id="save" className="value-section"><div className="wrap"><div className="section-intro"><div><span className="eyebrow">The value of time</span><h2>What could your team<br/>do with more time?</h2></div><p className="lead">Use your own numbers to estimate the hours spent on first calls each month.</p></div><Calculator/></div></section>
+
+        <section id="trust" className="band"><div className="wrap"><span className="eyebrow">Trust by design</span><h2>Your business.<br/>Your rules.</h2><p className="lead">A voice agent represents your business. Accuracy, transparency and control matter.</p><div className="principles"><article className="principle"><i className="ri-book-open-line" aria-hidden="true"/><h3>Grounded in your facts.</h3><p>Agents are instructed to use approved information and avoid inventing answers.</p></article><article className="principle"><i className="ri-shield-user-line" aria-hidden="true"/><h3>Human oversight.</h3><p>Your team confirms appointment requests. AI identity and opt-out requests must be respected.</p></article><article className="principle"><i className="ri-lock-2-line" aria-hidden="true"/><h3>Business-level access.</h3><p>Organization-scoped records and team roles are part of the CRM design.</p></article></div></div></section>
+
+        <section className="faq-section"><div className="wrap faq-grid"><div><span className="eyebrow">Good to know</span><h2>Questions?<br/>Answered.</h2></div><div className="faq-list">{faq.map(([q,a])=><details key={q}><summary>{q}<span aria-hidden="true">+</span></summary><p>{a}</p></details>)}</div></div></section>
+
+        <section id="pilot" className="pilot"><div className="wrap pilotgrid"><div><span className="eyebrow">Start here</span><h2>Meet your<br/>next sales agent.</h2><p className="lead">Tell us a little about your business. We'll arrange a personalized demo and explore how Crari fits your sales process.</p><p className="hero-note">No payment required to request a demo.</p></div><div className="card formcard"><h3>Let's talk.</h3><p className="form-intro">Leave your name and number. Our team will get in touch.</p><PilotForm/></div></div></section>
       </main>
-
-      <footer><div className="wrap in"><span>© Crari AI · early pilot</span><a href="/login">Log in</a></div></footer>
-      <StickyCta />
+      <footer><div className="wrap in"><a className="logo" href="#top"><Mark/><span>crari<span className="brand-ai">ai</span></span></a><span>© Crari AI · Early pilot</span><div className="footer-links"><a href="#product">Product</a><a href="#pilot">Contact</a><a href="/login">Log in</a></div></div></footer>
+      <StickyCta/>
     </div>
   );
 }

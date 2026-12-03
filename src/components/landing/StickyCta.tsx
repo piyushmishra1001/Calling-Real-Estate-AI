@@ -17,5 +17,5 @@ export function StickyCta() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  return <a href="#pilot" className={`btn btn-primary sticky ${off ? "off" : ""}`}>Request a pilot</a>;
+  return <a href="#pilot" className={`btn btn-primary sticky ${off ? "off" : ""}`}>Book a demo</a>;
 }
