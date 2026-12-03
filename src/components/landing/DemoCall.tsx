@@ -9,10 +9,11 @@ export function DemoCall() {
   const [ind, setInd] = useState(0);
   const industry = INDUSTRIES[ind];
   const TURNS = industry.turns;
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(2);
   const [typing, setTyping] = useState(false);
   const [run, setRun] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const chat = useRef<HTMLDivElement>(null);
   const started = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -40,20 +41,24 @@ export function DemoCall() {
   }, []);
   useEffect(() => { if (run > 0) play(); }, [run, play]);
 
+  useEffect(() => {
+    if (run > 0 && chat.current) chat.current.scrollTop = chat.current.scrollHeight;
+  }, [shown, typing, run]);
+
   const done = shown >= TURNS.length;
   const speaking = typing || (!done && shown > 0);
   return (
     <div className="card call" ref={root} aria-label="Example call and the record it leaves">
-      <div className="cap"><span>{industry.place}</span><button type="button" className="replay" onClick={() => { started.current = true; setRun((r) => r + 1); }}>{done ? "↻ Replay" : "▶ Play call"}</button></div>
+      <div className="cap"><span>{industry.place} · simulated</span><button type="button" className="replay" onClick={() => { started.current = true; setRun((r) => r + 1); }}>{done ? "Replay example" : "Play example"}</button></div>
       <div className="inds" role="tablist" aria-label="Choose an industry">
         {INDUSTRIES.map((x, i) => (
           <button key={x.id} type="button" role="tab" aria-selected={i === ind} className={i === ind ? "on" : ""} onClick={() => { started.current = true; setInd(i); setRun((r) => r + 1); }}>
-            <span aria-hidden="true">{x.icon}</span> {x.name}
+            {x.name}
           </button>
         ))}
       </div>
       <div className={`wave ${speaking ? "live" : ""}`} aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 9) * 0.08}s` }} />)}</div>
-      <div className="chat" aria-live="polite">
+      <div className="chat" ref={chat} aria-live="polite" role="log" tabIndex={0} aria-label="Example conversation transcript">
         {TURNS.slice(0, shown).map((t, i) => (
           <div key={i} className={`bubble ${t.who}`}><span className="who">{t.who === "riya" ? "Riya" : industry.who}</span>{t.text}</div>
         ))}
@@ -63,12 +68,12 @@ export function DemoCall() {
       </div>
       {done && (
         <div className="record">
-          <b><span aria-hidden="true">✓</span> Saved on the record</b>
+          <b><span aria-hidden="true">✓</span> Example CRM outcome</b>
           <dl>
             <dt>Result</dt><dd><span className="tag">{industry.outcome}</span></dd>
             <dt>Slot</dt><dd>{industry.slot}</dd>
             <dt>Next</dt><dd>{industry.next}</dd>
-            <dt>Proof</dt><dd>Full transcript and call length</dd>
+            <dt>Proof</dt><dd>Illustrative transcript and call length</dd>
           </dl>
         </div>
       )}
