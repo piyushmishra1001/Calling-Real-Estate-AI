@@ -98,5 +98,5 @@ def opening_line(*, language: str, company: str, project: str, customer_name: st
             return f"नमस्ते, मैं रिया हूँ, {project} की AI प्रॉपर्टी असिस्टेंट। क्या अभी बात करना ठीक रहेगा?"
         return f"Hello, I’m Riya, the AI property assistant for {project}. Is this a good time to speak?"
     if language == "hi-IN":
-        return f"नमस्ते, मैं रिया हूँ, {company} की तरफ़ से एक AI कॉलिंग असिस्टेंट। मैं {project} के बारे में आपकी पूछताछ के सिलसिले में कॉल कर रही हूँ। क्या अभी बात करना ठीक रहेगा?"
-    return f"Hello, I'm Riya, an AI calling assistant from {company}. I'm calling regarding your enquiry about {project}. Is this a good time to speak?"
+        return f"नमस्ते, मैं रिया हूँ, {project} की AI प्रॉपर्टी असिस्टेंट। क्या अभी बात करना ठीक रहेगा?"
+    return f"Hello, I'm Riya, an AI calling assistant for {project}. Is this a good time to speak?"
