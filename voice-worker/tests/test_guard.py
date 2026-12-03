@@ -47,3 +47,13 @@ def test_hindi_replies_are_used_for_hindi_calls():
 def test_opening_line_always_discloses_ai():
     assert "AI calling assistant" in opening_line(language="en-IN", company="X", project="Y")
     assert "AI" in opening_line(language="hi-IN", company="X", project="Y")
+
+
+def test_opening_uses_project_not_account_owner():
+    for language in ("en-IN", "hi-IN"):
+        line = opening_line(language=language, company="Account Owner", project="Aikya Heights")
+        assert "Account Owner" not in line
+        assert "Aikya Heights" in line
+        named = opening_line(language=language, company="Account Owner", project="Aikya Heights", customer_name="Rahul")
+        assert "Rahul" in named and "Account Owner" not in named
+        assert "Aikya Heights" not in named  # no enquiry details before identity confirmation
