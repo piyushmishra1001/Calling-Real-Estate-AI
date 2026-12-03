@@ -33,19 +33,36 @@ export function BrochureUploader({ projectId, leadCount }: { projectId: string; 
   }
 
   if (stage === "done" && result) {
+    const c = result.changes;
+    const anyChange = c.added.length + c.changed.length + c.removed.length > 0;
+    const notes: string[] = [
+      ...result.conflicts.map((x) => `The brochure gives different answers for ${x.label.toLowerCase()} (${x.values.join(" and ")}), so Riya will not say it.`),
+      ...(result.held.length ? [`Riya will not quote ${result.held.join(", ").toLowerCase()}. A colleague shares these at the visit.`] : []),
+      ...(result.missing.length ? [`Not in the brochure: ${result.missing.join(", ").toLowerCase()}. Riya will say a colleague will share it.`] : []),
+    ];
     return (
       <div className="space-y-5">
         <div className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--v-brand-soft)] p-5">
-          <p className="font-[family-name:var(--v-display)] text-xl font-semibold text-[var(--brand)]">Riya now knows {result.project}.</p>
-          <p className="mt-1 text-sm text-[var(--text-body)]">We kept only what the brochure clearly says{result.dropped ? `, and left out ${result.dropped} thing${result.dropped === 1 ? "" : "s"} we could not confirm` : ""}.</p>
+          <p className="font-[family-name:var(--v-display)] text-xl font-semibold text-[var(--brand)]">
+            {result.unchanged ? "This brochure is already live. Nothing has changed." : `Riya now knows ${result.project}.`}
+          </p>
+          <p className="mt-1 text-sm text-[var(--text-body)]">
+            {result.unchanged ? `Version ${result.version} is still the one Riya uses.` : `Saved as version ${result.version}. Riya starts using it on her next call. Earlier versions are kept, so you can go back at any time.`}
+          </p>
         </div>
+        {!result.unchanged && anyChange && c.added.length + c.changed.length + c.removed.length < 12 && (result.version ?? 1) > 1 && (
+          <p className="rounded-[12px] bg-[var(--v-surface)] p-4 text-sm ring-1 ring-[var(--border-subtle)]">
+            <strong>What changed:</strong>{" "}
+            {[c.added.length ? `added ${c.added.join(", ").toLowerCase()}` : "", c.changed.length ? `updated ${c.changed.join(", ").toLowerCase()}` : "", c.removed.length ? `no longer mentioned: ${c.removed.join(", ").toLowerCase()}` : ""].filter(Boolean).join(". ")}.
+          </p>
+        )}
         <ul className="divide-y divide-[var(--border-subtle)] rounded-[16px] border border-[var(--border-subtle)] bg-[var(--v-surface)] text-sm">
           {result.facts.map((f) => <li key={f.label} className="p-4"><div className="text-xs font-medium uppercase tracking-wide text-[var(--text-body)]">{f.label}</div><div className="mt-0.5">{f.value}</div></li>)}
         </ul>
-        {result.held.length > 0 && (
-          <p className="rounded-[12px] bg-[var(--v-accent-soft)] p-4 text-sm text-[var(--v-accent-ink)]">
-            For safety, Riya will not quote <strong>{result.held.join(", ").toLowerCase()}</strong>. She will say a colleague will share these when the buyer visits. That also keeps the call focused on booking the visit.
-          </p>
+        {notes.length > 0 && (
+          <ul className="space-y-2 rounded-[12px] bg-[var(--v-accent-soft)] p-4 text-sm text-[var(--v-accent-ink)]">
+            {notes.map((n) => <li key={n}>{n}</li>)}
+          </ul>
         )}
         <div className="flex flex-wrap gap-3">
           <Link href="/leads" className={btn}>{leadCount > 0 ? `Click here to see your ${leadCount} lead${leadCount === 1 ? "" : "s"}` : "Click here to add leads"}</Link>
@@ -61,8 +78,8 @@ export function BrochureUploader({ projectId, leadCount }: { projectId: string; 
       <input ref={input} type="file" accept="application/pdf,.pdf" className="sr-only" id="brochure" disabled={busy} onChange={(e) => onFile(e.target.files?.[0])} />
       <label htmlFor="brochure" className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-[var(--border-default)] bg-[var(--v-surface)] p-8 text-center transition-colors hover:border-[var(--brand)] ${busy ? "pointer-events-none opacity-70" : ""}`}>
         <i className="ri-file-upload-line text-4xl text-[var(--brand)]" aria-hidden="true" />
-        <span className="text-base font-semibold">{stage === "uploading" ? "Uploading your brochure…" : stage === "reading" ? "Reading it and checking every fact…" : "Choose your brochure (PDF)"}</span>
-        <span className="text-sm text-[var(--text-body)]">{busy ? "This takes under a minute. Please keep this page open." : "Up to 25 MB. We read it, keep what it clearly says, and teach Riya."}</span>
+        <span className="text-base font-semibold">{stage === "uploading" ? "Uploading your brochure…" : stage === "reading" ? "Reading your brochure…" : "Choose your brochure (PDF)"}</span>
+        <span className="text-sm text-[var(--text-body)]">{busy ? "This takes under a minute. Please keep this page open." : "Up to 25 MB. We read the words in it and teach Riya. No AI is used, so nothing is made up."}</span>
       </label>
       {stage === "error" && <p role="alert" className="mt-3 rounded-[12px] bg-[var(--v-err-soft)] p-3 text-sm text-[var(--v-err)]">{message}</p>}
     </div>

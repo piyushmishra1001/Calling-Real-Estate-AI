@@ -68,30 +68,48 @@ describe("client portal isolation", () => {
   });
 });
 
-describe("publish_verified_kb (brochure upload)", () => {
-  const publish = (user: string, project: string) =>
-    ctx.as(user, (q) => q("select publish_verified_kb($1, $2::jsonb, $3::jsonb, 'brochure: x.pdf', '{\"pricing\":\"p\"}'::jsonb) as id", [project, JSON.stringify({ location: "Mulund" }), "[]"]));
+describe("brochure publishing and versions", () => {
+  const publish = (user: string, project: string, facts = { location: "Mulund" }, hash = "h1") =>
+    ctx.as(user, (q) => q("select publish_brochure_kb($1, $2::jsonb, 'brochure: x.pdf', $3, '{\"pricing\":\"p\"}'::jsonb, '{\"missing\":[\"Developer\"]}'::jsonb, '{}'::jsonb) as id", [project, JSON.stringify(facts), hash]));
 
   it("lets a partner admin publish for an assigned project, as the approver", async () => {
     await publish(ID.adminA, ID.proj2);
-    const r = await ctx.admin("select status, reviewed_by, auto_published, held_back from project_kb_versions where project_id = $1", [ID.proj2]);
-    expect(r.rows[0]).toMatchObject({ status: "approved", reviewed_by: ID.adminA, auto_published: true, held_back: { pricing: "p" } });
+    const r = await ctx.admin("select status, reviewed_by, auto_published, held_back, content_hash, notes from project_kb_versions where project_id = $1", [ID.proj2]);
+    expect(r.rows[0]).toMatchObject({ status: "approved", reviewed_by: ID.adminA, auto_published: true, held_back: { pricing: "p" }, content_hash: "h1", notes: { missing: ["Developer"] } });
   });
 
-  it("supersedes the earlier approved version", async () => {
+  it("makes a new version for a changed brochure and supersedes the old one", async () => {
     await publish(ID.adminA, ID.proj2);
-    await publish(ID.adminA, ID.proj2);
+    await publish(ID.adminA, ID.proj2, { location: "Thane" }, "h2");
     const r = await ctx.admin("select status from project_kb_versions where project_id = $1 order by version", [ID.proj2]);
     expect(r.rows.map((x) => x.status)).toEqual(["superseded", "approved"]);
+  });
+
+  it("creates nothing when the same brochure is uploaded again", async () => {
+    const a = await publish(ID.adminA, ID.proj2);
+    const b = await publish(ID.adminA, ID.proj2);
+    expect(b.rows[0].id).toBe(a.rows[0].id);
+    expect((await ctx.admin("select count(*)::int as n from project_kb_versions where project_id = $1", [ID.proj2])).rows[0].n).toBe(1);
+  });
+
+  it("restores an earlier version as a new live version", async () => {
+    const first = await publish(ID.adminA, ID.proj2, { location: "Mulund" }, "h1");
+    await publish(ID.adminA, ID.proj2, { location: "Thane" }, "h2");
+    await ctx.as(ID.adminA, (q) => q("select restore_kb_version($1)", [first.rows[0].id]));
+    const live = await ctx.admin("select facts, version from project_kb_versions where project_id = $1 and status = 'approved'", [ID.proj2]);
+    expect(live.rows).toHaveLength(1);
+    expect(live.rows[0]).toMatchObject({ facts: { location: "Mulund" }, version: 3 });
   });
 
   it("refuses another partner's project, employees and clients", async () => {
     await expect(publish(ID.adminB, ID.proj2)).rejects.toThrow(/not allowed/);
     await expect(publish(ID.empA1, ID.proj2)).rejects.toThrow(/not allowed/);
     await expect(publish(CLIENT1, ID.proj1)).rejects.toThrow(/not allowed/);
+    const v = await publish(ID.adminA, ID.proj2);
+    await expect(ctx.as(ID.adminB, (q) => q("select restore_kb_version($1)", [v.rows[0].id]))).rejects.toThrow(/not allowed/);
   });
 
   it("refuses an empty set of facts", async () => {
-    await expect(ctx.as(ID.adminA, (q) => q("select publish_verified_kb($1, '{}'::jsonb, '[]'::jsonb, 's', '{}'::jsonb)", [ID.proj2]))).rejects.toThrow(/no verified facts/);
+    await expect(publish(ID.adminA, ID.proj2, {} as never)).rejects.toThrow(/no verified facts/);
   });
 });
