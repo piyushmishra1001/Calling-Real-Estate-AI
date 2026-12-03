@@ -7,6 +7,7 @@ phone call yet. Nothing here may be described as "working on live calls" until o
 from __future__ import annotations
 
 import time
+import os
 from typing import Any
 
 from loguru import logger
@@ -45,6 +46,7 @@ class SafetyGuard(FrameProcessor):
         super().__init__()
         self._s, self._state, self._events, self._speak_and_end = session, state, events, speak_and_end
         self._ended = False
+        self._language = session.language
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -54,7 +56,13 @@ class SafetyGuard(FrameProcessor):
             self._state.customer_spoke = True
             if self._ended:
                 return  # the call is already closing; ignore anything else the customer says
-            d = decide(frame.text, language=self._s.language, company=self._s.company_name)
+            detected = getattr(frame, "language", None)
+            code = str(getattr(detected, "value", detected) or "").lower()
+            if code.startswith("hi") or any("\u0900" <= c <= "\u097f" for c in frame.text):
+                self._language = "hi-IN"
+            elif code.startswith("en"):
+                self._language = "en-IN"
+            d = decide(frame.text, language=self._language, company=self._s.project_name)
             if d is not None:
                 base = {"call_id": self._s.call_id, "org_id": self._s.org_id, "lead_id": self._s.lead_id, "project_id": self._s.project_id}
                 if d.intent == "opt_out":
@@ -167,8 +175,10 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         params=FastAPIWebsocketParams(audio_in_enabled=True, audio_out_enabled=True, add_wav_header=False,
                                       serializer=_serializer(transport_type, call_data)),
     )
-    # Pin the recogniser to the call language; auto-detect misread Hindi as Gujarati in the first live test.
+    # Auto-detect per utterance for bilingual calls; retain a pinned-language escape hatch.
     stt_lang = Language.HI if session.language.startswith("hi") else Language.EN_IN
+    if os.environ.get("RIYA_STT_LANGUAGE_MODE", "auto") == "auto":
+        stt_lang = None
     stt = SarvamSTTService(api_key=settings.sarvam_api_key, settings=SarvamSTTService.Settings(language=stt_lang))
     tts_kwargs = {"voice_id": settings.tts_voice} if settings.tts_voice else {}
     tts = SarvamTTSService(api_key=settings.sarvam_api_key, **tts_kwargs)
@@ -211,7 +221,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     @transport.event_handler("on_client_connected")
     async def _connected(_t, _c):
         started["at"] = time.monotonic()
-        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name))])
+        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name))])
 
     @transport.event_handler("on_client_disconnected")
     async def _disconnected(_t, _c):
