@@ -137,7 +137,7 @@ export async function setAssignment(form: FormData) {
   revalidatePath(`/admin/projects/${projectId}`);
 }
 
-const FACT_FIELDS = ["product_information", "location", "configurations", "pricing", "paymentPlans", "possession", "amenities", "connectivity", "siteVisitAddress"] as const;
+const FACT_FIELDS = ["qualification_criteria", "product_information", "location", "configurations", "pricing", "paymentPlans", "possession", "amenities", "connectivity", "siteVisitAddress"] as const;
 
 /** Creates a new DRAFT knowledge-base version from what a person typed in. Nothing is auto-approved. */
 export async function createKbDraft(_: AdminState, form: FormData): Promise<AdminState> {
