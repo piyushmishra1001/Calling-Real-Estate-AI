@@ -6,6 +6,7 @@ import { audit, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { friendlyError } from "@/lib/friendly-error";
+import { saveAndApproveKb } from "@/app/(app)/admin/actions";
 import { CATEGORIES } from "@/lib/brochure/lexicon";
 
 const CATEGORY_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
@@ -23,11 +24,32 @@ export async function prepareBrochureUpload(projectId: string): Promise<PrepareR
   const s = await requireRole("partner_admin", "super_admin");
   if (!UUID.test(projectId)) return { ok: false, error: "That project could not be found." };
   const supabase = await createClient();
-  const { data: project } = await supabase.from("projects").select("id").eq("id", projectId).maybeSingle(); // RLS: only your projects
+  const { data: project } = await supabase.from("projects").select("id, category").eq("id", projectId).maybeSingle(); // RLS: only your projects
   if (!project) return { ok: false, error: "That project could not be found." };
+  if (project.category?.startsWith("industry:") && !(await canEditProduct(projectId))) return {ok:false,error:"Only the platform owner can update a shared product's knowledge."};
+  const storage = createAdminClient().storage;
+  // Bootstrap only the dedicated private PDF bucket, never alter existing settings.
+  let bucket = await storage.getBucket(BUCKET);
+  if (bucket.error) {
+    const code = String((bucket.error as {statusCode?:string|number}).statusCode ?? "");
+    if (code !== "404" && !/not found|does not exist|not exist/i.test(bucket.error.message)) {
+      console.error("[pdf.storage.lookup]", bucket.error.message);
+      return {ok:false,error:"Unable to check document storage. Contact platform support."};
+    }
+    const created = await storage.createBucket(BUCKET, {public:false, fileSizeLimit:MAX_PDF_BYTES, allowedMimeTypes:["application/pdf"]});
+    bucket = await storage.getBucket(BUCKET);
+    if (bucket.error || !bucket.data) {
+      console.error("[pdf.storage.setup]", created.error?.message ?? bucket.error?.message);
+      return {ok:false,error:"Private PDF storage could not be initialized. The platform owner must create the private brochures bucket in Supabase."};
+    }
+  }
+  if (!bucket.data || bucket.data.public) return {ok:false,error:"PDF storage is not private. Ask the platform owner to correct the bucket settings before uploading."};
   const path = `${s.orgId ?? "platform"}/${projectId}/${randomUUID()}.pdf`;
-  const { data, error } = await createAdminClient().storage.from(BUCKET).createSignedUploadUrl(path);
-  if (error || !data) return { ok: false, error: friendlyError(error, "We could not start the upload. Please try again.") };
+  const { data, error } = await storage.from(BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("[pdf.storage.sign]", error?.message);
+    return {ok:false,error:"Unable to start the secure PDF upload. Please try again or contact platform support."};
+  }
   return { ok: true, path, token: data.token };
 }
 
@@ -156,7 +178,21 @@ export async function publishProductDocument(projectId: string, text: string, so
   if (live && ((Array.isArray(live.faqs) && live.faqs.length > 0) || Object.keys(live.facts ?? {}).some(k=>k!=="product_information"))) return {ok:false,error:"This product has additional approved facts or FAQs. Ask the platform administrator to merge the new document with those facts manually."};
   const hash = createHash("sha256").update(JSON.stringify(facts)).digest("hex");
   const {data:id,error} = await context.supabase.rpc("publish_brochure_kb",{p_project:projectId,p_facts:facts,p_source:"document: "+String(source).replace(/[^\w .()-]/g,"").slice(0,80),p_hash:hash,p_held:{},p_notes:{},p_changes:{from_version:live?.version??null}});
-  if(error || !id) return {ok:false,error:"Could not publish the extracted knowledge. Check that the knowledge version database migration is installed."};
+  if (error || !id) {
+    if (context.s.role === "super_admin" && (error?.code === "PGRST202" || error?.code === "42883")) {
+      const form = new FormData();
+      form.set("project_id", projectId);
+      form.set("product_information", facts.product_information);
+      form.set("source", "document: "+String(source).replace(/[^\w .()-]/g,"").slice(0,80));
+      const saved = await saveAndApproveKb(undefined, form);
+      if (saved?.error || !saved?.message) return {ok:false,error:"Knowledge could not be approved. Check the knowledge history before retrying."};
+      const {data:approved} = await context.supabase.from("project_kb_versions").select("version").eq("project_id",projectId).eq("status","approved").order("version",{ascending:false}).limit(1).maybeSingle();
+      revalidatePath("/projects"); revalidatePath(`/projects/${projectId}/brochure`);
+      return {ok:true,version:approved?.version??null};
+    }
+    console.error("[pdf.knowledge.publish]",error?.code,error?.message);
+    return {ok:false,error:"Could not publish the extracted knowledge. The platform owner must verify the knowledge database migration."};
+  }
   const {data:row} = await context.supabase.from("project_kb_versions").select("version").eq("id",id).maybeSingle();
   await audit(context.s,"product.document_publish","project_kb_versions",String(id),{projectId});
   revalidatePath("/projects"); revalidatePath(`/admin/projects/${projectId}`); revalidatePath(`/projects/${projectId}/brochure`);
