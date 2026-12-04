@@ -8,6 +8,7 @@ import { audit, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { signBody } from "@/lib/voice/worker-events";
+import { validIndustry, type Industry } from "@/lib/product-industries";
 import { parseLeadCsv, type RejectedRow } from "@/lib/csv-import";
 import { MANUAL_STATUSES } from "@/lib/lead-status";
 import { parseLeadForm } from "@/lib/lead-input";
@@ -298,17 +299,38 @@ export async function startTestCall(form: FormData) {
   const facts = Object.fromEntries(Object.entries((kb!.facts ?? {}) as Record<string, unknown>).map(([k, v]) => [k, asText(v)]));
   const faqs = Array.isArray(kb!.faqs) ? (kb!.faqs as { q?: unknown; a?: unknown }[]).filter((f) => f.q && f.a).map((f) => ({ q: asText(f.q), a: asText(f.a) })) : [];
 
+  // Do not silently fall back to property sales for missing or legacy industry values.
+  // Product information is an explicitly approved general-product knowledge field.
+  if (!proj?.name) back("This lead has no accessible product. Check its product assignment.");
+  const category = String(proj?.category ?? "").trim();
+  const declared = category.startsWith("industry:") ? category.slice(9) : null;
+  const hasGeneralKnowledge = !!facts.product_information?.trim();
+  const hasPropertyKnowledge = ["configurations", "possession", "siteVisitAddress"].some(k => !!facts[k]?.trim());
+  let industry: Industry;
+  if (declared !== null) {
+    if (!validIndustry(declared)) return back("This product has an invalid industry. Ask Super Admin to correct it.");
+    industry = declared;
+    if (industry === "real_estate" && hasGeneralKnowledge) return back("The approved knowledge is for a general product but this project is marked real estate. Correct the industry before calling.");
+    if (industry !== "real_estate" && !hasGeneralKnowledge) return back("This product needs approved general product information before a call. Upload or approve the correct product knowledge.");
+  } else if (hasGeneralKnowledge && !hasPropertyKnowledge) {
+    // Older products may lack an industry marker, but have approved non-property knowledge.
+    industry = "other";
+  } else if (!hasGeneralKnowledge && hasPropertyKnowledge && /^(residential|commercial|mixed use|mixed-use|real estate|real_estate|property)$/i.test(category)) {
+    industry = "real_estate";
+  } else {
+    return back("The industry or approved product knowledge is ambiguous. Ask Super Admin to confirm the product industry and approve the correct facts. No call was started.");
+  }
   const admin = createAdminClient();
   const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id, provider: "browser_test", status: "initiated" }).select("id").single();
   if (callErr || !call) back("Could not record the call. Try again.");
 
   const session = {
     call_id: call!.id, org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id,
-    customer_name: lead.name, company_name: s.orgName ?? "the company", project_name: proj?.name ?? "the project",
-    language, kb_status: "approved", facts, faqs,
-    industry: proj?.category?.startsWith("industry:") ? proj.category.slice(9) : "real_estate",
+    customer_name: lead.name, company_name: proj?.developer || proj?.name || "the company", project_name: proj!.name,
+    language, kb_status: "approved", facts: industry === "real_estate" ? facts : Object.fromEntries(Object.entries(facts).filter(([k]) => k === "product_information" || k === "qualification_criteria")), faqs,
+    industry,
     client_brand: proj?.developer ?? null,
-    enquiry_type: ENQUIRY.find((e) => e === lead.enquiry_type) ?? null, configuration: lead.preferred_config ?? null,
+    enquiry_type: industry === "real_estate" ? ENQUIRY.find((e) => e === lead.enquiry_type) ?? null : null, configuration: industry === "real_estate" ? lead.preferred_config ?? null : null,
   };
   const body = JSON.stringify(session);
   const ts = String(Math.floor(Date.now() / 1000));
@@ -330,6 +352,6 @@ export async function startTestCall(form: FormData) {
     await admin.from("calls").update({ status: "failed" }).eq("id", call!.id);
     back(failure || "The voice worker did not return a call.");
   }
-  await audit(s, "call.test_started", "lead", lead.id, { call_id: call!.id, language });
+  await audit(s, "call.test_started", "lead", lead.id, { call_id: call!.id, language, industry, project_id: lead.project_id });
   redirect(`${base}/test/call?token=${encodeURIComponent(token)}`);
 }
