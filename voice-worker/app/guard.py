@@ -88,8 +88,13 @@ def decide(utterance: str, *, language: str, company: str) -> GuardDecision | No
     return GuardDecision(intent=intent, say=table[intent].format(company=company), end_call=intent != "ask_identity")
 
 
-def opening_line(*, language: str, company: str, project: str, customer_name: str | None = None) -> str:
+def opening_line(*, language: str, company: str, project: str, customer_name: str | None = None, industry: str = "real_estate") -> str:
     """Start with identity verification; disclose AI and project before discussing the enquiry."""
+    if industry != "real_estate":
+        name = " ".join((customer_name or "").split())[:100]
+        if name and name.casefold() not in {"guest", "unknown", "customer", "lead"}:
+            return f"नमस्ते, क्या मेरी बात {name} से हो रही है?" if language == "hi-IN" else f"Hello, am I speaking with {name}?"
+        return f"नमस्ते, मैं रिया हूँ, {project} की AI असिस्टेंट। क्या अभी बात करना ठीक रहेगा?" if language == "hi-IN" else f"Hello, I’m Riya, the AI assistant for {project}. Is this a good time to speak?"
     if customer_name is not None:
         name = " ".join(customer_name.split())[:100]
         if name and name.casefold() not in {"guest", "unknown", "customer", "lead"}:

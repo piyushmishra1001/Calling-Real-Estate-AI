@@ -285,7 +285,7 @@ export async function startTestCall(form: FormData) {
   if (!base || !secret) back("Test calls are not set up yet: the voice worker address or secret is missing.");
 
   const supabase = await createClient();
-  const { data: lead } = await supabase.from("leads").select("id, org_id, name, status, project_id, enquiry_type, preferred_config, projects(name)").eq("id", id).maybeSingle();
+  const { data: lead } = await supabase.from("leads").select("id, org_id, name, status, project_id, enquiry_type, preferred_config, projects(name, category, developer)").eq("id", id).maybeSingle();
   if (!lead) redirect("/leads");
   if (lead.status === "do_not_contact") back("This lead asked not to be contacted, so no call can be started.");
   const proj = Array.isArray(lead.projects) ? lead.projects[0] : lead.projects;
@@ -306,6 +306,8 @@ export async function startTestCall(form: FormData) {
     call_id: call!.id, org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id,
     customer_name: lead.name, company_name: s.orgName ?? "the company", project_name: proj?.name ?? "the project",
     language, kb_status: "approved", facts, faqs,
+    industry: proj?.category?.startsWith("industry:") ? proj.category.slice(9) : "real_estate",
+    client_brand: proj?.developer ?? null,
     enquiry_type: ENQUIRY.find((e) => e === lead.enquiry_type) ?? null, configuration: lead.preferred_config ?? null,
   };
   const body = JSON.stringify(session);

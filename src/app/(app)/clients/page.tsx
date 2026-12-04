@@ -19,7 +19,7 @@ export default async function ClientsPage() {
   void s;
   return (
     <>
-      <PageHeader title="Client access" subtitle="Give each end-client a login that shows only their own project's leads and progress. Client logins do not use a seat." />
+      <PageHeader title="Client access" subtitle="Give each end-client a login that shows only their assigned products’ leads and progress. Client logins do not use a seat." />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Client users">
@@ -55,7 +55,7 @@ export default async function ClientsPage() {
         <Card title="Invite a client">
           <ActionForm action={inviteClient} submit="Send invitation">
             <div><label className={label} htmlFor="email">Email</label><input id="email" name="email" type="email" required className={input} /></div>
-            <fieldset><legend className={label}>Projects they can see</legend>
+            <fieldset><legend className={label}>Products and projects they can see</legend>
               {(projects ?? []).map((p) => <label key={p.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="project" value={p.id} />{p.name}</label>)}
             </fieldset>
             <p className="text-xs text-slate-500">They see leads, status and the activity timeline for these projects only. No notes, transcripts, costs or other projects.</p>

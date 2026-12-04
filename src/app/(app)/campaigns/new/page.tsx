@@ -10,12 +10,12 @@ export default async function NewCampaignPage() {
   const { data: projects } = await supabase.from("projects").select("id, name").order("name");
   return (
     <>
-      <PageHeader title="New campaign" subtitle="Choose a project and calling rules. Safety checks run again when you start it." />
+      <PageHeader title="New campaign" subtitle="Choose a product or project and calling rules. Non-property campaigns can be prepared but are not enabled for live calling yet." />
       {(projects ?? []).length === 0 ? <Notice>No projects are assigned to you yet.</Notice> : (
         <div className="max-w-xl"><Card>
           <ActionForm action={createCampaign} submit="Create campaign">
             <div><label className={label}>Name</label><input name="name" required className={input} placeholder="e.g. December follow-up" /></div>
-            <div><label className={label}>Project</label>
+            <div><label className={label}>Product / project</label>
               <select name="project_id" required className={input}><option value="">Select…</option>{projects!.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className={label}>Calling window start</label><input type="time" name="window_start" defaultValue="10:00" className={input} /></div>

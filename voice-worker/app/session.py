@@ -21,6 +21,8 @@ class CallSession(BaseModel):
     company_name: str
     project_name: str
     language: Literal["en-IN", "hi-IN"] = "en-IN"
+    industry: Literal["real_estate", "education", "finance", "support", "retail", "recruitment", "healthcare", "other"] = "real_estate"
+    client_brand: str | None = None
     kb_status: str                  # must be "approved"; anything else is refused
     facts: dict[str, str] = Field(default_factory=dict)
     faqs: list[dict[str, str]] = Field(default_factory=list)

@@ -195,6 +195,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     handlers = make_handlers(session, state, events, hangup)
     schemas = []
     for spec in TOOL_SPECS:
+        if session.industry != "real_estate" and spec["name"] in {"request_site_visit", "record_qualification"}:
+            continue
         schemas.append(FunctionSchema(name=spec["name"], description=spec["description"], properties=spec["properties"], required=spec["required"]))
         fn = handlers[spec["name"]]
 
@@ -221,7 +223,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     @transport.event_handler("on_client_connected")
     async def _connected(_t, _c):
         started["at"] = time.monotonic()
-        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name))])
+        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name, industry=session.industry))])
 
     @transport.event_handler("on_client_disconnected")
     async def _disconnected(_t, _c):

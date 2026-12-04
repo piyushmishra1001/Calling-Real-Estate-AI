@@ -24,6 +24,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
     supabase.from("project_assignments").select("org_id").eq("project_id", id),
     supabase.from("project_kb_versions").select("*").eq("project_id", id).order("version", { ascending: false }),
   ]);
+  const generic = String(project.category ?? "").startsWith("industry:");
   const assignedIds = new Set((assigned ?? []).map((a) => a.org_id));
   const latest = (versions ?? []).find((v) => v.status === "approved") ?? (versions ?? [])[0];
   const fromProject: Record<string, string> = {
@@ -38,7 +39,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Knowledge base versions">
-            <div className="mb-3"><Notice tone="blue">Only an <strong>approved</strong> version is ever available to Riya. Brochure text is not read automatically: type in facts you have checked against the source document, then use Save and approve.</Notice></div>
+            <div className="mb-3"><Notice tone="blue">Only an <strong>approved</strong> version is ever available to Riya. Enter facts checked against the source material, then use Save and approve.</Notice></div>
             {(versions ?? []).length === 0 ? <Empty>No versions yet.</Empty> : (
               <ul className="space-y-3">
                 {versions!.map((v) => (
@@ -62,8 +63,8 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
           <Card title={latest ? "Update the facts (pre-filled from the latest)" : "Add the facts"}>
             <ActionForm action={saveAndApproveKb} submit="Save and approve">
               <input type="hidden" name="project_id" value={id} />
-              {FIELDS.map(([k, l]) => <div key={k}><label className={label}>{l}</label><input name={k} defaultValue={latestFacts[k] ?? ""} className={input} /></div>)}
-              <div><label className={label}>FAQs, one per line: question | answer</label><textarea name="faqs" rows={4} className={input} placeholder="Is there a swimming pool? | Yes, a podium-level pool." /></div>
+              {generic ? <div><label className={label}>Approved product information</label><textarea name="product_information" rows={8} maxLength={10000} defaultValue={latestFacts.product_information ?? ""} className={input} placeholder="Product details, pricing, eligibility, customer questions and permitted follow-ups."/></div> : FIELDS.map(([k, l]) => <div key={k}><label className={label}>{l}</label><input name={k} defaultValue={latestFacts[k] ?? ""} className={input} /></div>)}
+              <div><label className={label}>FAQs, one per line: question | answer</label><textarea name="faqs" rows={4} className={input} defaultValue={(Array.isArray(latest?.faqs) ? latest.faqs : []).map((f: {q: string; a: string}) => `${f.q} | ${f.a}`).join("\n")} placeholder="What is included? | Approved answer." /></div>
               <div><label className={label}>Source document</label><input name="source" placeholder="e.g. Brochure v3, 12 Nov 2026" className={input} /></div>
             </ActionForm>
           </Card>

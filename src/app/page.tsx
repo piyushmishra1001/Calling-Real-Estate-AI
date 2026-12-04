@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 const solutions = [
+  ["ri-team-line", "BPOs and sales teams", "Manage multiple client brands, products and enquiry workflows from one business workspace.", "Tailored pilot"],
   ["ri-building-2-line", "Real estate", "Turn property enquiries into qualified buyers and site-visit requests.", "Initial pilot focus"],
   ["ri-bank-line", "Financial services", "Follow up on enquiries and arrange conversations with your advisors.", "Tailored pilot"],
   ["ri-graduation-cap-line", "Education", "Engage prospective students and coordinate counselling sessions.", "Tailored pilot"],
@@ -42,7 +43,7 @@ export default function Home() {
             <h1>Make every<br className="hero-break"/> conversation <em>count.</em></h1>
             <p className="lead">Your AI voice agent speaks with customers, understands their needs and brings the next opportunity back to your team.</p>
             <div className="cta"><a className="btn btn-primary" href="#pilot">Book a personalized demo <span aria-hidden="true">↗</span></a><a className="text-link" href="#product">Explore the product <span aria-hidden="true">↓</span></a></div>
-            <p className="hero-note">Built for real estate first. Open to new industry pilots.</p>
+            <p className="hero-note">For sales teams, BPOs and customer-facing businesses. Real estate and tailored industry pilots.</p>
           </div>
           <div className="product-stage" id="product">
             <div className="stage-top"><span><span className="status-dot"/> Crari / Voice workspace</span><span>Interactive example</span></div>
