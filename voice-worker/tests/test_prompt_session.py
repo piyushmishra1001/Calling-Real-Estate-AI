@@ -6,9 +6,9 @@ from app.session import CallSession, SessionStore
 def test_prompt_contains_only_approved_facts_and_hard_rules(session):
     p = build_system_prompt(session)
     assert "Powai, Mumbai" in p and "December 2027" in p and "one covered parking" in p
-    assert "AI" in p and "Never claim or imply that you are human" in p
-    assert "never that it is booked or confirmed" in p
-    assert "Never guess or invent" in p
+    assert "AI" in p and "claim to be human" in p
+    assert "A visit request is not a confirmed booking" in p
+    assert "Do not make up" in p
 
 
 def test_refuses_unapproved_knowledge_base(session):
@@ -47,3 +47,12 @@ def test_signed_token_works_across_instances_and_cannot_be_forged():
     payload, mac = tok.rsplit(".", 1)
     assert SignedSessions(300).take("secret", payload + "x." + mac) is None  # edited payload
     assert SignedSessions(-1).take("secret", SignedSessions(-1).issue("secret", sess)) is None  # expired
+
+
+def test_non_property_prompt_is_product_specific(session):
+    generic = session.model_copy(update={"industry": "education", "client_brand": "Example Academy", "project_name": "ACCA", "facts": {"product_information": "Evening classes"}, "faqs": []})
+    prompt = build_system_prompt(generic)
+    assert "Example Academy" in prompt and "ACCA" in prompt and "Evening classes" in prompt
+    assert "Powai, Mumbai" not in prompt and "December 2027" not in prompt
+    assert "Never call property qualification or site-visit tools" in prompt
+    assert "request_callback" in prompt
