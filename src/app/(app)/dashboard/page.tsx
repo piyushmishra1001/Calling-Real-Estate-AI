@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { summariseUsage } from "@/lib/usage";
 import { Badge, Card, Empty, Notice, PageHeader, Stat, LEAD_TONE, words } from "@/components/ui";
 import { dt, inr, num, pct } from "@/lib/format";
 import { costPerAttendedVisit } from "@/lib/voice/cost";
@@ -62,6 +64,31 @@ async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" |
   );
 }
 
+/** Only aggregate counters are rendered; never send platform-wide call records to the browser. */
+async function UsageCounters({ platform = false }: { platform?: boolean }) {
+  const session = await requireRole("super_admin", "partner_admin");
+  if (platform && session.role !== "super_admin") return null;
+  const supabase = platform ? createAdminClient() : await createClient();
+  const now = new Date(Date.now() + 5.5 * 3600000);
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 5.5 * 3600000);
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 5.5 * 3600000);
+  const { data, error, count } = await supabase.from("calls")
+    .select("connected, provider, duration_seconds, outcome, ended_at", { count: "exact" })
+    .gte("started_at", start.toISOString()).lt("started_at", end.toISOString()).limit(20000);
+  if (error || count === null || count > (data?.length ?? 0)) return <Notice tone="amber">Monthly usage totals are unavailable or incomplete. Do not use them for billing.</Notice>;
+  const u = summariseUsage(data ?? []);
+  const seconds = Math.round(u.testMinutes * 60);
+  return <div className="mt-4"><Card title="Calling usage this month (IST)">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stat label="Practice sessions" value={num(u.testCalls)} />
+      <Stat label="Recorded practice duration" value={`${Math.floor(seconds/60)}m ${seconds%60}s`} hint="Not customer-billable" />
+      <Stat label="Verified billable minutes" value={u.billableMinutes.toFixed(2)} hint="Duration only, never per task" />
+      <Stat label="Awaiting carrier verification" value={num(u.unverifiedConnected)} hint="Connected calls" />
+    </div>
+    <p className="mt-3 text-xs text-[var(--text-body)]">Practice time is recorded session time, not a reconciled provider invoice. <Link href="/usage" className="underline">View usage and billing</Link>.</p>
+  </Card></div>;
+}
+
 async function SuperAdminDashboard() {
   const supabase = await createClient();
   const { data: st, error } = await supabase.rpc("platform_stats");
@@ -83,15 +110,16 @@ async function SuperAdminDashboard() {
         <Stat label="Partners with AI calling" value={num(withLimit)} />
         <Stat label="Calls made" value={num(st.calls_attempted)} />
         <Stat label="Calls answered" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
-        <Stat label="Minutes talked" value={num(minutes.toFixed(1))} />
+        <Stat label="All-time recorded connected minutes" value={num(minutes.toFixed(1))} hint="Legacy aggregate; includes practice" />
         <Stat label="Site visits done" value={num(st.visits_attended)} hint={`${st.visits_confirmed} booked, ${st.visits_requested} requested`} />
       </div>
-      <h2 className="mb-3 mt-8 text-base font-semibold text-[var(--text-title)]">What calls cost (measured from real calls)</h2>
+      <UsageCounters platform />
+      <h2 className="mb-3 mt-8 text-base font-semibold text-[var(--text-title)]">Recorded costs (including practice sessions)</h2>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="AI cost" value={inr(st.ai_cost_inr)} hint="Listening, speaking and thinking" />
         <Stat label="Phone line cost" value={inr(st.telephony_cost_inr)} hint="Shown separately" />
-        <Stat label="AI cost per minute" value={minutes > 0 ? inr(Number(st.ai_cost_inr) / minutes) : "—"} hint="Our goal is ₹1.70. We will only claim it after 100+ real calls." />
-        <Stat label="All-in cost per minute" value={minutes > 0 ? inr(totalCost / minutes) : "—"} />
+        <Stat label="Recorded AI cost per session minute" value={minutes > 0 ? inr(Number(st.ai_cost_inr) / minutes) : "—"} hint="Our goal is ₹1.70. We will only claim it after 100+ real calls." />
+        <Stat label="Recorded total per session minute" value={minutes > 0 ? inr(totalCost / minutes) : "—"} />
         <Stat label="Cost per site visit done" value={perAttended == null ? "—" : inr(perAttended)} hint="The number that matters most" />
       </div>
       {Number(st.calls_attempted) === 0 && (
@@ -145,12 +173,13 @@ async function PartnerDashboard({ orgId, calling }: { orgId: string; calling: bo
           <Stat label="Site visits booked / done" value={`${st.visits_confirmed} / ${st.visits_attended}`} />
         </div>
       )}
+      {calling && <UsageCounters />}
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {calling && <Card title="AI minutes this month">
+        {calling && <Card title="Plan usage meter (legacy)">
           {limit > 0 ? (
             <>
-              <div className="mb-2 text-sm text-[var(--text-body)]">{used.toFixed(1)} of {num(limit)} minutes used, {Math.max(limit - used, 0).toFixed(1)} left</div>
-              <div className="h-2 overflow-hidden rounded-full bg-[var(--v-sunken)]"><div className="h-full bg-[var(--brand)]" style={{ width: `${Math.min((used / limit) * 100, 100)}%` }} /></div>
+              <div className="mb-2 text-sm text-[var(--text-body)]">{used.toFixed(1)} of {num(limit)} recorded minutes, {Math.max(limit - used, 0).toFixed(1)} remaining under current limit</div>
+              <p className="mb-2 text-xs text-[var(--text-body)]">Includes practice sessions. See <Link href="/usage" className="underline">Usage and billing</Link> for separate practice and carrier-verified usage. The existing quota rule is not yet reconciled.</p><div className="h-2 overflow-hidden rounded-full bg-[var(--v-sunken)]"><div className="h-full bg-[var(--brand)]" style={{ width: `${Math.min((used / limit) * 100, 100)}%` }} /></div>
             </>
           ) : <p className="text-sm text-[var(--text-body)]">Your plan does not include AI calling minutes yet.</p>}
         </Card>}

@@ -16,7 +16,7 @@ from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
-from pipecat.frames.frames import EndFrame, ErrorFrame, Frame, TranscriptionFrame, TTSSpeakFrame
+from pipecat.frames.frames import EndFrame, ErrorFrame, Frame, TranscriptionFrame, TTSSpeakFrame, TTSAudioRawFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
@@ -26,6 +26,8 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.services.llm_service import FunctionCallParams
 from pipecat.services.sarvam.stt import SarvamSTTService
 from pipecat.transcriptions.language import Language
+from pipecat.turns.user_start import MinWordsUserTurnStartStrategy
+from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPIWebsocketTransport
 
@@ -165,7 +167,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
                    sample_rate: int = SAMPLE_RATE, events: Any = None) -> None:
     state = CallState()
     events = events if events is not None else EventClient(settings.app_events_url, settings.worker_secret)
-    started = {"at": None}
+    started = {"at": None, "ended": None, "audio": None}
+    setup_at = time.monotonic()
 
     system_prompt = build_system_prompt(session)  # raises if the knowledge base is not approved
     context = LLMContext(messages=[{"role": "system", "content": system_prompt}])
@@ -181,7 +184,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         stt_lang = None
     stt = SarvamSTTService(api_key=settings.sarvam_api_key, settings=SarvamSTTService.Settings(language=stt_lang))
     tts_kwargs = {"voice_id": settings.tts_voice} if settings.tts_voice else {}
-    tts = SarvamTTSService(api_key=settings.sarvam_api_key, **tts_kwargs)
+    tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(pace=0.96), **tts_kwargs)
     llm = _build_llm(settings)
 
     holder: dict[str, PipelineTask] = {}
@@ -208,7 +211,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
 
     aggregators = LLMContextAggregatorPair(
         context,
-        user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.3, stop_secs=0.6, min_volume=0.5))),
+        user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.3, stop_secs=0.6, min_volume=0.5)), user_turn_strategies=UserTurnStrategies(start=[MinWordsUserTurnStartStrategy(min_words=2, use_interim=False)])),
     )
     guard = SafetyGuard(session, state, events, speak_and_end)
 
@@ -216,23 +219,36 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         await holder["task"].queue_frames([TTSSpeakFrame(text)])
 
     recovery = RecoveryGuard(state, speak, speak_and_end)
-    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, tts, transport.output(), aggregators.assistant()])
+    class FirstAudioProbe(FrameProcessor):
+        async def process_frame(self, frame: Frame, direction: FrameDirection):
+            await super().process_frame(frame, direction)
+            if isinstance(frame, TTSAudioRawFrame) and direction == FrameDirection.DOWNSTREAM and started["audio"] is None:
+                started["audio"] = time.monotonic()
+                logger.info("First synthesized audio after setup: {:.0f} ms", (started["audio"]-setup_at)*1000)
+            await self.push_frame(frame, direction)
+
+    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, tts, FirstAudioProbe(), transport.output(), aggregators.assistant()])
     task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=sample_rate, audio_out_sample_rate=sample_rate))
     holder["task"] = task
 
     @transport.event_handler("on_client_connected")
     async def _connected(_t, _c):
+        if started["at"] is not None:
+            return
         started["at"] = time.monotonic()
         await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name, industry=session.industry))])
 
     @transport.event_handler("on_client_disconnected")
     async def _disconnected(_t, _c):
+        started["ended"] = time.monotonic()
         await task.cancel()
 
     try:
         await PipelineRunner(handle_sigint=False).run(task)
     finally:
-        connected_seconds = int(time.monotonic() - started["at"]) if started["at"] else 0
+        connected_seconds = max(0, int((started["ended"] or time.monotonic()) - started["at"])) if started["at"] is not None else 0
+        if transport_type == "browser":
+            connected_seconds = min(connected_seconds, 180)
         report = {
             "call_id": session.call_id, "org_id": session.org_id, "lead_id": session.lead_id, "project_id": session.project_id,
             "type": "call_ended",
@@ -240,7 +256,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             "end_reason": state.end_reason,
             "duration_seconds": connected_seconds,
             # The carrier's own record is authoritative for billing; this is the worker's clock and is labelled as such.
-            "duration_source": "worker_clock",
+            "duration_source": "browser_test" if transport_type == "browser" else "worker_clock",
             "qualification": state.qualification,
             "visit_requested": state.visit_requested,
             "callback_requested": state.callback_requested,

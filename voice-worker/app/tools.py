@@ -29,7 +29,7 @@ class CallState:
             return "not_interested"
         if not self.customer_spoke:
             return "no_response"
-        if self.visit_requested or self.qualification:
+        if self.qualification.get("interest") == "yes" or self.visit_requested:
             return "interested"
         if self.callback_requested:
             return "callback_requested"
@@ -45,6 +45,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
          "purchase_timeline": {"type": "string", "description": "When they plan to buy, in their words"},
          "budget_inr": {"type": "number", "description": "Budget in rupees, if they stated one"},
      }, "required": []},
+    {"name": "record_lead_validation", "description": "Record evidence from the customer, not assumptions. Match means all configured mandatory business criteria are met.",
+     "properties": {"interest": {"type": "string", "enum": ["yes", "no", "unclear"]}, "fit": {"type": "string", "enum": ["match", "mismatch", "unknown"]}, "need": {"type": "string"}, "timeline": {"type": "string"}, "concerns": {"type": "string"}, "evidence": {"type": "string"}, "handoff_agreed": {"type": "boolean"}}, "required": ["interest", "fit", "evidence", "handoff_agreed"]},
     {"name": "request_site_visit", "description": "The customer agreed to a day and time to visit. This only REQUESTS the visit; a person confirms it.",
      "properties": {
          "date": {"type": "string", "description": "YYYY-MM-DD"},
@@ -69,6 +71,16 @@ def make_handlers(session: CallSession, state: CallState, events: EventClient,
         state.qualification.update({k: v for k, v in a.items() if v not in (None, "")})
         return {"ok": True}
 
+    async def record_lead_validation(a: dict[str, Any]) -> dict[str, Any]:
+        fields = {k: str(a[k])[:500] for k in ("need", "timeline", "concerns", "evidence") if a.get(k)}
+        fields["interest"] = a.get("interest") if a.get("interest") in ("yes", "no", "unclear") else "unclear"
+        fields["fit"] = a.get("fit") if a.get("fit") in ("match", "mismatch", "unknown") else "unknown"
+        if not session.facts.get("qualification_criteria", "").strip():
+            fields["fit"] = "unknown"
+        fields["handoff_agreed"] = a.get("handoff_agreed") is True
+        state.qualification.update(fields)
+        return {"ok": True}
+
     async def request_site_visit(a: dict[str, Any]) -> dict[str, Any]:
         state.visit_requested = {"date": str(a.get("date", "")), "time": str(a.get("time", ""))}
         acked = await events.send({**base, "type": "visit_requested", **state.visit_requested})
@@ -91,6 +103,6 @@ def make_handlers(session: CallSession, state: CallState, events: EventClient,
         return {"ok": True}
 
     return {
-        "record_qualification": record_qualification, "request_site_visit": request_site_visit,
+        "record_lead_validation": record_lead_validation, "record_qualification": record_qualification, "request_site_visit": request_site_visit,
         "request_callback": request_callback, "record_opt_out": record_opt_out, "end_call": end_call,
     }

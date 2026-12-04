@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
   const admin = createAdminClient();
   // The call row must already exist and match every id the worker claims.
-  const { data: call } = await admin.from("calls").select("id, org_id, lead_id, project_id, ended_at").eq("id", ev.call_id).maybeSingle();
+  const { data: call } = await admin.from("calls").select("id, org_id, lead_id, project_id, ended_at, provider").eq("id", ev.call_id).maybeSingle();
   if (!call) return NextResponse.json({ error: "unknown call" }, { status: 404 });
   if (call.org_id !== ev.org_id || call.lead_id !== ev.lead_id || call.project_id !== ev.project_id) {
     return NextResponse.json({ error: "call does not match" }, { status: 409 });
@@ -34,6 +34,9 @@ export async function POST(req: Request) {
   const { data: lead } = await admin.from("leads").select("id, phone, status, assigned_to").eq("id", call.lead_id).maybeSingle();
   if (!lead) return NextResponse.json({ error: "unknown lead" }, { status: 404 });
 
+  // Practice conversations are recorded for testing, never as real prospect actions.
+  const practice = call.provider === "browser_test";
+  if (practice && ev.type !== "call_ended") return NextResponse.json({ ok: true, practice: true });
   switch (ev.type) {
     case "opt_out": {
       // The database trigger flips the lead to do_not_contact and records consent denied.
@@ -57,14 +60,27 @@ export async function POST(req: Request) {
     case "call_ended": {
       if (call.ended_at) break; // already applied
       const spoke = ev.outcome !== "no_response";
-      await admin.from("calls").update({
+      const q = ev.qualification;
+      const qualified = ev.outcome === "interested" && q.interest === "yes" && q.fit === "match" && q.handoff_agreed === true && typeof q.evidence === "string" && !!q.evidence.trim();
+      if (qualified && !practice && !["do_not_contact","wrong_number","not_interested"].includes(lead.status)) {
+        const notes = `AI-qualified lead — review and contact customer (call ${call.id})`;
+        const { data: existing, error: lookupError } = await admin.from("callback_tasks").select("id").eq("org_id", call.org_id).eq("lead_id", lead.id).eq("notes",notes).maybeSingle();
+        if (lookupError) return NextResponse.json({error:"handoff lookup failed"},{status:500});
+        if (!existing) {
+          const { error } = await admin.from("callback_tasks").insert({org_id:call.org_id,lead_id:lead.id,assigned_to:lead.assigned_to,notes,due_at:new Date().toISOString()});
+          if (error) return NextResponse.json({error:"handoff could not be saved"},{status:500});
+        }
+      }
+      const { error: saveError } = await admin.from("calls").update({
         status: spoke ? "completed" : "no_response",
         connected: spoke,
         ended_at: new Date().toISOString(),
         duration_seconds: ev.duration_seconds,
         transcript: ev.transcript,
-        outcome: { outcome: ev.outcome, end_reason: ev.end_reason ?? null, qualification: ev.qualification, visit_requested: ev.visit_requested ?? null, callback_requested: ev.callback_requested ?? null, duration_source: ev.duration_source },
+        outcome: { outcome: ev.outcome, end_reason: ev.end_reason ?? null, qualification: ev.qualification, visit_requested: ev.visit_requested ?? null, callback_requested: ev.callback_requested ?? null, duration_source: practice ? "browser_test" : "worker_clock", qualification_review: qualified ? "suggested_match" : "not_validated" },
       }).eq("id", call.id);
+      if (saveError) return NextResponse.json({error:"call record could not be saved"},{status:500});
+      if (practice) break;
       await admin.from("lead_activities").insert({ org_id: call.org_id, lead_id: lead.id, kind: "ai_call", payload: { outcome: ev.outcome, duration_seconds: ev.duration_seconds } });
       const next = leadStatusForCallEnd(ev);
       if (next && !PROTECTED_LEAD_STATUSES.includes(lead.status) && next !== lead.status) {
