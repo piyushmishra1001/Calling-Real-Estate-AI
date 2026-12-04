@@ -26,7 +26,7 @@ export async function addProject(_: ProjectState, form: FormData): Promise<Proje
   const info = String(form.get("product_info") ?? "").trim().slice(0, 10000);
   if (!name) return { error: "Enter a product, service or project name." };
   if (industry !== "real_estate" && !developer) return { error: "Enter the client or brand name." };
-  if (category && info && form.get("verified") !== "on") return { error: "Confirm the manual product information is accurate, or leave it empty and upload a PDF after creation." };
+  if (industry !== "real_estate" && info && form.get("verified") !== "on") return { error: "Confirm the manual product information is accurate, or leave it empty and upload a PDF after creation." };
 
   const admin = createAdminClient();
   const { data: project, error } = await admin.from("projects").insert({ name, location, developer, category, configurations:industry==="real_estate"?String(form.get("configurations")??"").split(",").map(v=>v.trim()).filter(Boolean):[], possession:industry==="real_estate"?String(form.get("possession")??"")||null:null, site_visit_address:industry==="real_estate"?String(form.get("site_visit_address")??"")||null:null, created_by: s.userId }).select("id").single();
@@ -36,7 +36,7 @@ export async function addProject(_: ProjectState, form: FormData): Promise<Proje
     await admin.from("projects").delete().eq("id", project.id);
     return { error: "Could not add the project." };
   }
-  if (category && info) {
+  if (industry !== "real_estate" && info) {
     const facts = { product_information: info };
     const supabase = await createClient();
     const { error: kbError } = await supabase.rpc("publish_brochure_kb", { p_project: project.id, p_facts: facts, p_source: "Client-verified product information", p_hash: createHash("sha256").update(JSON.stringify(facts)).digest("hex"), p_held: {}, p_notes: {}, p_changes: {} });
@@ -48,6 +48,6 @@ export async function addProject(_: ProjectState, form: FormData): Promise<Proje
   await audit(s, "project.create", "project", project.id, { name, industry });
   revalidatePath("/projects");
   revalidatePath("/leads/new");
-  if (category && !info) redirect(`/projects/${project.id}/brochure`);
+  if (industry === "real_estate" || !info) redirect(`/projects/${project.id}/brochure`);
   return { message: `${name} added.` };
 }
