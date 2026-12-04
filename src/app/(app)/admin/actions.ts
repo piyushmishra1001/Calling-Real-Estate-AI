@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inviteUser } from "@/lib/invite";
 import { PLAN_PRESETS } from "@/lib/plans";
+import { validIndustry } from "@/lib/product-industries";
 import { friendlyError } from "@/lib/friendly-error";
 
 export type AdminState = { error?: string; message?: string } | undefined;
@@ -108,17 +109,17 @@ export async function createProject(_: AdminState, form: FormData): Promise<Admi
   const s = await requireRole("super_admin");
   const name = String(form.get("name") ?? "").trim();
   if (!name) return { error: "Enter a product, service or project name." };
-  const industry = String(form.get("industry") ?? "real_estate");
-  if (!["real_estate","education","finance","support","retail","recruitment","healthcare","other"].includes(industry)) return { error: "Choose a valid industry." };
+  const industry = String(form.get("industry") ?? "");
+  if (!validIndustry(industry)) return { error: "Choose a valid industry." };
   if (industry !== "real_estate" && !String(form.get("developer") ?? "").trim()) return { error: "Enter the client or brand name." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("projects").insert({
     name, developer: String(form.get("developer") ?? "") || null, location: String(form.get("location") ?? "") || null,
-    category: industry === "real_estate" ? (String(form.get("category") ?? "") || null) : `industry:${industry}`, configurations: list(form.get("configurations")),
-    possession: String(form.get("possession") ?? "") || null, site_visit_address: String(form.get("site_visit_address") ?? "") || null, created_by: s.userId,
+    category: industry === "real_estate" ? (String(form.get("category") ?? "").trim().replace(/^industry:/i,"") || null) : `industry:${industry}`, configurations: industry === "real_estate" ? list(form.get("configurations")) : [],
+    possession: industry === "real_estate" ? String(form.get("possession") ?? "") || null : null, site_visit_address: industry === "real_estate" ? String(form.get("site_visit_address") ?? "") || null : null, created_by: s.userId,
   }).select("id").single();
   if (error || !data) return { error: friendlyError(error, "Could not create the project.") };
-  await audit(s, "project.create", "project", data.id, { name });
+  await audit(s, "project.create", "project", data.id, { name, industry });
   redirect(`/admin/projects/${data.id}`);
 }
 
@@ -259,4 +260,30 @@ export async function setWhiteLabel(form: FormData) {
   if (error) return;
   await audit(s, "partner.white_label", "organization", id, { enabled, hide });
   revalidatePath("/admin/partners");
+}
+
+
+/** Correct a misclassified product before any knowledge or campaigns are attached. */
+export async function updateProjectIndustry(_: AdminState, form: FormData): Promise<AdminState> {
+  const s=await requireRole("super_admin");
+  const id=String(form.get("project_id")??"");
+  const industry=String(form.get("industry")??"");
+  if (!validIndustry(industry)) return {error:"Select the correct industry."};
+  const supabase=await createClient();
+  const {data:project,error}=await supabase.from("projects").select("id,category,developer").eq("id",id).maybeSingle();
+  if(error||!project)return {error:"Product not found."};
+  if(industry!=="real_estate"&&!project.developer?.trim())return {error:"This product needs a client or brand name before its industry can change."};
+  const [{count:versions,error:ve},{count:campaigns,error:ce},{count:leads,error:le}]=await Promise.all([
+    supabase.from("project_kb_versions").select("id",{count:"exact",head:true}).eq("project_id",id),
+    supabase.from("campaigns").select("id",{count:"exact",head:true}).eq("project_id",id),
+    supabase.from("leads").select("id",{count:"exact",head:true}).eq("project_id",id),
+  ]);
+  if(ve||ce||le)return {error:"Unable to verify that this product can be safely reclassified."};
+  if(versions||campaigns||leads)return {error:"This product already has knowledge, leads or campaigns. Create a new product in the correct industry to avoid changing existing call behaviour."};
+  const category=industry==="real_estate"?(project.category?.startsWith("industry:")?null:project.category):`industry:${industry}`;
+  const {error:ue}=await supabase.from("projects").update({category}).eq("id",id);
+  if(ue)return {error:"Could not update the industry."};
+  await audit(s,"project.industry_update","project",id,{from:project.category,to:category});
+  revalidatePath("/admin/projects");revalidatePath("/projects");revalidatePath(`/projects/${id}/brochure`);revalidatePath(`/admin/projects/${id}`);
+  return {message:"Industry updated. The correct document reader is now selected."};
 }
