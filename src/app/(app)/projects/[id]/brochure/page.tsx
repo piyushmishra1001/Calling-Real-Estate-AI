@@ -5,23 +5,24 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, PageHeader } from "@/components/ui";
 import { dt } from "@/lib/format";
 import { restoreVersion } from "./actions";
+import { ProductDocumentUploader } from "@/components/product-document-uploader";
 import { BrochureUploader } from "@/components/brochure-uploader";
 
 export const maxDuration = 60; // reading a long brochure can take a little while
 
 export default async function BrochurePage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("partner_admin", "super_admin");
+  const session = await requireRole("partner_admin", "super_admin");
   const { id } = await params;
   const supabase = await createClient();
-  const { data: project } = await supabase.from("projects").select("id, name").eq("id", id).maybeSingle();
+  const { data: project } = await supabase.from("projects").select("id, name, category").eq("id", id).maybeSingle();
   if (!project) notFound();
   const { count } = await supabase.from("leads").select("id", { count: "exact", head: true }).eq("project_id", id);
   const { data: versions } = await supabase.from("project_kb_versions").select("id, version, status, source_document, extracted_at").eq("project_id", id).order("version", { ascending: false }).limit(20);
   return (
     <>
-      <PageHeader title={`Teach Riya about ${project.name}`} subtitle="Upload the brochure. That is all." actions={<Link href="/projects" className="text-sm underline">Back to projects</Link>} />
+      <PageHeader title={project.name} subtitle="Train your agent using a PDF. No AI tokens are used to extract text." actions={<Link href={session.role==="super_admin"?`/admin/projects/${id}`:"/projects"} className="text-sm underline">Back to product</Link>} />
       <div className="max-w-2xl space-y-8">
-        <BrochureUploader projectId={id} leadCount={count ?? 0} />
+        {project.category?.startsWith("industry:") ? <ProductDocumentUploader projectId={id}/> : <BrochureUploader projectId={id} leadCount={count ?? 0} adminMode={session.role==="super_admin"}/>}
         {(versions ?? []).length > 0 && (
           <Card title="Earlier versions">
             <ul className="divide-y divide-[var(--border-subtle)] text-sm">
