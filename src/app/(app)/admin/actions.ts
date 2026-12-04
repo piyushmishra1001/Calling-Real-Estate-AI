@@ -107,11 +107,14 @@ const list = (v: FormDataEntryValue | null) => String(v ?? "").split(",").map((x
 export async function createProject(_: AdminState, form: FormData): Promise<AdminState> {
   const s = await requireRole("super_admin");
   const name = String(form.get("name") ?? "").trim();
-  if (!name) return { error: "Enter a project name." };
+  if (!name) return { error: "Enter a product, service or project name." };
+  const industry = String(form.get("industry") ?? "real_estate");
+  if (!["real_estate","education","finance","support","retail","recruitment","healthcare","other"].includes(industry)) return { error: "Choose a valid industry." };
+  if (industry !== "real_estate" && !String(form.get("developer") ?? "").trim()) return { error: "Enter the client or brand name." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("projects").insert({
     name, developer: String(form.get("developer") ?? "") || null, location: String(form.get("location") ?? "") || null,
-    category: String(form.get("category") ?? "") || null, configurations: list(form.get("configurations")),
+    category: industry === "real_estate" ? (String(form.get("category") ?? "") || null) : `industry:${industry}`, configurations: list(form.get("configurations")),
     possession: String(form.get("possession") ?? "") || null, site_visit_address: String(form.get("site_visit_address") ?? "") || null, created_by: s.userId,
   }).select("id").single();
   if (error || !data) return { error: friendlyError(error, "Could not create the project.") };
@@ -133,7 +136,7 @@ export async function setAssignment(form: FormData) {
   revalidatePath(`/admin/projects/${projectId}`);
 }
 
-const FACT_FIELDS = ["location", "configurations", "pricing", "paymentPlans", "possession", "amenities", "connectivity", "siteVisitAddress"] as const;
+const FACT_FIELDS = ["product_information", "location", "configurations", "pricing", "paymentPlans", "possession", "amenities", "connectivity", "siteVisitAddress"] as const;
 
 /** Creates a new DRAFT knowledge-base version from what a person typed in. Nothing is auto-approved. */
 export async function createKbDraft(_: AdminState, form: FormData): Promise<AdminState> {
