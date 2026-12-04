@@ -3,8 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteButton } from "@/components/delete-button";
 import { ActionForm } from "@/components/simple-form";
 import { Badge, Card, Notice, PageHeader, btnDanger, btnGhost, input, label, words } from "@/components/ui";
+import { readMinuteRates } from "@/lib/minute-rate-store";
+import { dt } from "@/lib/format";
 import { PLAN_PRESETS } from "@/lib/plans";
-import { setWhiteLabel, createPartner, deletePartner, reinvitePartnerAdmin, setPartnerStatus, updateEntitlements } from "../actions";
+import { setWhiteLabel, createPartner, deletePartner, reinvitePartnerAdmin, setPartnerStatus, updateEntitlements, setClientMinuteRate } from "../actions";
 
 export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error: pageError } = await searchParams;
@@ -18,10 +20,12 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
   // Read separately so this page still works before the white-label migration is applied.
   const { data: wl } = await supabase.from("organizations").select("id, white_label_enabled, hide_powered_by");
   const wlBy = new Map((wl ?? []).map((w) => [w.id, w]));
+  const rateRows = await Promise.all((orgs??[]).map(async o=>[o.id,await readMinuteRates(o.id)] as const));
+  const rateBy = new Map(rateRows);
   const entBy = new Map((ents ?? []).map((e) => [e.org_id, e]));
   return (
     <>
-      <PageHeader title="Partners" subtitle="Create partner organisations, set their limits and suspend access. Only you can change limits." />
+      <PageHeader title="Partners" subtitle="Manage client accounts, minute rates, usage limits and access." />
       {pageError && <div className="mb-4"><Notice tone="red">{pageError}</Notice></div>}
       <Card title="Add a partner">
         <ActionForm action={createPartner} submit="Create and invite" className="grid gap-3 sm:grid-cols-4 sm:items-end">
@@ -34,6 +38,8 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
       <div className="mt-6 space-y-4">
         {(orgs ?? []).map((o) => {
           const e = entBy.get(o.id);
+          const rates = rateBy.get(o.id);
+          const current = rates?.versions[0];
           const members = (profiles ?? []).filter((p) => p.org_id === o.id);
           const admins = members.filter((m) => m.role === "partner_admin");
           return (
@@ -48,6 +54,16 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                   <div><label className={label}>Seats</label><input name="seats" type="number" min={1} defaultValue={e.seats} className={input} /></div>
                 </ActionForm>
               )}
+              <div className="mt-4 rounded-xl border border-[var(--border-subtle)] p-4">
+                <h3 className="font-semibold">Calling price</h3>
+                <p className="mt-1 text-sm text-[var(--text-body)]">{rates?.error?"Rate history unavailable.":current?`Current rate ₹${(current.paise/100).toFixed(2)} / min · Effective ${dt(current.effectiveAt)}`:"No agreed per-minute rate set."}</p>
+                {!rates?.error && <ActionForm action={setClientMinuteRate} submit="Save minute rate" className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <input type="hidden" name="org_id" value={o.id}/>
+                  <div><label className={label}>Client rate (₹ / minute)</label><input name="minute_rate" required type="number" min="0" max="10000" step="0.01" defaultValue={current?(current.paise/100).toFixed(2):undefined} placeholder="e.g. 5.00" className={input}/></div>
+                </ActionForm>}
+                <p className="mt-2 text-xs text-[var(--text-body)]">Negotiated rate for subsequent verified calling minutes. Earlier calls retain their effective rate. Practice calls and lead outcomes are not charged. This does not change plan limits or subscription terms.</p>
+                {!!rates?.versions.length && <details className="mt-3 text-sm"><summary className="cursor-pointer font-medium">Rate history</summary><ul className="mt-2 space-y-1">{rates.versions.map((v,i)=><li key={i}>₹{(v.paise/100).toFixed(2)} / min · {dt(v.effectiveAt)}</li>)}</ul></details>}
+              </div>
               {wlBy.has(o.id) && (
                 <form action={setWhiteLabel} className="mt-3 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-sm">
                   <input type="hidden" name="id" value={o.id} />

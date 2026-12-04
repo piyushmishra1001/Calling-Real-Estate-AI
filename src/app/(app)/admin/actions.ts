@@ -6,6 +6,7 @@ import { audit, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inviteUser } from "@/lib/invite";
+import { parseMinuteRate, RATE_ACTION } from "@/lib/minute-pricing";
 import { PLAN_PRESETS } from "@/lib/plans";
 import { validIndustry } from "@/lib/product-industries";
 import { friendlyError } from "@/lib/friendly-error";
@@ -286,4 +287,20 @@ export async function updateProjectIndustry(_: AdminState, form: FormData): Prom
   await audit(s,"project.industry_update","project",id,{from:project.category,to:category});
   revalidatePath("/admin/projects");revalidatePath("/projects");revalidatePath(`/projects/${id}/brochure`);revalidatePath(`/admin/projects/${id}`);
   return {message:"Industry updated. The correct document reader is now selected."};
+}
+
+
+/** Rate changes are append-only and apply to subsequent calls. No client can write this ledger. */
+export async function setClientMinuteRate(_: AdminState, form: FormData): Promise<AdminState> {
+  const s=await requireRole("super_admin");
+  const orgId=String(form.get("org_id")??"");
+  const paise=parseMinuteRate(String(form.get("minute_rate")??""));
+  if(paise===null)return {error:"Enter a valid rate from ₹0 to ₹10,000 with up to two decimal places."};
+  const supabase=await createClient();
+  const {data:org,error:lookupError}=await supabase.from("organizations").select("id").eq("id",orgId).maybeSingle();
+  if(lookupError||!org)return {error:"Client account not found."};
+  const {error}=await createAdminClient().from("audit_logs").insert({actor_id:s.userId,org_id:org.id,action:RATE_ACTION,entity:"organization",entity_id:org.id,payload:{rate_paise:paise,currency:"INR",unit:"minute"}});
+  if(error)return {error:"Could not save the client rate. No pricing change was confirmed."};
+  revalidatePath("/admin/partners");revalidatePath("/usage");revalidatePath("/dashboard");
+  return {message:`Rate saved: ₹${(paise/100).toFixed(2)} per minute for subsequent calls.`};
 }
