@@ -40,6 +40,8 @@ export async function startCampaign(form: FormData) {
   const { data: c } = await supabase.from("campaigns").select("*").eq("id", id).maybeSingle();
   if (!c || !["draft", "paused"].includes(c.status)) return;
 
+  const { data: project } = await supabase.from("projects").select("category").eq("id", c.project_id).maybeSingle();
+  if (!project || project.category?.startsWith("industry:")) redirect(`/campaigns/${id}?blocked=${encodeURIComponent("Non-property campaigns are available for setup and browser testing only until telephony and industry workflows are validated.")}`);
   const [{ data: gate }, { data: kb }, { data: leads }, { data: opt }] = await Promise.all([
     supabase.rpc("can_start_call", { p_org: s.orgId! }),
     supabase.from("project_kb_versions").select("id").eq("project_id", c.project_id).eq("status", "approved").maybeSingle(),
