@@ -15,16 +15,17 @@ export default async function AdminProjectsPage() {
   ]);
   return (
     <>
-      <PageHeader title="Projects" subtitle="Create projects, assign them to partners and approve the facts Riya may use." />
-      <Card title="New project">
-        <ActionForm action={createProject} submit="Create project" className="grid gap-3 sm:grid-cols-3">
+      <PageHeader title="Products & projects" subtitle="Create products or services, assign them to partners and approve agent knowledge." />
+      <Card title="New product, service or project">
+        <ActionForm action={createProject} submit="Create" className="grid gap-3 sm:grid-cols-3">
           <div><label className={label}>Name</label><input name="name" required className={input} /></div>
-          <div><label className={label}>Developer</label><input name="developer" className={input} /></div>
+          <div><label className={label}>Client / brand / developer</label><input name="developer" className={input} /></div>
           <div><label className={label}>Location</label><input name="location" className={input} /></div>
-          <div><label className={label}>Category</label><input name="category" placeholder="Residential / Commercial" className={input} /></div>
-          <div><label className={label}>Configurations</label><input name="configurations" placeholder="2 BHK, 3 BHK" className={input} /></div>
-          <div><label className={label}>Possession</label><input name="possession" className={input} /></div>
-          <div className="sm:col-span-3"><label className={label}>Site-visit address</label><input name="site_visit_address" className={input} /></div>
+          <div><label className={label}>Industry</label><select name="industry" className={input}>{[["real_estate","Real estate"],["education","Education"],["finance","Financial services"],["support","Customer support"],["retail","Retail / e-commerce"],["recruitment","Recruitment"],["healthcare","Healthcare appointments"],["other","Other products / services"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></div>
+          <div><label className={label}>Property category (optional)</label><input name="category" placeholder="Residential / Commercial" className={input}/></div>
+          <div><label className={label}>Property configurations (optional)</label><input name="configurations" placeholder="2 BHK, 3 BHK" className={input} /></div>
+          <div><label className={label}>Property possession (optional)</label><input name="possession" className={input} /></div>
+          <div className="sm:col-span-3"><label className={label}>Site-visit address (optional)</label><input name="site_visit_address" className={input} /></div>
         </ActionForm>
       </Card>
       <div className="mt-6"><Card title="All projects">
