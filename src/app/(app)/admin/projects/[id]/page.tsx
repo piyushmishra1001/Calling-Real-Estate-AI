@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { ProductDocumentUploader } from "@/components/product-document-uploader";
+import { BrochureUploader } from "@/components/brochure-uploader";
 import { ActionForm } from "@/components/simple-form";
 import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, words } from "@/components/ui";
 import { dt } from "@/lib/format";
@@ -36,16 +38,20 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
   return (
     <>
       <PageHeader title={project.name} subtitle={[project.developer, project.location].filter(Boolean).join(" · ")} actions={<Link href="/admin/projects" className={btnGhost}>Back</Link>} />
+      <div className="mb-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold tracking-tight">Train from a PDF</h2><p className="mt-1 text-sm text-[var(--text-body)]">Add product knowledge without typing everything by hand.</p></div><Badge tone={latest?.status === "approved" ? "green" : "slate"}>{latest?.status === "approved" ? `Knowledge v${latest.version}` : "Not trained"}</Badge></div>
+        {generic ? <ProductDocumentUploader projectId={id}/> : <BrochureUploader projectId={id} leadCount={0} adminMode/>}
+      </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <Card title="Knowledge base versions">
-            <div className="mb-3"><Notice tone="blue">Only an <strong>approved</strong> version is ever available to Riya. Enter facts checked against the source material, then use Save and approve.</Notice></div>
+          <Card title="Knowledge history">
+            <div className="mb-3"><Notice tone="blue">Only published knowledge is used during calls. Earlier versions are retained.</Notice></div>
             {(versions ?? []).length === 0 ? <Empty>No versions yet.</Empty> : (
               <ul className="space-y-3">
                 {versions!.map((v) => (
                   <li key={v.id} className="rounded border border-slate-200 p-3 text-sm">
                     <div className="flex items-center justify-between"><span className="font-medium">Version {v.version} <span className="text-xs font-normal text-slate-500">· {v.source_document}</span></span><Badge tone={TONE[v.status]}>{words(v.status)}</Badge></div>
-                    <ul className="mt-2 list-disc pl-5 text-xs text-slate-700">{Object.entries(v.facts as Record<string, string>).map(([k, val]) => <li key={k}><strong>{k}:</strong> {val}</li>)}</ul>
+                    <details className="mt-2"><summary className="cursor-pointer text-xs font-medium text-[var(--brand)]">View saved knowledge</summary><ul className="mt-2 space-y-2 text-sm text-slate-700">{Object.entries(v.facts as Record<string, string>).map(([k,val])=><li key={k} className="whitespace-pre-wrap break-words"><strong>{k}:</strong> {val}</li>)}</ul></details>
                     {Array.isArray(v.faqs) && v.faqs.length > 0 && <p className="mt-1 text-xs text-slate-500">{v.faqs.length} approved FAQ(s)</p>}
                     {v.reviewed_at && <p className="mt-1 text-xs text-slate-500">Reviewed {dt(v.reviewed_at)}</p>}
                     <div className="mt-2 flex gap-2">
@@ -60,13 +66,13 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
               </ul>
             )}
           </Card>
-          <Card title={latest ? "Update the facts (pre-filled from the latest)" : "Add the facts"}>
+          <Card><details><summary className="cursor-pointer text-sm font-semibold">Edit knowledge manually (optional)</summary><div className="mt-4">
             <ActionForm action={saveAndApproveKb} submit="Save and approve">
               <input type="hidden" name="project_id" value={id} />
               {generic ? <div><label className={label}>Approved product information</label><textarea name="product_information" rows={8} maxLength={10000} defaultValue={latestFacts.product_information ?? ""} className={input} placeholder="Product details, pricing, eligibility, customer questions and permitted follow-ups."/></div> : FIELDS.map(([k, l]) => <div key={k}><label className={label}>{l}</label><input name={k} defaultValue={latestFacts[k] ?? ""} className={input} /></div>)}
               <div><label className={label}>FAQs, one per line: question | answer</label><textarea name="faqs" rows={4} className={input} defaultValue={(Array.isArray(latest?.faqs) ? latest.faqs : []).map((f: {q: string; a: string}) => `${f.q} | ${f.a}`).join("\n")} placeholder="What is included? | Approved answer." /></div>
               <div><label className={label}>Source document</label><input name="source" placeholder="e.g. Brochure v3, 12 Nov 2026" className={input} /></div>
-            </ActionForm>
+            </ActionForm></div></details>
           </Card>
         </div>
         <Card title="Assigned partners">
