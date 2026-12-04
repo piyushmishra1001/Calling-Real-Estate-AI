@@ -25,7 +25,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
 
   const [{ data: activities }, { data: calls }, { data: visits }, { data: tasks }, { data: employees }] = await Promise.all([
     supabase.from("lead_activities").select("id, kind, from_status, to_status, payload, created_at, profiles:actor_id(full_name, email)").eq("lead_id", id).order("created_at", { ascending: false }).limit(100),
-    supabase.from("calls").select("id, started_at, duration_seconds, connected, status, outcome, transcript").eq("lead_id", id).order("started_at", { ascending: false }),
+    supabase.from("calls").select("id, started_at, duration_seconds, connected, status, provider, outcome, transcript").eq("lead_id", id).order("started_at", { ascending: false }),
     supabase.from("site_visits").select("id, status, preferred_at, scheduled_at, confirmation_source").eq("lead_id", id).order("created_at", { ascending: false }),
     supabase.from("callback_tasks").select("id, due_at, status, notes").eq("lead_id", id).order("created_at", { ascending: false }),
     s.role === "partner_admin" ? supabase.from("profiles").select("id, full_name, email").eq("role", "partner_employee").eq("is_active", true) : Promise.resolve({ data: [] as { id: string; full_name: string | null; email: string | null }[] }),
@@ -102,16 +102,17 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           {(calls ?? []).length > 0 && <Card title="Calls with Riya">
             {(calls ?? []).length === 0 ? <Empty>No calls yet.</Empty> : (
               <ul className="space-y-3">
-                {calls!.map((c) => (
+                {calls!.map((c) => { const result = c.outcome as {qualification_review?:string; qualification?:Record<string,unknown>}|null; const q = result?.qualification; return (
                   <li key={c.id} className="rounded-xl border border-[var(--border-subtle)] p-3 text-sm">
-                    <div className="flex items-center justify-between"><span>{dt(c.started_at)} · {c.duration_seconds}s</span><Badge tone={c.connected ? "green" : "slate"}>{c.connected ? "Spoke" : words(c.status)}</Badge></div>
+                    <div className="flex items-center justify-between"><span>{dt(c.started_at)} · {c.duration_seconds}s{c.provider === "browser_test" ? " · Practice" : " · Reported"}</span><Badge tone={c.connected ? "green" : "slate"}>{c.connected ? "Spoke" : words(c.status)}</Badge></div>
+                    {q && ("interest" in q || "fit" in q) && <div className="mt-3 rounded-xl bg-[var(--v-surface)] border border-[var(--border-subtle)] p-3 space-y-2"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold">Qualification summary</span><Badge tone={result?.qualification_review === "suggested_match" ? "green" : "amber"}>{result?.qualification_review === "suggested_match" ? "AI-suggested match" : "Needs review"}</Badge></div>{[["Interest","interest"],["Customer fit","fit"],["Need","need"],["Timeline","timeline"],["Concerns","concerns"],["Evidence","evidence"],["Agreed advisor follow-up","handoff_agreed"]].map(([title,key])=>q[key] != null && <div key={key}><span className="text-xs text-slate-500">{title}</span><p className="break-words">{typeof q[key]==="boolean"?(q[key]?"Yes":"No"):String(q[key])}</p></div>)}<p className="text-xs text-slate-500">{c.provider==="browser_test"?"Practice only. No sales task or real lead status change.":"Review the evidence before closing the lead."}</p></div>}
                     {Array.isArray(c.transcript) && c.transcript.length > 0 && (
                       <details className="mt-2"><summary className="cursor-pointer text-xs text-[var(--brand)]">What was said</summary>
                         <div className="mt-2 space-y-1 text-xs">{(c.transcript as Line[]).map((t, i) => <p key={i}><strong>{t.speaker === "riya" ? "Riya" : "Customer"}:</strong> {t.text}</p>)}</div>
                       </details>
                     )}
                   </li>
-                ))}
+                ); })}
               </ul>
             )}
           </Card>}
@@ -185,7 +186,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <form action={startTestCall} className="space-y-2"><input type="hidden" name="id" value={id} />
                 <select name="language" className={input} defaultValue="en-IN" aria-label="Language"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select>
                 <button className={btn}>Start a practice call</button>
-                <p className="text-xs text-slate-500">Riya talks to you in this browser using the project's live facts. No phone call is made, and the result is saved on this lead.</p></form>
+                <p className="text-xs text-slate-500">Riya talks to you in this browser using the project's live facts. No phone call is made. The practice transcript is saved here without changing the real lead status or creating follow-ups.</p></form>
             </Card>
           )}
           <Card title="Follow-up">
