@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
+import { IndustryProductFields } from "@/components/industry-product-fields";
+import { industryOf, industryLabel } from "@/lib/product-industries";
 import { ActionForm } from "@/components/simple-form";
 import { addProject } from "./actions";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, PageHeader, input, label } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 
 export default async function ProjectsPage() {
   const session = await requireRole("partner_admin", "partner_employee");
@@ -19,13 +21,7 @@ export default async function ProjectsPage() {
       {session.role === "partner_admin" && (
         <div className="mb-6">
           <Card title="Add a product, service or project">
-            <ActionForm action={addProject} submit="Create & continue" className="grid gap-3 sm:grid-cols-2">
-              <div><label className={label}>Product or project name</label><input name="name" required className={input} placeholder="e.g. ACCA, Personal Loan, Sunrise Heights" /></div>
-              <div><label className={label}>Industry</label><select name="industry" className={input} defaultValue="real_estate">{[["real_estate","Real estate"],["education","Education"],["finance","Financial services"],["support","Customer support"],["retail","Retail / e-commerce"],["recruitment","Recruitment"],["healthcare","Healthcare appointments"],["other","Other products / services"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></div>
-              <div><label className={label}>Location</label><input name="location" className={input} placeholder="Optional" /></div>
-              <div><label className={label}>Client / brand / developer</label><input name="developer" className={input} placeholder="Required for non-property products" /></div>
-              <details className="sm:col-span-2"><summary className="cursor-pointer text-sm font-medium">Enter knowledge manually (optional)</summary><div className="mt-3"><label className={label}>Approved product information</label><textarea name="product_info" rows={5} maxLength={10000} className={input} placeholder="What the product does, eligibility, pricing, FAQs, and who handles follow-ups. Do not include customer personal data."/><label className="mt-2 flex gap-2 text-sm"><input type="checkbox" name="verified"/>I confirm these product facts are accurate and authorized for customer conversations.</label></div></details>
-            </ActionForm>
+            <ActionForm action={addProject} submit="Create & continue" className="space-y-5"><IndustryProductFields partner/></ActionForm>
           </Card>
         </div>
       )}
@@ -40,7 +36,7 @@ export default async function ProjectsPage() {
                 <dl className="space-y-1 text-sm text-slate-700">
                   <div><dt className="inline text-slate-500">Client / brand: </dt><dd className="inline">{p.developer ?? "—"}</dd></div>
                   <div><dt className="inline text-slate-500">Location: </dt><dd className="inline">{p.location ?? "—"}</dd></div>
-                  {generic ? <div><dt className="inline text-slate-500">Industry: </dt><dd className="inline">{p.category!.slice(9).replace(/_/g," ")}</dd></div> : <>
+                  {generic ? <div><dt className="inline text-slate-500">Industry: </dt><dd className="inline">{industryLabel(industryOf(p.category))}</dd></div> : <>
                   <div><dt className="inline text-slate-500">Configurations: </dt><dd className="inline">{p.configurations?.join(", ") || "—"}</dd></div>
                   <div><dt className="inline text-slate-500">Possession: </dt><dd className="inline">{p.possession ?? "—"}</dd></div>
                   <div><dt className="inline text-slate-500">Where visitors go: </dt><dd className="inline">{p.site_visit_address ?? "—"}</dd></div></>}
