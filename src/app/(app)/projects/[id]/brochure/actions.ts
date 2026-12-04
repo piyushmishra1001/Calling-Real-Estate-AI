@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { audit, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -49,9 +49,10 @@ export async function processBrochure(projectId: string, path: string, fileName:
     return { ok: false, error: "That upload could not be matched to the project. Please try again." };
   }
   const supabase = await createClient();
-  const { data: project } = await supabase.from("projects").select("id, name").eq("id", projectId).maybeSingle();
+  const { data: project } = await supabase.from("projects").select("id, name, category").eq("id", projectId).maybeSingle();
   if (!project) return { ok: false, error: "That project could not be found." };
 
+  if (project.category?.startsWith("industry:")) return { ok: false, error: "Use the product document reader for this industry." };
   const admin = createAdminClient();
   try {
     const { data: file, error } = await admin.storage.from(BUCKET).download(path);
@@ -80,6 +81,7 @@ export async function processBrochure(projectId: string, path: string, fileName:
     const unchanged = !!live && id === live.id;
     const { data: row } = await supabase.from("project_kb_versions").select("version").eq("id", id as string).maybeSingle();
     if (!unchanged) await audit(s, "brochure.publish", "project_kb_versions", String(id), { projectId, facts: Object.keys(a.facts), held: Object.keys(a.held), conflicts: a.conflicts.length });
+    revalidatePath(`/admin/projects/${projectId}`);
     revalidatePath("/projects");
     revalidatePath(`/projects/${projectId}/brochure`);
     return {
@@ -105,4 +107,58 @@ export async function restoreVersion(formData: FormData) {
   await audit(s, "brochure.restore", "project_kb_versions", String(data), { projectId });
   revalidatePath(`/projects/${projectId}/brochure`);
   revalidatePath("/projects");
+}
+
+
+// Generic product documents must not run through the property-specific classifier.
+export type ProductDocumentResult = { ok: true; text: string; pages: number; truncated: boolean; source: string } | { ok: false; error: string };
+
+async function canEditProduct(projectId: string) {
+  const s = await requireRole("partner_admin", "super_admin");
+  if (!UUID.test(projectId)) return null;
+  const supabase = await createClient();
+  const { data: project } = await supabase.from("projects").select("id, category").eq("id", projectId).maybeSingle();
+  if (!project?.category?.startsWith("industry:")) return null;
+  if (s.role !== "super_admin") {
+    // Shared product knowledge is global to the project, so partners may not rewrite shared projects.
+    const { data: assignments, error } = await createAdminClient().from("project_assignments").select("org_id").eq("project_id", projectId);
+    if (error || assignments?.length !== 1 || assignments[0].org_id !== s.orgId) return null;
+  }
+  return { s, supabase };
+}
+
+export async function readProductDocument(projectId: string, path: string, fileName: string): Promise<ProductDocumentResult> {
+  const context = await canEditProduct(projectId);
+  if (!context || !path.startsWith(`${context.s.orgId ?? "platform"}/${projectId}/`) || !path.endsWith(".pdf") || path.includes("..")) return { ok: false, error: "You cannot edit this product document. Ask your platform administrator if the product is shared." };
+  const admin = createAdminClient();
+  try {
+    const { data: file, error } = await admin.storage.from(BUCKET).download(path);
+    if (error || !file) return { ok: false, error: "Upload not found. Please choose the file again." };
+    if (file.size > MAX_PDF_BYTES) return { ok: false, error: "Choose a PDF smaller than 25 MB." };
+    let pages: string[];
+    try { pages = await pdfPages(new Uint8Array(await file.arrayBuffer())); } catch { return { ok: false, error: "Unable to read this PDF. Check the file is not damaged or password protected." }; }
+    if (!pages.some(p => p.trim().length > 0)) return { ok: false, error: "This PDF has no selectable text. Scanned PDFs need OCR, which is not available yet. Upload a text-based PDF instead." };
+    const all = pages.map((p,i) => p.trim() ? `[Page ${i+1}]\n${p}` : "").filter(Boolean).join("\n\n");
+    return { ok: true, text: all.slice(0,10000), pages: pages.length, truncated: all.length > 10000, source: fileName.replace(/[^\w .()-]/g, "").slice(0,80) || "upload.pdf" };
+  } finally {
+    await admin.storage.from(BUCKET).remove([path]).catch(() => {});
+  }
+}
+
+export async function publishProductDocument(projectId: string, text: string, source: string, verified: boolean): Promise<{ok:true;version:number|null}|{ok:false;error:string}> {
+  const context = await canEditProduct(projectId);
+  if (!context) return {ok:false,error:"You cannot edit this product's knowledge."};
+  if (!verified || typeof text !== "string" || !text.trim() || text.length > 10000) return {ok:false,error:"Review the extracted text and confirm the approved product information."};
+  const facts = {product_information:text.trim()};
+  const {data:live,error:readErr} = await context.supabase.from("project_kb_versions").select("id,version,facts,faqs").eq("project_id",projectId).eq("status","approved").maybeSingle();
+  if (readErr) return {ok:false,error:"Could not read the current knowledge version."};
+  // Avoid silently erasing separately approved FAQs or facts when replacing a document.
+  if (live && ((Array.isArray(live.faqs) && live.faqs.length > 0) || Object.keys(live.facts ?? {}).some(k=>k!=="product_information"))) return {ok:false,error:"This product has additional approved facts or FAQs. Ask the platform administrator to merge the new document with those facts manually."};
+  const hash = createHash("sha256").update(JSON.stringify(facts)).digest("hex");
+  const {data:id,error} = await context.supabase.rpc("publish_brochure_kb",{p_project:projectId,p_facts:facts,p_source:"document: "+String(source).replace(/[^\w .()-]/g,"").slice(0,80),p_hash:hash,p_held:{},p_notes:{},p_changes:{from_version:live?.version??null}});
+  if(error || !id) return {ok:false,error:"Could not publish the extracted knowledge. Check that the knowledge version database migration is installed."};
+  const {data:row} = await context.supabase.from("project_kb_versions").select("version").eq("id",id).maybeSingle();
+  await audit(context.s,"product.document_publish","project_kb_versions",String(id),{projectId});
+  revalidatePath("/projects"); revalidatePath(`/admin/projects/${projectId}`); revalidatePath(`/projects/${projectId}/brochure`);
+  return {ok:true,version:row?.version??null};
 }

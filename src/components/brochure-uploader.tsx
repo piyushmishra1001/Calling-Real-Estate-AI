@@ -8,7 +8,7 @@ import { prepareBrochureUpload, processBrochure, type BrochureResult } from "@/a
 
 type Stage = "idle" | "uploading" | "reading" | "done" | "error";
 
-export function BrochureUploader({ projectId, leadCount }: { projectId: string; leadCount: number }) {
+export function BrochureUploader({ projectId, leadCount, adminMode = false }: { projectId: string; leadCount: number; adminMode?: boolean }) {
   const [stage, setStage] = useState<Stage>("idle");
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<Extract<BrochureResult, { ok: true }> | null>(null);
@@ -64,10 +64,10 @@ export function BrochureUploader({ projectId, leadCount }: { projectId: string; 
             {notes.map((n) => <li key={n}>{n}</li>)}
           </ul>
         )}
-        <div className="flex flex-wrap gap-3">
+        {adminMode ? <Link href={`/projects/${projectId}/brochure`} className={btn}>View knowledge versions</Link> : <div className="flex flex-wrap gap-3">
           <Link href="/leads" className={btn}>{leadCount > 0 ? `Click here to see your ${leadCount} lead${leadCount === 1 ? "" : "s"}` : "Click here to add leads"}</Link>
           <Link href="/campaigns/new" className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-[var(--brand)] underline">Click here to start calling</Link>
-        </div>
+        </div>}
       </div>
     );
   }
@@ -79,7 +79,7 @@ export function BrochureUploader({ projectId, leadCount }: { projectId: string; 
       <label htmlFor="brochure" className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-[var(--border-default)] bg-[var(--v-surface)] p-8 text-center transition-colors hover:border-[var(--brand)] ${busy ? "pointer-events-none opacity-70" : ""}`}>
         <i className="ri-file-upload-line text-4xl text-[var(--brand)]" aria-hidden="true" />
         <span className="text-base font-semibold">{stage === "uploading" ? "Uploading your brochure…" : stage === "reading" ? "Reading your brochure…" : "Choose your brochure (PDF)"}</span>
-        <span className="text-sm text-[var(--text-body)]">{busy ? "This takes under a minute. Please keep this page open." : "Up to 25 MB. We read the words in it and teach Riya. No AI is used, so nothing is made up."}</span>
+        <span className="text-sm text-[var(--text-body)]">{busy ? "Please keep this page open while processing." : "Text-based PDF · Up to 25 MB · No LLM tokens. Clear facts are extracted using rules."}</span>
       </label>
       {stage === "error" && <p role="alert" className="mt-3 rounded-[12px] bg-[var(--v-err-soft)] p-3 text-sm text-[var(--v-err)]">{message}</p>}
     </div>
