@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { audit, requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -23,7 +24,8 @@ export async function addProject(_: ProjectState, form: FormData): Promise<Proje
   const category = industry === "real_estate" ? null : `industry:${industry}`;
   const info = String(form.get("product_info") ?? "").trim().slice(0, 10000);
   if (!name) return { error: "Enter a product, service or project name." };
-  if (category && (!developer || !info || form.get("verified") !== "on")) return { error: "Enter the client or brand name and approved product information, then confirm it is accurate." };
+  if (category && !developer) return { error: "Enter the client or brand name." };
+  if (category && info && form.get("verified") !== "on") return { error: "Confirm the manual product information is accurate, or leave it empty and upload a PDF after creation." };
 
   const admin = createAdminClient();
   const { data: project, error } = await admin.from("projects").insert({ name, location, developer, category, created_by: s.userId }).select("id").single();
@@ -33,7 +35,7 @@ export async function addProject(_: ProjectState, form: FormData): Promise<Proje
     await admin.from("projects").delete().eq("id", project.id);
     return { error: "Could not add the project." };
   }
-  if (category) {
+  if (category && info) {
     const facts = { product_information: info };
     const supabase = await createClient();
     const { error: kbError } = await supabase.rpc("publish_brochure_kb", { p_project: project.id, p_facts: facts, p_source: "Client-verified product information", p_hash: createHash("sha256").update(JSON.stringify(facts)).digest("hex"), p_held: {}, p_notes: {}, p_changes: {} });
@@ -45,5 +47,6 @@ export async function addProject(_: ProjectState, form: FormData): Promise<Proje
   await audit(s, "project.create", "project", project.id, { name, industry });
   revalidatePath("/projects");
   revalidatePath("/leads/new");
+  if (category && !info) redirect(`/projects/${project.id}/brochure`);
   return { message: `${name} added.` };
 }
