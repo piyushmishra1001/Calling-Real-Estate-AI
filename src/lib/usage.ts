@@ -5,6 +5,9 @@ export const SHORT_CALL_ALERT_MIN_CALLS = 10; // ...but only once there are enou
 
 export type UsageCall = {
   connected: boolean;
+  provider?: string | null;
+  ended_at?: string | null;
+  outcome?: { duration_source?: string } | null;
   duration_seconds: number;
   stt_cost_inr?: number | string | null;
   tts_cost_inr?: number | string | null;
@@ -19,26 +22,33 @@ const cost = (c: UsageCall) =>
   [c.stt_cost_inr, c.tts_cost_inr, c.llm_cost_inr, c.orchestration_cost_inr, c.telephony_cost_inr].reduce<number>((a, v) => a + Number(v ?? 0), 0);
 
 export function summariseUsage(calls: UsageCall[]) {
-  const connected = calls.filter((c) => c.connected);
-  const billable = connected.filter(isBillable);
-  const free = connected.length - billable.length;
+  const tests = calls.filter(c=>c.provider==="browser_test");
+  const commercial = calls.filter(c=>c.provider!=="browser_test");
+  const connected = commercial.filter((c) => c.connected);
+  const verified = connected.filter(c=>c.outcome?.duration_source==="carrier_cdr");
+  const billable = verified.filter(isBillable);
+  const free = verified.length - billable.length;
   const billableSeconds = billable.reduce((a, c) => a + c.duration_seconds, 0);
-  const freeSeconds = connected.filter((c) => !isBillable(c)).reduce((a, c) => a + c.duration_seconds, 0);
-  const totalCost = connected.reduce((a, c) => a + cost(c), 0);
-  const shortShare = connected.length ? free / connected.length : 0;
+  const freeSeconds = verified.filter((c) => !isBillable(c)).reduce((a, c) => a + c.duration_seconds, 0);
+  const totalCost = commercial.reduce((a, c) => a + cost(c), 0);
+  const shortShare = verified.length ? free / verified.length : 0;
   return {
-    attempted: calls.length,
+    attempted: commercial.length,
+    testCalls: tests.length,
+    testMinutes: tests.reduce((a,c)=>a+c.duration_seconds,0)/60,
+    unverifiedConnected: connected.length-verified.length,
+    verifiedConnected: verified.length,
     connected: connected.length,
     billable: billable.length,
     free,
     billableMinutes: billableSeconds / 60,
     freeMinutes: freeSeconds / 60,
     shortShare,
-    shortCallAlert: connected.length >= SHORT_CALL_ALERT_MIN_CALLS && shortShare > SHORT_CALL_ALERT_SHARE,
+    shortCallAlert: verified.length >= SHORT_CALL_ALERT_MIN_CALLS && shortShare > SHORT_CALL_ALERT_SHARE,
     totalCost,
     // What every billable minute really costs you once the free calls are paid for too. Null until something is billable.
     costPerBillableMinute: billableSeconds > 0 ? totalCost / (billableSeconds / 60) : null,
-    averageSeconds: connected.length ? connected.reduce((a, c) => a + c.duration_seconds, 0) / connected.length : 0,
+    averageSeconds: verified.length ? verified.reduce((a, c) => a + c.duration_seconds, 0) / verified.length : 0,
   };
 }
 
