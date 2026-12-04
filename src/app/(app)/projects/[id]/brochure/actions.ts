@@ -171,11 +171,12 @@ export async function publishProductDocument(projectId: string, text: string, so
   const context = await canEditProduct(projectId);
   if (!context) return {ok:false,error:"You cannot edit this product's knowledge."};
   if (!verified || typeof text !== "string" || !text.trim() || text.length > 10000) return {ok:false,error:"Review the extracted text and confirm the approved product information."};
-  const facts = {product_information:text.trim()};
+  const facts: Record<string,string> = {product_information:text.trim()};
   const {data:live,error:readErr} = await context.supabase.from("project_kb_versions").select("id,version,facts,faqs").eq("project_id",projectId).eq("status","approved").maybeSingle();
   if (readErr) return {ok:false,error:"Could not read the current knowledge version."};
   // Avoid silently erasing separately approved FAQs or facts when replacing a document.
-  if (live && ((Array.isArray(live.faqs) && live.faqs.length > 0) || Object.keys(live.facts ?? {}).some(k=>k!=="product_information"))) return {ok:false,error:"This product has additional approved facts or FAQs. Ask the platform administrator to merge the new document with those facts manually."};
+  if (live && ((Array.isArray(live.faqs) && live.faqs.length > 0) || Object.keys(live.facts ?? {}).some(k=>k!=="product_information" && k!=="qualification_criteria"))) return {ok:false,error:"This product has additional approved facts or FAQs. Ask the platform administrator to merge the new document with those facts manually."};
+  if (typeof live?.facts?.qualification_criteria === "string") facts.qualification_criteria = live.facts.qualification_criteria;
   const hash = createHash("sha256").update(JSON.stringify(facts)).digest("hex");
   const {data:id,error} = await context.supabase.rpc("publish_brochure_kb",{p_project:projectId,p_facts:facts,p_source:"document: "+String(source).replace(/[^\w .()-]/g,"").slice(0,80),p_hash:hash,p_held:{},p_notes:{},p_changes:{from_version:live?.version??null}});
   if (error || !id) {
@@ -183,6 +184,7 @@ export async function publishProductDocument(projectId: string, text: string, so
       const form = new FormData();
       form.set("project_id", projectId);
       form.set("product_information", facts.product_information);
+      if (facts.qualification_criteria) form.set("qualification_criteria",facts.qualification_criteria);
       form.set("source", "document: "+String(source).replace(/[^\w .()-]/g,"").slice(0,80));
       const saved = await saveAndApproveKb(undefined, form);
       if (saved?.error || !saved?.message) return {ok:false,error:"Knowledge could not be approved. Check the knowledge history before retrying."};
