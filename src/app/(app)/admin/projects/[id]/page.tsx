@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { INDUSTRIES, industryOf, industryLabel, QUESTIONS } from "@/lib/product-industries";
 import { ProductDocumentUploader } from "@/components/product-document-uploader";
 import { BrochureUploader } from "@/components/brochure-uploader";
 import { ActionForm } from "@/components/simple-form";
 import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, words } from "@/components/ui";
 import { dt } from "@/lib/format";
-import { saveAndApproveKb, decideKb, setAssignment, submitKbForReview } from "../../actions";
+import { saveAndApproveKb, decideKb, setAssignment, submitKbForReview, updateProjectIndustry } from "../../actions";
 
 const FIELDS: [string, string][] = [
   ["location", "Location"], ["configurations", "Configurations and sizes"], ["pricing", "Pricing"], ["paymentPlans", "Payment plans"],
@@ -26,7 +27,8 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
     supabase.from("project_assignments").select("org_id").eq("project_id", id),
     supabase.from("project_kb_versions").select("*").eq("project_id", id).order("version", { ascending: false }),
   ]);
-  const generic = String(project.category ?? "").startsWith("industry:");
+  const industry = industryOf(project.category);
+  const generic = industry !== "real_estate";
   const assignedIds = new Set((assigned ?? []).map((a) => a.org_id));
   const latest = (versions ?? []).find((v) => v.status === "approved") ?? (versions ?? [])[0];
   const fromProject: Record<string, string> = {
@@ -37,8 +39,9 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
 
   return (
     <>
-      <PageHeader title={project.name} subtitle={[project.developer, project.location].filter(Boolean).join(" · ")} actions={<Link href="/admin/projects" className={btnGhost}>Back</Link>} />
-      <div className="mb-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4 sm:p-6">
+      <PageHeader title={project.name} subtitle={[industryLabel(industry), project.developer, project.location].filter(Boolean).join(" · ")} actions={<Link href="/admin/projects" className={btnGhost}>Back</Link>} />
+      <div className="mb-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4"><details><summary className="cursor-pointer text-sm font-medium">Industry: {industryLabel(industry)} · Change</summary><div className="mt-4"><p className="mb-3 text-sm text-[var(--text-body)]">Select the correct industry before training. Existing products with knowledge, leads or campaigns cannot be reclassified here.</p><ActionForm action={updateProjectIndustry} submit="Update industry"><input type="hidden" name="project_id" value={id}/><label htmlFor="edit-industry" className={label}>Industry</label><select id="edit-industry" name="industry" defaultValue={industry} className={input}>{INDUSTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></ActionForm></div></details></div>
+      <div key={industry} className="mb-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold tracking-tight">Train from a PDF</h2><p className="mt-1 text-sm text-[var(--text-body)]">Add product knowledge without typing everything by hand.</p></div><Badge tone={latest?.status === "approved" ? "green" : "slate"}>{latest?.status === "approved" ? `Knowledge v${latest.version}` : "Not trained"}</Badge></div>
         {generic ? <ProductDocumentUploader projectId={id}/> : <BrochureUploader projectId={id} leadCount={0} adminMode/>}
       </div>
@@ -69,7 +72,7 @@ export default async function AdminProjectPage({ params }: { params: Promise<{ i
           <Card><details><summary className="cursor-pointer text-sm font-semibold">Edit knowledge manually (optional)</summary><div className="mt-4">
             <ActionForm action={saveAndApproveKb} submit="Save and approve">
               <input type="hidden" name="project_id" value={id} />
-              {generic ? <div><label className={label}>Approved product information</label><textarea name="product_information" rows={8} maxLength={10000} defaultValue={latestFacts.product_information ?? ""} className={input} placeholder="Product details, pricing, eligibility, customer questions and permitted follow-ups."/></div> : FIELDS.map(([k, l]) => <div key={k}><label className={label}>{l}</label><input name={k} defaultValue={latestFacts[k] ?? ""} className={input} /></div>)}
+              {generic ? <div><label className={label}>Approved product information</label><ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-[var(--text-body)]">{QUESTIONS[industry].map(q=><li key={q}>{q}</li>)}</ul><textarea name="product_information" rows={8} maxLength={10000} defaultValue={latestFacts.product_information ?? ""} className={input} placeholder={QUESTIONS[industry].join("\n")}/></div> : FIELDS.map(([k, l]) => <div key={k}><label className={label}>{l}</label><input name={k} defaultValue={latestFacts[k] ?? ""} className={input} /></div>)}
               <div><label className={label}>FAQs, one per line: question | answer</label><textarea name="faqs" rows={4} className={input} defaultValue={(Array.isArray(latest?.faqs) ? latest.faqs : []).map((f: {q: string; a: string}) => `${f.q} | ${f.a}`).join("\n")} placeholder="What is included? | Approved answer." /></div>
               <div><label className={label}>Source document</label><input name="source" placeholder="e.g. Brochure v3, 12 Nov 2026" className={input} /></div>
             </ActionForm></div></details>

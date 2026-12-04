@@ -86,7 +86,7 @@ export async function processBrochure(projectId: string, path: string, fileName:
 
     const a = assemble(parseBrochure(pages));
     if (Object.keys(a.facts).length < 2) {
-      return { ok: false, error: `We could only find ${Object.keys(a.facts).length === 1 ? "one clear fact" : "no clear facts"} in this brochure. A brochure with written details such as location, home sizes and amenities works best.` };
+      return { ok: false, error: "This document does not contain enough recognizable real-estate facts. If it describes a different product, check the product industry in the admin settings before uploading again. Otherwise try a text-based property brochure with clear details." };
     }
 
     const hash = contentHash(pages);
