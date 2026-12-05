@@ -52,7 +52,14 @@ def test_signed_token_works_across_instances_and_cannot_be_forged():
 def test_non_property_prompt_is_product_specific(session):
     generic = session.model_copy(update={"industry": "education", "client_brand": "Example Academy", "project_name": "ACCA", "facts": {"product_information": "Evening classes"}, "faqs": []})
     prompt = build_system_prompt(generic)
-    assert "Example Academy" in prompt and "ACCA" in prompt and "Evening classes" in prompt
+    assert "Example Academy" not in prompt and "ACCA" in prompt and "Evening classes" in prompt
     assert "Powai, Mumbai" not in prompt and "December 2027" not in prompt
     assert "Never call property qualification or site-visit tools" in prompt
     assert "request_callback" in prompt
+
+
+def test_prompt_pitches_only_the_selected_project_name(session):
+    for industry in ("real_estate", "other"):
+        p = build_system_prompt(session.model_copy(update={"industry": industry, "client_brand": "Some Other Brand"}))
+        assert "NAME RULE" in p and session.project_name in p
+        assert "Some Other Brand" not in p
