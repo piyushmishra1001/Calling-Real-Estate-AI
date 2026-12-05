@@ -57,3 +57,11 @@ def test_opening_uses_project_not_account_owner():
         named = opening_line(language=language, company="Account Owner", project="Aikya Heights", customer_name="Rahul")
         assert "Rahul" in named and "Account Owner" not in named
         assert "Aikya Heights" not in named  # no enquiry details before identity confirmation
+
+
+def test_backchannel_is_detected_but_real_answers_are_not():
+    from app.guard import is_backchannel
+    for t in ["hmm", "Hmm okay", "haa", "okay", "हम्म", "achha"]:
+        assert is_backchannel(t), t
+    for t in ["hmm what is the price", "yes I want a 2 BHK", "monday second half", "not interested"]:
+        assert not is_backchannel(t), t

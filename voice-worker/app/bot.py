@@ -16,7 +16,7 @@ from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
-from pipecat.frames.frames import EndFrame, ErrorFrame, Frame, TranscriptionFrame, TTSSpeakFrame
+from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, EndFrame, ErrorFrame, Frame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
@@ -27,11 +27,14 @@ from pipecat.services.llm_service import FunctionCallParams
 from pipecat.services.sarvam.stt import SarvamSTTService
 from pipecat.transcriptions.language import Language
 from pipecat.services.sarvam.tts import SarvamTTSService
+from pipecat.turns.user_start import MinWordsUserTurnStartStrategy
+from pipecat.turns.user_stop import SpeechTimeoutUserTurnStopStrategy
+from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPIWebsocketTransport
 
 from .config import Settings
 from .events import EventClient
-from .guard import decide, opening_line
+from .guard import decide, is_backchannel, opening_line
 from .prompt import build_system_prompt
 from .session import CallSession
 from .tools import TOOL_SPECS, CallState, make_handlers
@@ -47,10 +50,17 @@ class SafetyGuard(FrameProcessor):
         self._s, self._state, self._events, self._speak_and_end = session, state, events, speak_and_end
         self._ended = False
         self._language = session.language
+        self._bot_speaking = False
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
+        if isinstance(frame, BotStartedSpeakingFrame):
+            self._bot_speaking = True
+        elif isinstance(frame, BotStoppedSpeakingFrame):
+            self._bot_speaking = False
         if isinstance(frame, TranscriptionFrame) and frame.text.strip():
+            if self._bot_speaking and is_backchannel(frame.text):
+                return  # "hmm" / "haa" while Riya is talking is listening, not a turn; she carries on
             if not self._state.customer_spoke:
                 logger.info("First customer transcription received")
             self._state.customer_spoke = True
@@ -181,7 +191,9 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         stt_lang = None
     stt = SarvamSTTService(api_key=settings.sarvam_api_key, settings=SarvamSTTService.Settings(language=stt_lang))
     tts_kwargs = {"voice_id": settings.tts_voice} if settings.tts_voice else {}
-    tts = SarvamTTSService(api_key=settings.sarvam_api_key, **tts_kwargs)
+    # Bigger chunks keep a sentence in one piece (smoother intonation, fewer gaps); a little temperature sounds less flat.
+    tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
+        pace=1.0, temperature=0.7, min_buffer_size=40, max_chunk_length=250), **tts_kwargs)
     llm = _build_llm(settings)
 
     holder: dict[str, PipelineTask] = {}
@@ -208,7 +220,15 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
 
     aggregators = LLMContextAggregatorPair(
         context,
-        user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.3, stop_secs=0.6, min_volume=0.5))),
+        user_params=LLMUserAggregatorParams(
+            vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.25, stop_secs=0.5, min_volume=0.5)),
+            # Fixed, predictable turn-taking instead of the default ML turn model, which waited 2-3 s after a short "hmm".
+            # A customer needs 3+ words to interrupt Riya, so one "hmm" or a cough no longer cuts her off.
+            user_turn_strategies=UserTurnStrategies(
+                start=[MinWordsUserTurnStartStrategy(min_words=3)],
+                stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.4)],
+            ),
+        ),
     )
     guard = SafetyGuard(session, state, events, speak_and_end)
 

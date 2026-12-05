@@ -105,3 +105,14 @@ def opening_line(*, language: str, company: str, project: str, customer_name: st
     if language == "hi-IN":
         return f"नमस्ते, मैं रिया हूँ, {project} की AI प्रॉपर्टी असिस्टेंट। क्या अभी बात करना ठीक रहेगा?"
     return f"Hello, I'm Riya, an AI calling assistant for {project}. Is this a good time to speak?"
+
+
+# Small listening sounds. While Riya is talking these must not interrupt her or start a new turn.
+_BACKCHANNEL = re.compile(
+    r"^(?:(?:hm+|mm+|mhm+|uh+|um+|ha+|haan|han|ji|oh|ok|okay|achha|accha|acha|right|yes|yeah|yep|sure|theek hai|thik hai|"
+    r"हम्?म*|हाँ|हां|जी|अच्छा|ठीक है|ओके|ओह)[\s,.!?।-]*){1,3}$", re.I)
+
+
+def is_backchannel(utterance: str) -> bool:
+    s = utterance.strip()
+    return bool(s) and len(s) <= 24 and bool(_BACKCHANNEL.match(s))
