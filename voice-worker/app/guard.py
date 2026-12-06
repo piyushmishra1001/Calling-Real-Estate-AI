@@ -119,11 +119,13 @@ def opening_line(*, language: str, company: str, project: str, customer_name: st
     return f"Hello, I'm Riya from {who}, calling about your enquiry for {about}. Do you have a quick minute?"
 
 
-def intro_after_confirmation(*, language: str, project: str, customer_name: str | None, brand: str | None = None) -> str:
+def intro_after_confirmation(*, language: str, project: str, customer_name: str | None, brand: str | None = None, template: str = "") -> str:
     """Spoken straight away, with no language-model delay, once the customer confirms who they are. Short, ends on an easy question."""
     nm = _clean_name(customer_name)
     first = nm.split(" ")[0] if nm else ""
     who, about = _from_clause(project, brand)
+    if template.strip():  # the partner's own words; plain replacement, never format(), so stray braces cannot break the call
+        return template.replace("{name}", first or "there").replace("{company}", who).replace("{project}", about).strip()
     if language == "hi-IN":
         return f"धन्यवाद{' ' + first if first else ''}! मैं रिया, {who} से, आपकी {about} की इन्क्वायरी के बारे में। आप क्या ढूँढ रहे थे?"
     return f"Thanks{' ' + first if first else ''}! I'm Riya from {who}, calling about your enquiry for {about}. What were you looking for?"

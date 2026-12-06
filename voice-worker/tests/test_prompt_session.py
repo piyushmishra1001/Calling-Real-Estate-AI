@@ -83,3 +83,28 @@ def test_pricing_goes_to_a_meet_or_call_and_slot_is_mandatory_and_answers_are_sh
     p = build_system_prompt(session)
     assert "Google Meet or a phone call" in p and "THE SLOT IS MANDATORY" in p
     assert 'say "we", "our"' in p and "ONE question per turn" in p and "under 10 words" in p
+
+
+def test_partner_training_shapes_the_prompt_but_stays_below_the_rules(session):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.session import Training
+    t = Training(tone_notes="calm and brief", dos="ask the need first", donts="never quote percentages",
+                 pricing_reply="Our team handles pricing, which slot suits you?", meeting_options="a Zoom call",
+                 hours_start=9, hours_end=18, cutoff_minutes=16 * 60,
+                 examples=[{"customer": "what are the fees?", "riya": "My team will walk you through it."}])
+    now = datetime(2026, 12, 7, 16, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+    p = build_system_prompt(session.model_copy(update={"training": t}), now=now)
+    assert "BUSINESS TRAINING" in p and "calm and brief" in p and "never quote percentages" in p
+    assert "Our team handles pricing, which slot suits you?" in p
+    assert 'Customer: "what are the fees?" -> You: "My team will walk you through it."' in p
+    assert "9 AM to 6 PM" in p and "ask about TOMORROW" in p  # 4:30 PM is after this project's 4 PM cut-off
+    assert p.index("BUSINESS TRAINING") < p.index("RULES:") and "never overrides the RULES" in p
+
+
+def test_untrained_prompt_has_no_training_block_and_custom_intro_is_used(session):
+    from app.guard import intro_after_confirmation
+    assert "BUSINESS TRAINING" not in build_system_prompt(session)
+    line = intro_after_confirmation(language="en-IN", project="RevX Club", customer_name="Mahesh Kumar", brand="Vinayak",
+                                    template="Hi {name}, Riya from {company} about {project}. {oops}")
+    assert line == "Hi Mahesh, Riya from Vinayak about RevX Club. {oops}"

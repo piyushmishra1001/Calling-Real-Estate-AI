@@ -12,6 +12,26 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class Example(BaseModel):
+    customer: str = Field(max_length=200)
+    riya: str = Field(max_length=300)
+
+
+class Training(BaseModel):
+    """What the partner taught Riya for this project (portal: Train how Riya talks). Everything optional; defaults apply."""
+    intro_line: str = Field("", max_length=300)
+    tone_notes: str = Field("", max_length=600)
+    dos: str = Field("", max_length=900)
+    donts: str = Field("", max_length=900)
+    pricing_reply: str = Field("", max_length=600)
+    handover_line: str = Field("", max_length=600)
+    meeting_options: str = Field("a Google Meet or a phone call", max_length=80)
+    hours_start: int = Field(10, ge=0, le=23)
+    hours_end: int = Field(19, ge=1, le=24)
+    cutoff_minutes: int = Field(17 * 60 + 30, ge=0, le=1439)
+    examples: list[Example] = Field(default_factory=list, max_length=8)
+
+
 class CallSession(BaseModel):
     call_id: str                    # calls.id in the LeadPilot database
     org_id: str
@@ -28,6 +48,7 @@ class CallSession(BaseModel):
     faqs: list[dict[str, str]] = Field(default_factory=list)
     enquiry_type: Literal["residential", "commercial"] | None = None
     configuration: str | None = None
+    training: Training = Field(default_factory=Training)
 
 
 class SessionStore:

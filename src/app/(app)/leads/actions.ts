@@ -12,6 +12,7 @@ import { validIndustry, type Industry } from "@/lib/product-industries";
 import { parseLeadCsv, type RejectedRow } from "@/lib/csv-import";
 import { MANUAL_STATUSES } from "@/lib/lead-status";
 import { parseLeadForm } from "@/lib/lead-input";
+import { toWorker } from "@/lib/training";
 
 export type ImportState =
   | undefined
@@ -321,6 +322,7 @@ export async function startTestCall(form: FormData) {
     return back("The industry or approved product knowledge is ambiguous. Ask Super Admin to confirm the product industry and approve the correct facts. No call was started.");
   }
   const admin = createAdminClient();
+  const { data: trainingRow } = await admin.from("agent_training").select("intro_line, tone_notes, dos, donts, pricing_reply, handover_line, meeting_options, hours_start, hours_end, cutoff_minutes, examples").eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle();
   const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id, provider: "browser_test", status: "initiated" }).select("id").single();
   if (callErr || !call) back("Could not record the call. Try again.");
 
@@ -330,6 +332,7 @@ export async function startTestCall(form: FormData) {
     language, kb_status: "approved", facts: industry === "real_estate" ? facts : Object.fromEntries(Object.entries(facts).filter(([k]) => k === "product_information" || k === "qualification_criteria")), faqs,
     industry,
     client_brand: proj?.developer ?? null,
+    training: toWorker(trainingRow),
     enquiry_type: industry === "real_estate" ? ENQUIRY.find((e) => e === lead.enquiry_type) ?? null : null, configuration: industry === "real_estate" ? lead.preferred_config ?? null : null,
   };
   const body = JSON.stringify(session);

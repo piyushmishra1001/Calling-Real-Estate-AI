@@ -94,7 +94,7 @@ class SafetyGuard(FrameProcessor):
                 self._awaiting_confirm = False
                 if is_affirmative(frame.text):
                     # Fixed line, spoken at once: no language-model wait between "yes" and Riya's introduction.
-                    await self.push_frame(TTSSpeakFrame(intro_after_confirmation(language=self._language, project=self._s.project_name, customer_name=self._s.customer_name, brand=self._s.client_brand)))
+                    await self.push_frame(TTSSpeakFrame(intro_after_confirmation(language=self._language, project=self._s.project_name, customer_name=self._s.customer_name, brand=self._s.client_brand, template=self._s.training.intro_line)))
                     return
         await self.push_frame(frame, direction)
 
