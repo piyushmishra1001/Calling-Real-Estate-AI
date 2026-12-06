@@ -34,7 +34,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import decide, is_backchannel, opening_line
+from .guard import decide, intro_after_confirmation, is_affirmative, is_backchannel, opening_asks_identity, opening_line
 from .prompt import build_system_prompt
 from .session import CallSession
 from .tools import TOOL_SPECS, CallState, make_handlers
@@ -51,6 +51,7 @@ class SafetyGuard(FrameProcessor):
         self._ended = False
         self._language = session.language
         self._bot_speaking = False
+        self._awaiting_confirm = opening_asks_identity(session.customer_name)  # the opening asked "am I speaking with X?"
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -59,7 +60,7 @@ class SafetyGuard(FrameProcessor):
         elif isinstance(frame, BotStoppedSpeakingFrame):
             self._bot_speaking = False
         if isinstance(frame, TranscriptionFrame) and frame.text.strip():
-            if self._bot_speaking and is_backchannel(frame.text):
+            if self._bot_speaking and not self._awaiting_confirm and is_backchannel(frame.text):
                 return  # "hmm" / "haa" while Riya is talking is listening, not a turn; she carries on
             if not self._state.customer_spoke:
                 logger.info("First customer transcription received")
@@ -89,6 +90,12 @@ class SafetyGuard(FrameProcessor):
                 else:
                     await self.push_frame(TTSSpeakFrame(d.say))
                 return  # never forwarded to the model
+            if self._awaiting_confirm:
+                self._awaiting_confirm = False
+                if is_affirmative(frame.text):
+                    # Fixed line, spoken at once: no language-model wait between "yes" and Riya's introduction.
+                    await self.push_frame(TTSSpeakFrame(intro_after_confirmation(language=self._language, project=self._s.project_name, customer_name=self._s.customer_name)))
+                    return
         await self.push_frame(frame, direction)
 
 

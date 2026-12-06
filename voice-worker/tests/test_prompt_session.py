@@ -63,3 +63,17 @@ def test_prompt_pitches_only_the_selected_project_name(session):
         p = build_system_prompt(session.model_copy(update={"industry": industry, "client_brand": "Some Other Brand"}))
         assert "NAME RULE" in p and session.project_name in p
         assert "Some Other Brand" not in p
+
+
+def test_prompt_is_a_validator_that_offers_today_or_tomorrow_by_time(session):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Asia/Kolkata")
+    morning = build_system_prompt(session, now=datetime(2026, 12, 7, 11, 0, tzinfo=tz))
+    evening = build_system_prompt(session, now=datetime(2026, 12, 7, 18, 0, tzinfo=tz))
+    assert "Are you available today?" in morning and "offer TODAY" in morning
+    assert "Are you available anytime tomorrow?" in evening and "10 AM to 7 PM" in evening and "TOMORROW" in evening
+    for p in (morning, evening):
+        assert "arrange a call with one of my managers" in p and "onboarding" in p
+        assert "Do not say you are an AI assistant unless the customer asks" in p
+        assert "NOISE AND INTERRUPTIONS" in p

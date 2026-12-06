@@ -69,13 +69,13 @@ _SAY = {
         "opt_out": "Understood. I won't call you again, and I'm sorry for the disturbance. Goodbye.",
         "wrong_number": "Sorry about that, I'll update our records. Have a good day.",
         "not_interested": "No problem at all, thank you for your time. Have a good day.",
-        "ask_identity": "I'm Riya, an AI calling assistant from {company}. I'm not a human. Is this still a good time to talk?",
+        "ask_identity": "I'm Riya, calling from {company}. I'm an AI voice assistant, not a person. Is this still a good time to talk?",
     },
     "hi-IN": {
         "opt_out": "ठीक है। मैं आपको दोबारा कॉल नहीं करूँगी, परेशानी के लिए माफ़ कीजिए। धन्यवाद।",
         "wrong_number": "माफ़ कीजिए, मैं हमारे रिकॉर्ड ठीक कर दूँगी। आपका दिन शुभ हो।",
         "not_interested": "कोई बात नहीं, आपके समय के लिए धन्यवाद। आपका दिन शुभ हो।",
-        "ask_identity": "मैं रिया हूँ, {company} की तरफ़ से एक AI कॉलिंग असिस्टेंट। मैं इंसान नहीं हूँ। क्या अभी बात करना ठीक रहेगा?",
+        "ask_identity": "मैं रिया हूँ, {company} से बोल रही हूँ। मैं एक AI वॉइस असिस्टेंट हूँ, इंसान नहीं। क्या अभी बात करना ठीक रहेगा?",
     },
 }
 
@@ -88,23 +88,45 @@ def decide(utterance: str, *, language: str, company: str) -> GuardDecision | No
     return GuardDecision(intent=intent, say=table[intent].format(company=company), end_call=intent != "ask_identity")
 
 
+_PLACEHOLDER_NAMES = {"guest", "unknown", "customer", "lead"}
+
+
+def _clean_name(customer_name: str | None) -> str:
+    name = " ".join((customer_name or "").split())[:100]
+    return "" if name.casefold() in _PLACEHOLDER_NAMES else name
+
+
+def opening_asks_identity(customer_name: str | None) -> bool:
+    return bool(_clean_name(customer_name))
+
+
 def opening_line(*, language: str, company: str, project: str, customer_name: str | None = None, industry: str = "real_estate") -> str:
-    """Start with identity verification; disclose AI and project before discussing the enquiry."""
-    if industry != "real_estate":
-        name = " ".join((customer_name or "").split())[:100]
-        if name and name.casefold() not in {"guest", "unknown", "customer", "lead"}:
-            return f"नमस्ते, क्या मेरी बात {name} से हो रही है?" if language == "hi-IN" else f"Hello, am I speaking with {name}?"
-        return f"नमस्ते, मैं रिया हूँ, {project} की AI असिस्टेंट। क्या अभी बात करना ठीक रहेगा?" if language == "hi-IN" else f"Hello, I’m Riya, the AI assistant for {project}. Is this a good time to speak?"
-    if customer_name is not None:
-        name = " ".join(customer_name.split())[:100]
-        if name and name.casefold() not in {"guest", "unknown", "customer", "lead"}:
-            return f"नमस्ते, क्या मेरी बात {name} से हो रही है?" if language == "hi-IN" else f"Hello, am I speaking with {name}?"
-        if language == "hi-IN":
-            return f"नमस्ते, मैं रिया हूँ, {project} की AI प्रॉपर्टी असिस्टेंट। क्या अभी बात करना ठीक रहेगा?"
-        return f"Hello, I’m Riya, the AI property assistant for {project}. Is this a good time to speak?"
+    """First thing spoken. With a name: only the identity check. Without: a short introduction as Riya from the project."""
+    name = _clean_name(customer_name)
+    if name:
+        return f"नमस्ते, क्या मेरी बात {name} से हो रही है?" if language == "hi-IN" else f"Hello, am I speaking with {name}?"
     if language == "hi-IN":
-        return f"नमस्ते, मैं रिया हूँ, {project} की AI प्रॉपर्टी असिस्टेंट। क्या अभी बात करना ठीक रहेगा?"
-    return f"Hello, I'm Riya, an AI calling assistant for {project}. Is this a good time to speak?"
+        return f"नमस्ते, मैं रिया बोल रही हूँ, {project} से। आपकी इन्क्वायरी के सिलसिले में कॉल किया है। क्या अभी बात करना ठीक रहेगा?"
+    return f"Hello, I'm Riya calling from {project}. I've called to assist you with your enquiry. Is this a good time to speak?"
+
+
+def intro_after_confirmation(*, language: str, project: str, customer_name: str | None) -> str:
+    """Spoken straight away, with no language-model delay, once the customer confirms who they are."""
+    first = _clean_name(customer_name).split(" ")[0] if _clean_name(customer_name) else ""
+    if language == "hi-IN":
+        return f"धन्यवाद{' ' + first if first else ''}! मैं रिया बोल रही हूँ, {project} से। आपकी इन्क्वायरी में आपकी मदद के लिए कॉल किया है। क्या आप अभी भी इसे देख रहे हैं?"
+    return f"Thank you{' ' + first if first else ''}! I'm Riya, calling from {project}. I've called to assist you with your enquiry. Are you still looking at this?"
+
+
+_AFFIRM = re.compile(
+    r"^(?:(?:yes|yeah|yep|yup|ya|haan|han|ha+|haa+|ji|jee|speaking|this is (?:he|she|him|her)|it'?s me|that'?s me|correct|right|sure|"
+    r"bol raha|bol rahi|bolo|boliye|boliye ji|go ahead|hello|hi|hanji|haan ji|हाँ|हां|जी|बोलिए|बोलिये|बोल रहा|बोल रही|हेलो|हैलो|जी हाँ|जी हां|सही)(?=[\s,.!?।-]|$)[\s,.!?।-]*)+"
+    r"(?:\s*(?:speaking|bol raha hoon|bol rahi hoon|बोल रहा हूँ|बोल रही हूँ))?[\s,.!?।-]*$", re.I)
+
+
+def is_affirmative(utterance: str) -> bool:
+    s = utterance.strip()
+    return bool(s) and len(s) <= 40 and bool(_AFFIRM.match(s))
 
 
 # Small listening sounds. While Riya is talking these must not interrupt her or start a new turn.

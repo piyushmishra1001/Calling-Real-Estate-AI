@@ -36,7 +36,7 @@ def test_opt_out_ends_the_call_and_identity_does_not():
     d = decide("don't call me", language="en-IN", company="Sunrise Realty")
     assert d and d.end_call and "won't call you again" in d.say
     i = decide("are you a bot", language="en-IN", company="Sunrise Realty")
-    assert i and not i.end_call and "not a human" in i.say and "Sunrise Realty" in i.say
+    assert i and not i.end_call and "not a person" in i.say and "Sunrise Realty" in i.say
 
 
 def test_hindi_replies_are_used_for_hindi_calls():
@@ -44,9 +44,26 @@ def test_hindi_replies_are_used_for_hindi_calls():
     assert d and "कॉल नहीं करूँगी" in d.say
 
 
-def test_opening_line_always_discloses_ai():
-    assert "AI calling assistant" in opening_line(language="en-IN", company="X", project="Y")
-    assert "AI" in opening_line(language="hi-IN", company="X", project="Y")
+def test_opening_introduces_riya_from_project_without_announcing_ai():
+    for language in ("en-IN", "hi-IN"):
+        line = opening_line(language=language, company="X", project="Y")
+        assert "Y" in line and "AI" not in line
+
+
+def test_asked_directly_riya_admits_she_is_an_ai():
+    d = decide("are you a robot?", language="en-IN", company="Sunrise")
+    assert d and "AI" in d.say and "Sunrise" in d.say
+
+
+def test_confirmation_intro_is_fixed_and_names_only_the_project():
+    from app.guard import intro_after_confirmation, is_affirmative, opening_asks_identity
+    line = intro_after_confirmation(language="en-IN", project="Sunrise Heights", customer_name="Mahesh Kumar")
+    assert "Mahesh" in line and "Kumar" not in line and "Sunrise Heights" in line and "AI" not in line
+    assert opening_asks_identity("Mahesh") and not opening_asks_identity("Guest")
+    for t in ["yes", "Yes, speaking", "haan ji", "हाँ बोलिए", "hello", "Yeah."]:
+        assert is_affirmative(t), t
+    for t in ["who is this", "wrong number", "yes but what is the price", "no"]:
+        assert not is_affirmative(t), t
 
 
 def test_opening_uses_project_not_account_owner():
