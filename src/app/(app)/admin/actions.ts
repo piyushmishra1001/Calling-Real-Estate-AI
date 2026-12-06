@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inviteUser } from "@/lib/invite";
 import { PLAN_PRESETS } from "@/lib/plans";
-import { validIndustry } from "@/lib/product-industries";
+import { validIndustry, propertyCategory, isPropertyCategory, hasApprovedPropertyFacts } from "@/lib/product-industries";
 import { friendlyError } from "@/lib/friendly-error";
 
 export type AdminState = { error?: string; message?: string } | undefined;
@@ -115,7 +115,7 @@ export async function createProject(_: AdminState, form: FormData): Promise<Admi
   const supabase = await createClient();
   const { data, error } = await supabase.from("projects").insert({
     name, developer: String(form.get("developer") ?? "") || null, location: String(form.get("location") ?? "") || null,
-    category: industry === "real_estate" ? (String(form.get("category") ?? "").trim().replace(/^industry:/i,"") || null) : `industry:${industry}`, configurations: industry === "real_estate" ? list(form.get("configurations")) : [],
+    category: industry === "real_estate" ? propertyCategory(form.get("category")) : `industry:${industry}`, configurations: industry === "real_estate" ? list(form.get("configurations")) : [],
     possession: industry === "real_estate" ? String(form.get("possession") ?? "") || null : null, site_visit_address: industry === "real_estate" ? String(form.get("site_visit_address") ?? "") || null : null, created_by: s.userId,
   }).select("id").single();
   if (error || !data) return { error: friendlyError(error, "Could not create the project.") };
@@ -273,6 +273,21 @@ export async function updateProjectIndustry(_: AdminState, form: FormData): Prom
   const {data:project,error}=await supabase.from("projects").select("id,category,developer").eq("id",id).maybeSingle();
   if(error||!project)return {error:"Product not found."};
   if(industry!=="real_estate"&&!project.developer?.trim())return {error:"This product needs a client or brand name before its industry can change."};
+  // Confirm a legacy property's classification without changing its existing industry,
+  // lead assignments, knowledge, or campaigns. Never use this path to convert a generic product.
+  if (industry === "real_estate" && !String(project.category??"").startsWith("industry:") && form.get("confirm_legacy_property")==="on") {
+    const {data:kb,error:kbError}=await supabase.from("project_kb_versions").select("facts").eq("project_id",id).eq("status","approved").maybeSingle();
+    if (kbError || !kb || !hasApprovedPropertyFacts(kb.facts??{}) || String(kb.facts?.product_information??"").trim()) return {error:"Confirming real estate requires approved property facts and no general-product knowledge. Review the saved knowledge first."};
+    const category=propertyCategory(project.category);
+    if(isPropertyCategory(project.category))return {message:"Real estate is already confirmed. Check that the lead uses this project."};
+    let query=supabase.from("projects").update({category}).eq("id",id);
+    query=project.category===null?query.is("category",null):query.eq("category",project.category);
+    const {data:updated,error:ue}=await query.select("id").maybeSingle();
+    if(ue||!updated)return {error:"Could not confirm the property classification. Reload and try again."};
+    await audit(s,"project.industry_update","project",id,{from:project.category,to:category,confirmation:"legacy_property"});
+    revalidatePath("/admin/projects");revalidatePath("/projects");revalidatePath(`/admin/projects/${id}`);revalidatePath(`/projects/${id}/brochure`);
+    return {message:"Real estate confirmed. Existing leads and approved knowledge have been preserved. Start a fresh call."};
+  }
   const [{count:versions,error:ve},{count:campaigns,error:ce},{count:leads,error:le}]=await Promise.all([
     supabase.from("project_kb_versions").select("id",{count:"exact",head:true}).eq("project_id",id),
     supabase.from("campaigns").select("id",{count:"exact",head:true}).eq("project_id",id),
@@ -280,7 +295,7 @@ export async function updateProjectIndustry(_: AdminState, form: FormData): Prom
   ]);
   if(ve||ce||le)return {error:"Unable to verify that this product can be safely reclassified."};
   if(versions||campaigns||leads)return {error:"This product already has knowledge, leads or campaigns. Create a new product in the correct industry to avoid changing existing call behaviour."};
-  const category=industry==="real_estate"?(project.category?.startsWith("industry:")?null:project.category):`industry:${industry}`;
+  const category=industry==="real_estate"?propertyCategory(project.category):`industry:${industry}`;
   const {error:ue}=await supabase.from("projects").update({category}).eq("id",id);
   if(ue)return {error:"Could not update the industry."};
   await audit(s,"project.industry_update","project",id,{from:project.category,to:category});
