@@ -59,6 +59,8 @@ def test_confirmation_intro_is_fixed_and_names_only_the_project():
     from app.guard import intro_after_confirmation, is_affirmative, opening_asks_identity
     line = intro_after_confirmation(language="en-IN", project="Sunrise Heights", customer_name="Mahesh Kumar")
     assert "Mahesh" in line and "Kumar" not in line and "Sunrise Heights" in line and "AI" not in line
+    branded = intro_after_confirmation(language="en-IN", project="RevX Club", customer_name="Mahesh", brand="Vinayak")
+    assert "Riya from Vinayak" in branded and "RevX Club" in branded and "?" in branded and len(branded.split()) < 25
     assert opening_asks_identity("Mahesh") and not opening_asks_identity("Guest")
     for t in ["yes", "Yes, speaking", "haan ji", "हाँ बोलिए", "hello", "Yeah."]:
         assert is_affirmative(t), t

@@ -100,22 +100,33 @@ def opening_asks_identity(customer_name: str | None) -> bool:
     return bool(_clean_name(customer_name))
 
 
-def opening_line(*, language: str, company: str, project: str, customer_name: str | None = None, industry: str = "real_estate") -> str:
-    """First thing spoken. With a name: only the identity check. Without: a short introduction as Riya from the project."""
+def _from_clause(project: str, brand: str | None) -> tuple[str, str]:
+    """(who Riya is calling from, what it is about). The company if there is one, then the product/project."""
+    b = (brand or "").strip()
+    if b and b.casefold() != project.strip().casefold():
+        return b, project
+    return project, project
+
+
+def opening_line(*, language: str, company: str, project: str, customer_name: str | None = None, industry: str = "real_estate", brand: str | None = None) -> str:
+    """First thing spoken. With a name: only the identity check. Without: a short introduction as Riya from the company."""
     name = _clean_name(customer_name)
     if name:
         return f"नमस्ते, क्या मेरी बात {name} से हो रही है?" if language == "hi-IN" else f"Hello, am I speaking with {name}?"
+    who, about = _from_clause(project, brand)
     if language == "hi-IN":
-        return f"नमस्ते, मैं रिया बोल रही हूँ, {project} से। आपकी इन्क्वायरी के सिलसिले में कॉल किया है। क्या अभी बात करना ठीक रहेगा?"
-    return f"Hello, I'm Riya calling from {project}. I've called to assist you with your enquiry. Is this a good time to speak?"
+        return f"नमस्ते, मैं रिया बोल रही हूँ, {who} से, {about} की इन्क्वायरी के बारे में। क्या अभी दो मिनट बात हो सकती है?"
+    return f"Hello, I'm Riya from {who}, calling about your enquiry for {about}. Do you have a quick minute?"
 
 
-def intro_after_confirmation(*, language: str, project: str, customer_name: str | None) -> str:
-    """Spoken straight away, with no language-model delay, once the customer confirms who they are."""
-    first = _clean_name(customer_name).split(" ")[0] if _clean_name(customer_name) else ""
+def intro_after_confirmation(*, language: str, project: str, customer_name: str | None, brand: str | None = None) -> str:
+    """Spoken straight away, with no language-model delay, once the customer confirms who they are. Short, ends on an easy question."""
+    nm = _clean_name(customer_name)
+    first = nm.split(" ")[0] if nm else ""
+    who, about = _from_clause(project, brand)
     if language == "hi-IN":
-        return f"धन्यवाद{' ' + first if first else ''}! मैं रिया बोल रही हूँ, {project} से। आपकी इन्क्वायरी में आपकी मदद के लिए कॉल किया है। क्या आप अभी भी इसे देख रहे हैं?"
-    return f"Thank you{' ' + first if first else ''}! I'm Riya, calling from {project}. I've called to assist you with your enquiry. Are you still looking at this?"
+        return f"धन्यवाद{' ' + first if first else ''}! मैं रिया, {who} से, आपकी {about} की इन्क्वायरी के बारे में। आप क्या ढूँढ रहे थे?"
+    return f"Thanks{' ' + first if first else ''}! I'm Riya from {who}, calling about your enquiry for {about}. What were you looking for?"
 
 
 _AFFIRM = re.compile(

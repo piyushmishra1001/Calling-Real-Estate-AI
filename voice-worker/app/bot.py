@@ -94,7 +94,7 @@ class SafetyGuard(FrameProcessor):
                 self._awaiting_confirm = False
                 if is_affirmative(frame.text):
                     # Fixed line, spoken at once: no language-model wait between "yes" and Riya's introduction.
-                    await self.push_frame(TTSSpeakFrame(intro_after_confirmation(language=self._language, project=self._s.project_name, customer_name=self._s.customer_name)))
+                    await self.push_frame(TTSSpeakFrame(intro_after_confirmation(language=self._language, project=self._s.project_name, customer_name=self._s.customer_name, brand=self._s.client_brand)))
                     return
         await self.push_frame(frame, direction)
 
@@ -250,7 +250,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     @transport.event_handler("on_client_connected")
     async def _connected(_t, _c):
         started["at"] = time.monotonic()
-        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name, industry=session.industry))])
+        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name, industry=session.industry, brand=session.client_brand))])
 
     @transport.event_handler("on_client_disconnected")
     async def _disconnected(_t, _c):

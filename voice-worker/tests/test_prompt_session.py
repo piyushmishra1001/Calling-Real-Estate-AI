@@ -52,7 +52,7 @@ def test_signed_token_works_across_instances_and_cannot_be_forged():
 def test_non_property_prompt_is_product_specific(session):
     generic = session.model_copy(update={"industry": "education", "client_brand": "Example Academy", "project_name": "ACCA", "facts": {"product_information": "Evening classes"}, "faqs": []})
     prompt = build_system_prompt(generic)
-    assert "Example Academy" not in prompt and "ACCA" in prompt and "Evening classes" in prompt
+    assert "Example Academy" in prompt and "ACCA" in prompt and "Evening classes" in prompt
     assert "Powai, Mumbai" not in prompt and "December 2027" not in prompt
     assert "Never call property qualification or site-visit tools" in prompt
     assert "request_callback" in prompt
@@ -62,7 +62,7 @@ def test_prompt_pitches_only_the_selected_project_name(session):
     for industry in ("real_estate", "other"):
         p = build_system_prompt(session.model_copy(update={"industry": industry, "client_brand": "Some Other Brand"}))
         assert "NAME RULE" in p and session.project_name in p
-        assert "Some Other Brand" not in p
+        assert "Some Other Brand" in p  # brand is the company Riya speaks for
 
 
 def test_prompt_is_a_validator_that_offers_today_or_tomorrow_by_time(session):
@@ -71,9 +71,15 @@ def test_prompt_is_a_validator_that_offers_today_or_tomorrow_by_time(session):
     tz = ZoneInfo("Asia/Kolkata")
     morning = build_system_prompt(session, now=datetime(2026, 12, 7, 11, 0, tzinfo=tz))
     evening = build_system_prompt(session, now=datetime(2026, 12, 7, 18, 0, tzinfo=tz))
-    assert "Are you available today?" in morning and "offer TODAY" in morning
-    assert "Are you available anytime tomorrow?" in evening and "10 AM to 7 PM" in evening and "TOMORROW" in evening
+    assert "Which half-hour slot works for you today?" in morning and "ask about TODAY" in morning
+    assert "Which half-hour slot works for you tomorrow?" in evening and "10 AM to 7 PM" in evening and "ask about TOMORROW" in evening
     for p in (morning, evening):
         assert "arrange a call with one of my managers" in p and "onboarding" in p
         assert "Do not say you are an AI assistant unless the customer asks" in p
         assert "NOISE AND INTERRUPTIONS" in p
+
+
+def test_pricing_goes_to_a_meet_or_call_and_slot_is_mandatory_and_answers_are_short(session):
+    p = build_system_prompt(session)
+    assert "Google Meet or a phone call" in p and "THE SLOT IS MANDATORY" in p
+    assert 'say "we", "our"' in p and "ONE question per turn" in p and "under 10 words" in p
