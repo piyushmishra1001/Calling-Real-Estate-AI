@@ -1,6 +1,6 @@
 "use server";
 
-import { validIndustry } from "@/lib/product-industries";
+import { validIndustry, propertyCategory } from "@/lib/product-industries";
 import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
@@ -22,7 +22,7 @@ export async function addProject(_: ProjectState, form: FormData): Promise<Proje
   const developer = String(form.get("developer") ?? "").trim().slice(0, 120) || null;
   const industry = String(form.get("industry") ?? "");
   if (!validIndustry(industry)) return { error: "Choose a valid industry." };
-  const category = industry === "real_estate" ? (String(form.get("category")??"").trim().replace(/^industry:/i,"")||null) : `industry:${industry}`;
+  const category = industry === "real_estate" ? propertyCategory(form.get("category")) : `industry:${industry}`;
   const info = String(form.get("product_info") ?? "").trim().slice(0, 10000);
   if (!name) return { error: "Enter a product, service or project name." };
   if (industry !== "real_estate" && !developer) return { error: "Enter the client or brand name." };
