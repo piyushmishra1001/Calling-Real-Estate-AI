@@ -8,7 +8,7 @@ import { audit, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { signBody } from "@/lib/voice/worker-events";
-import { validIndustry, type Industry } from "@/lib/product-industries";
+import { validIndustry, isPropertyCategory, hasApprovedPropertyFacts, type Industry } from "@/lib/product-industries";
 import { parseLeadCsv, type RejectedRow } from "@/lib/csv-import";
 import { MANUAL_STATUSES } from "@/lib/lead-status";
 import { parseLeadForm } from "@/lib/lead-input";
@@ -312,14 +312,15 @@ export async function startTestCall(form: FormData) {
     if (!validIndustry(declared)) return back("This product has an invalid industry. Ask Super Admin to correct it.");
     industry = declared;
     if (industry === "real_estate" && hasGeneralKnowledge) return back("The approved knowledge is for a general product but this project is marked real estate. Correct the industry before calling.");
+    if (industry === "real_estate" && !hasApprovedPropertyFacts(facts)) return back("This property has no usable approved property facts. Review its knowledge before calling.");
     if (industry !== "real_estate" && !hasGeneralKnowledge) return back("This product needs approved general product information before a call. Upload or approve the correct product knowledge.");
   } else if (hasGeneralKnowledge && !hasPropertyKnowledge) {
     // Older products may lack an industry marker, but have approved non-property knowledge.
     industry = "other";
-  } else if (!hasGeneralKnowledge && hasPropertyKnowledge && /^(residential|commercial|mixed use|mixed-use|real estate|real_estate|property)$/i.test(category)) {
+  } else if (!hasGeneralKnowledge && hasApprovedPropertyFacts(facts) && isPropertyCategory(category)) {
     industry = "real_estate";
   } else {
-    return back("The industry or approved product knowledge is ambiguous. Ask Super Admin to confirm the product industry and approve the correct facts. No call was started.");
+    return back("This product needs a confirmed industry and matching approved knowledge. Ask Super Admin to open this exact product and confirm its industry. Your other projects are unaffected. No call was started.");
   }
   const admin = createAdminClient();
   const { data: trainingRow } = await admin.from("agent_training").select("intro_line, tone_notes, dos, donts, pricing_reply, handover_line, meeting_options, hours_start, hours_end, cutoff_minutes, examples").eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle();
