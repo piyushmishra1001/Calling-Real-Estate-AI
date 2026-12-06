@@ -18,3 +18,18 @@ export const QUESTIONS:Record<Industry,readonly string[]> = {
  healthcare:["Services and appointment types","Clinic hours and locations","Approved appointment process and administrative charges","When to refer to a healthcare professional"],
  other:["Products or services offered","Target customers and their needs","Approved pricing, terms or eligibility","Sales process, common objections and next steps"]
 };
+
+/** Keep the legacy property category convention; generic readers use industry:* markers. */
+export function isPropertyCategory(value: unknown): boolean {
+ return /^(residential|commercial|residential\s*\/\s*commercial|mixed[ -]use|real[ _-]estate|property)$/i.test(String(value??"").trim());
+}
+export function propertyCategory(value:unknown):string {
+ const v=String(value??"").trim();
+ return isPropertyCategory(v)?v:"Real estate";
+}
+export function hasApprovedPropertyFacts(facts:Record<string,unknown>):boolean {
+ return ["location","configurations","pricing","paymentPlans","possession","amenities","connectivity","siteVisitAddress","developer"].some(k=> {
+   const v=facts[k];
+   return typeof v==="string" && !!v.trim() && !/^(null|undefined|n\/a|none|unknown|\[\]|\{\}|—|-)$/i.test(v.trim());
+ });
+}
