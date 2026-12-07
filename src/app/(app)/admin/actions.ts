@@ -9,6 +9,7 @@ import { inviteUser } from "@/lib/invite";
 import { PLAN_PRESETS } from "@/lib/plans";
 import { validIndustry } from "@/lib/product-industries";
 import { friendlyError } from "@/lib/friendly-error";
+import { MAX_TOPUP_PAISE, paiseToInr, rupeesToPaise } from "@/lib/wallet";
 
 export type AdminState = { error?: string; message?: string } | undefined;
 
@@ -286,4 +287,35 @@ export async function updateProjectIndustry(_: AdminState, form: FormData): Prom
   await audit(s,"project.industry_update","project",id,{from:project.category,to:category});
   revalidatePath("/admin/projects");revalidatePath("/projects");revalidatePath(`/projects/${id}/brochure`);revalidatePath(`/admin/projects/${id}`);
   return {message:"Industry updated. The correct document reader is now selected."};
+}
+
+/** Sets a client's price per minute (turns wallet enforcement on) and an optional low-balance warning level. */
+export async function setWalletPrice(_: AdminState, form: FormData): Promise<AdminState> {
+  const s = await requireRole("super_admin");
+  const orgId = String(form.get("org_id"));
+  const price = rupeesToPaise(String(form.get("price") ?? ""));
+  const low = rupeesToPaise(String(form.get("low") ?? "0")) ?? 0;
+  if (!price || price <= 0 || price > 100000) return { error: "Enter a price per minute in rupees, for example 2.75." };
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("wallet_set_price", { p_org: orgId, p_price_paise: price, p_low_paise: low });
+  if (error) return { error: friendlyError(error, "Could not save the price.") };
+  await audit(s, "wallet.set_price", "organization", orgId, { price_paise: price, low_paise: low });
+  revalidatePath("/admin/wallets");
+  return { message: "Price saved. Calls now need a balance." };
+}
+
+/** Records a payment the client made (UPI/bank/etc.). Money only enters the wallet through this, by the platform owner. */
+export async function topUpWallet(_: AdminState, form: FormData): Promise<AdminState> {
+  const s = await requireRole("super_admin");
+  const orgId = String(form.get("org_id"));
+  const paise = rupeesToPaise(String(form.get("amount") ?? ""));
+  const ref = String(form.get("reference") ?? "").trim().slice(0, 120);
+  if (!paise || paise <= 0) return { error: "Enter the amount received in rupees." };
+  if (paise > MAX_TOPUP_PAISE) return { error: "That amount looks too large. Check for a typo." };
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("wallet_credit", { p_org: orgId, p_amount_paise: paise, p_kind: "topup", p_note: ref || "top-up", p_by: s.userId });
+  if (error) return { error: friendlyError(error, "Could not add the money.") };
+  await audit(s, "wallet.topup", "organization", orgId, { amount_paise: paise, reference: ref || null });
+  revalidatePath("/admin/wallets");
+  return { message: `Added. New balance ${paiseToInr(data as number)}.` };
 }

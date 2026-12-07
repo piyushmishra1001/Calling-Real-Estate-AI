@@ -81,6 +81,8 @@ export async function POST(req: Request) {
       }).eq("id", call.id);
       if (saveError) return NextResponse.json({error:"call record could not be saved"},{status:500});
       if (practice) break;
+      // Charges only once the carrier has confirmed the duration; the wallet function ignores worker-clock-only calls and never charges twice.
+      await admin.rpc("wallet_charge_call", { p_call: call.id });
       await admin.from("lead_activities").insert({ org_id: call.org_id, lead_id: lead.id, kind: "ai_call", payload: { outcome: ev.outcome, duration_seconds: ev.duration_seconds } });
       const next = leadStatusForCallEnd(ev);
       if (next && !PROTECTED_LEAD_STATUSES.includes(lead.status) && next !== lead.status) {
