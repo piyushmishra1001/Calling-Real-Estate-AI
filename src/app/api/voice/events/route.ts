@@ -46,8 +46,12 @@ export async function POST(req: Request) {
     }
     case "callback_requested": {
       const notes = `AI call: ${ev.reason}${ev.preferred_time ? ` (preferred: ${ev.preferred_time})` : ""}`;
-      const { data: dup } = await admin.from("callback_tasks").select("id").eq("lead_id", lead.id).eq("status", "open").eq("notes", notes).maybeSingle();
-      if (!dup) await admin.from("callback_tasks").insert({ org_id: call.org_id, lead_id: lead.id, assigned_to: lead.assigned_to, notes });
+      const { data: dup, error: lookupError } = await admin.from("callback_tasks").select("id").eq("org_id", call.org_id).eq("lead_id", lead.id).eq("status", "open").eq("notes", notes).limit(1).maybeSingle();
+      if (lookupError) return NextResponse.json({ error: "callback lookup failed" }, { status: 500 });
+      if (!dup) {
+        const { error: saveError } = await admin.from("callback_tasks").insert({ org_id: call.org_id, lead_id: lead.id, assigned_to: lead.assigned_to, notes });
+        if (saveError) return NextResponse.json({ error: "callback could not be saved" }, { status: 500 });
+      }
       break;
     }
     case "visit_requested": {
