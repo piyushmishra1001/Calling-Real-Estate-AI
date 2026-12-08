@@ -24,7 +24,7 @@ from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair, LLMUserAggregatorParams
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.services.llm_service import FunctionCallParams
-from pipecat.services.sarvam.stt import SarvamSTTService
+from pipecat.services.sarvam.stt import SarvamSTTService, SarvamRealtimeSTTService
 from pipecat.transcriptions.language import Language
 from .metering import Usage, UsageMeter, summarise
 from .persona import get_persona, personalise
@@ -195,20 +195,28 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
                                       serializer=_serializer(transport_type, call_data)),
     )
     # Auto-detect per utterance for bilingual calls; retain a pinned-language escape hatch.
-    stt_lang = Language.HI if session.language.startswith("hi") else Language.EN_IN
+    languages = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN,
+                 "kn-IN": Language.KN_IN, "gu-IN": Language.GU_IN, "bn-IN": Language.BN_IN}
+    stt_lang = languages[session.language]
     if os.environ.get("RIYA_STT_LANGUAGE_MODE", "auto") == "auto":
         stt_lang = None
-    stt = SarvamSTTService(api_key=settings.sarvam_api_key, settings=SarvamSTTService.Settings(language=stt_lang))
+    # Emergency compatibility switch: keep the previous streaming endpoint available.
+    if os.environ.get("SARVAM_STT_MODEL", "saaras:v4") == "legacy":
+        stt = SarvamSTTService(api_key=settings.sarvam_api_key, settings=SarvamSTTService.Settings(language=stt_lang))
+    else:
+        stt = SarvamRealtimeSTTService(api_key=settings.sarvam_api_key, should_interrupt=False,
+            settings=SarvamRealtimeSTTService.Settings(model="saaras:v4", language=stt_lang, mode="transcribe", stream_type="balanced"))
     persona = get_persona(session.agent)
-    voice = settings.tts_voice if persona.key == "riya" else persona.voice  # Riya keeps the voice already configured for this deployment
-    tts_kwargs = {"voice_id": voice} if voice else {}
-    # Bigger chunks keep a sentence in one piece (smoother intonation, fewer gaps); a little temperature sounds less flat.
-    tts_extra = {}
-    _lang = {"mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN, "gu-IN": Language.GU_IN, "bn-IN": Language.BN_IN}.get(session.language)
-    if _lang is not None:  # English and Hindi keep the existing behaviour; the four newer languages get an explicit language hint
-        tts_extra["language"] = _lang
+    model = os.environ.get("SARVAM_TTS_MODEL", "bulbul:v4-flash")
+    if model == "bulbul:v3":
+        voice = settings.tts_voice if persona.key == "riya" else persona.voice
+    else:
+        model = "bulbul:v4-flash"
+        # Map current v3 speakers to their documented v4 counterparts; language tags do not restrict output language.
+        voice = {"riya": "ritu_hi_customer", "arjun": "rahul_hi_conversational", "meera": "priya_hi_recovery"}[persona.key]
     tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
-        pace=1.0, temperature=0.7, min_buffer_size=40, max_chunk_length=250, **tts_extra), **tts_kwargs)
+        model=model, voice=voice, language=languages[session.language],
+        pace=1.0, temperature=0.7, min_buffer_size=40, max_chunk_length=250))
     llm = _build_llm(settings)
 
     holder: dict[str, PipelineTask] = {}
@@ -240,8 +248,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             # Fixed, predictable turn-taking instead of the default ML turn model, which waited 2-3 s after a short "hmm".
             # A customer needs 3+ words to interrupt Riya, so one "hmm" or a cough no longer cuts her off.
             user_turn_strategies=UserTurnStrategies(
-                start=[MinWordsUserTurnStartStrategy(min_words=3)],
-                stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.4)],
+                start=[MinWordsUserTurnStartStrategy(min_words=3, use_interim=False)],
+                stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.65)],
             ),
         ),
     )
