@@ -109,7 +109,7 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
             await _reject(websocket, 1011)
             return
     else:
-        if not settings.test_page_token or not hmac.compare_digest(key.encode(), settings.test_page_token.encode()):
+        if os.environ.get("ALLOW_UNMETERED_DEMO", "false").lower() != "true" or not settings.test_page_token or not hmac.compare_digest(key.encode(), settings.test_page_token.encode()):
             await _reject(websocket, 4401)
             return
         if settings.missing_for_test():
@@ -128,6 +128,15 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
             if session is not None:
                 events = EventClient(settings.app_events_url, settings.worker_secret)
                 call_session = session
+                reason = await events.reserve_practice({
+                    "type": "practice_started", "call_id": session.call_id, "org_id": session.org_id,
+                    "lead_id": session.lead_id, "project_id": session.project_id,
+                })
+                if reason is not None:
+                    await events.aclose()
+                    await websocket.send_json({"event": "error", "message": reason})
+                    await websocket.close(code=4403)
+                    return
             else:
                 events = LogEvents()
                 call_session = demo_session(lang)
