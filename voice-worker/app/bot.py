@@ -131,26 +131,32 @@ def _build_llm(settings: Settings):
 
 
 class RecoveryGuard(FrameProcessor):
-    """Sits just before the model. If the model reports an error, Riya says so instead of going silent.
-
-    After three failures in one call she asks for a call back and ends politely, and the call is recorded as ended for that reason.
-    """
+    """Handle provider errors once; a broken speech service cannot speak an apology."""
 
     MAX_FAILURES = 3
 
-    def __init__(self, state: CallState, speak, speak_and_end):
+    def __init__(self, state: CallState, speak, speak_and_end, fail_call):
         super().__init__()
-        self._state, self._speak, self._speak_and_end, self._failures = state, speak, speak_and_end, 0
+        self._state, self._speak, self._speak_and_end = state, speak, speak_and_end
+        self._fail_call, self._failures, self._closing = fail_call, 0, False
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
         if isinstance(frame, ErrorFrame) and direction == FrameDirection.UPSTREAM:
+            if self._closing:
+                return
+            error = str(frame.error)
             self._failures += 1
-            logger.warning("Model error during call ({}): {}", self._failures, str(frame.error)[:200])
-            if self._failures >= self.MAX_FAILURES:
+            logger.warning("Provider error during call ({}): {}", self._failures, error[:200])
+            lower = error.lower()
+            if "credits exhausted" in lower or "insufficient credits" in lower:
+                self._closing = True
+                self._state.end_reason = "provider_credits_exhausted"
+                await self._fail_call("Voice service unavailable: Sarvam API credits exhausted. Ask your administrator to recharge.")
+            elif "tts error" in lower or "no audio" in lower or "tts context" in lower or self._failures >= self.MAX_FAILURES:
+                self._closing = True
                 self._state.end_reason = "ai_unavailable"
-                self._state.callback_requested = True
-                await self._speak_and_end("Sorry, I am having trouble on my side. One of my colleagues will call you back shortly. Thank you for your time.")
+                await self._fail_call("Voice service unavailable. Please try a new call later.")
             else:
                 await self._speak("Sorry, I did not catch that. Could you say it once more?")
             return
@@ -258,7 +264,16 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     async def speak(text: str):
         await holder["task"].queue_frames([TTSSpeakFrame(text)])
 
-    recovery = RecoveryGuard(state, speak, speak_and_end)
+    async def fail_call(message: str):
+        # Browser-only control message; never send custom events to a telephone carrier.
+        if transport_type == "browser":
+            try:
+                await websocket.send_json({"event": "error", "message": message})
+            except Exception:
+                logger.warning("Could not notify browser of provider failure")
+        await holder["task"].queue_frames([EndFrame()])
+
+    recovery = RecoveryGuard(state, speak, speak_and_end, fail_call)
     usage = Usage()
     pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, tts, UsageMeter(usage), transport.output(), aggregators.assistant()])
     task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=sample_rate, audio_out_sample_rate=sample_rate, enable_usage_metrics=True))
@@ -281,13 +296,13 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             "call_id": session.call_id, "org_id": session.org_id, "lead_id": session.lead_id, "project_id": session.project_id,
             "type": "call_ended",
             "outcome": state.outcome(),
-            "end_reason": state.end_reason,
+            "end_reason": state.end_reason[:60] if state.end_reason else None,
             "duration_seconds": connected_seconds,
             # The carrier's own record is authoritative for billing; this is the worker's clock and is labelled as such.
             "duration_source": "worker_clock",
             "qualification": state.qualification,
             "visit_requested": state.visit_requested,
-            "callback_requested": state.callback_requested,
+            "callback_requested": state.callback_requested if isinstance(state.callback_requested, dict) else None,
             "transcript": build_transcript(context.get_messages()),
             "usage": summarise(usage, connected_seconds),
         }
