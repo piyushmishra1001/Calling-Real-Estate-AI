@@ -294,7 +294,7 @@ export async function startTestCall(form: FormData) {
   const { lead } = prepared;
   const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id, provider: "browser_test", status: "initiated" }).select("id").single();
   if (callErr || !call) back("Could not record the call. Try again.");
-  const session = prepared.session(call!.id);
+  const session = { ...prepared.session(call!.id), purpose: "practice" } as ReturnType<typeof prepared.session> & { purpose: string };
   const body = JSON.stringify(session);
   const ts = String(Math.floor(Date.now() / 1000));
 
