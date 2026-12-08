@@ -35,7 +35,7 @@ const RATE = 16000;
 const qs = new URLSearchParams(location.search);
 const key = qs.get("key") || "", callToken = qs.get("token") || "";
 const go = document.getElementById("go"), statusEl = document.getElementById("status");
-let ws, ctx, stream, node, playAt = 0, sources = [];
+let ws, ctx, stream, node, playAt = 0, sources = [], providerError = "";
 
 function setStatus(t) { statusEl.textContent = t; }
 if (callToken) { document.getElementById("lang").style.display = "none"; document.querySelector("label[for=lang]").style.display = "none"; document.querySelector("h1").textContent = "Test call from your CRM"; document.querySelector("p").textContent = "Riya will speak using this lead's approved project facts. This is a browser test: no phone call is placed. Use headphones. The call ends after three minutes and its result is saved on the lead."; document.querySelector(".note").textContent = "Test call using real project facts. The result is recorded on the lead in your CRM."; }
@@ -73,7 +73,7 @@ function clearPlayback() { sources.forEach(s => { try { s.stop(); } catch (e) {}
 
 async function start() {
   if (!key && !callToken) { setStatus("Missing test key in the address (?key=...)."); return; }
-  go.disabled = true; setStatus("Asking for your microphone…");
+  providerError = ""; go.disabled = true; setStatus("Asking for your microphone…");
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
   } catch (e) { setStatus("Microphone blocked. Allow it in the browser and try again."); go.disabled = false; return; }
@@ -90,13 +90,14 @@ async function start() {
     setStatus("Connected. Riya will speak first.");
     go.disabled = false; go.textContent = "End call"; go.className = "stop";
     let frames = 0;
-    node.port.onmessage = (e) => { if (ws.readyState === 1) { ws.send(JSON.stringify({ event: "media", media: { payload: b64(e.data) } })); if (++frames === 1) setStatus("Connected. Microphone audio is being sent."); } };
+    node.port.onmessage = (e) => { if (ws.readyState === 1) { ws.send(JSON.stringify({ event: "media", media: { payload: b64(e.data) } })); if (++frames === 1 && !providerError) setStatus("Connected. Microphone audio is being sent."); } };
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.event === "media") play(m.media.payload); else if (m.event === "clear") clearPlayback();
+    if (m.event === "error") { providerError = m.message || "Voice service unavailable."; setStatus(providerError); }
+    else if (m.event === "media" && !providerError) play(m.media.payload); else if (m.event === "clear") clearPlayback();
   };
-  ws.onclose = (e) => { stop(e.code === 4401 ? (callToken ? "This call link has expired or was already used. Start it again from the CRM." : "Wrong test key.") : e.code === 4409 ? "Another test call is in progress. Try again shortly." : e.code === 1011 ? (e.reason ? "Call failed: " + e.reason : "The worker is missing its API keys.") : "Call ended (code " + e.code + (e.reason ? ", " + e.reason : "") + ")."); };
+  ws.onclose = (e) => { stop(providerError || (e.code === 4401 ? (callToken ? "This call link has expired or was already used. Start it again from the CRM." : "Wrong test key.") : e.code === 4409 ? "Another test call is in progress. Try again shortly." : e.code === 1011 ? (e.reason ? "Call failed: " + e.reason : "The worker is missing its API keys.") : "Call ended (code " + e.code + (e.reason ? ", " + e.reason : "") + ").")); };
   ws.onerror = () => {};
 }
 function stop(msg) {
