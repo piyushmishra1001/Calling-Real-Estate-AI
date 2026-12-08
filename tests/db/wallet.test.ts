@@ -9,8 +9,8 @@ beforeEach(async () => {
 
 const newCall = async (opts: { provider?: string | null; connected?: boolean; secs?: number; source?: string } = {}) => {
   const r = await ctx.admin(
-    `insert into calls (org_id, lead_id, project_id, provider, connected, duration_seconds, outcome)
-     values ($1, $2, $3, $4, $5, $6, $7::jsonb) returning id`,
+    `insert into calls (org_id, lead_id, project_id, provider, connected, duration_seconds, outcome, status, ended_at)
+     values ($1, $2, $3, $4, $5, $6, $7::jsonb, 'completed', now()) returning id`,
     [ID.orgA, ID.leadA1, ID.proj1, opts.provider === undefined ? "exotel" : opts.provider, opts.connected ?? true, opts.secs ?? 90, JSON.stringify({ duration_source: opts.source ?? "carrier_cdr" })],
   );
   return r.rows[0].id as string;
