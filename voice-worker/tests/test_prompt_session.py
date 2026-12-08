@@ -71,18 +71,21 @@ def test_prompt_is_a_validator_that_offers_today_or_tomorrow_by_time(session):
     tz = ZoneInfo("Asia/Kolkata")
     morning = build_system_prompt(session, now=datetime(2026, 12, 7, 11, 0, tzinfo=tz))
     evening = build_system_prompt(session, now=datetime(2026, 12, 7, 18, 0, tzinfo=tz))
-    assert "Which half-hour slot works for you today?" in morning and "ask about TODAY" in morning
-    assert "Which half-hour slot works for you tomorrow?" in evening and "10 AM to 7 PM" in evening and "ask about TOMORROW" in evening
+    assert "Would a brief discussion today suit you?" in morning and "offer TODAY" in morning
+    assert "Would tomorrow work for a brief discussion?" in evening and "10 AM to 7 PM" in evening and "offer TOMORROW" in evening
     for p in (morning, evening):
-        assert "arrange a call with one of my managers" in p and "onboarding" in p
+        assert "consultative salesperson" in p and "not a meeting-booking bot" in p
         assert "Do not say you are an AI assistant unless the customer asks" in p
         assert "NOISE AND INTERRUPTIONS" in p
 
 
-def test_pricing_goes_to_a_meet_or_call_and_slot_is_mandatory_and_answers_are_short(session):
+def test_answer_questions_before_scheduling_and_never_repeat_the_slot_prompt(session):
     p = build_system_prompt(session)
-    assert "Google Meet or a phone call" in p and "THE SLOT IS MANDATORY" in p
-    assert 'say "we", "our"' in p and "ONE question per turn" in p and "under 10 words" in p
+    assert "Google Meet or a phone call" in p and "SCHEDULE only with clear agreement" in p
+    assert "Never ask the same scheduling question in consecutive turns" in p
+    assert "answer with useful, new approved information" in p
+    assert "THE SLOT IS MANDATORY" not in p
+    assert 'say "we", "our"' in p and "ONE question per turn" in p and "Avoid a word limit" in p
 
 
 def test_partner_training_shapes_the_prompt_but_stays_below_the_rules(session):
@@ -98,7 +101,7 @@ def test_partner_training_shapes_the_prompt_but_stays_below_the_rules(session):
     assert "BUSINESS TRAINING" in p and "calm and brief" in p and "never quote percentages" in p
     assert "Our team handles pricing, which slot suits you?" in p
     assert 'Customer: "what are the fees?" -> You: "My team will walk you through it."' in p
-    assert "9 AM to 6 PM" in p and "ask about TOMORROW" in p  # 4:30 PM is after this project's 4 PM cut-off
+    assert "9 AM to 6 PM" in p and "offer TOMORROW" in p  # 4:30 PM is after this project's 4 PM cut-off
     assert p.index("BUSINESS TRAINING") < p.index("RULES:") and "never overrides the RULES" in p
 
 
