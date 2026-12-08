@@ -40,6 +40,10 @@ export const workerEvent = z.discriminatedUnion("type", [
     visit_requested: z.object({ date: z.string(), time: z.string() }).nullable().optional(),
     callback_requested: z.object({ reason: z.string(), preferred_time: z.string().nullable().optional() }).nullable().optional(),
     transcript: z.array(z.object({ speaker: z.enum(["riya", "customer"]), text: z.string().max(2000) })).max(400),
+    usage: z.object({
+      stt_seconds: z.number().min(0).max(1e5), tts_chars: z.number().min(0).max(1e7), llm_in_tokens: z.number().min(0).max(1e8), llm_out_tokens: z.number().min(0).max(1e8),
+      stt_cost_inr: z.number().min(0).max(1e5).nullable(), tts_cost_inr: z.number().min(0).max(1e5).nullable(), llm_cost_inr: z.number().min(0).max(1e5).nullable(),
+    }).optional(),
   }),
 ]);
 

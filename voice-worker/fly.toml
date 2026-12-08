@@ -1,0 +1,22 @@
+# Always-on host for real phone calls (Vercel cannot hold long WebSocket calls). Mumbai region keeps audio round-trips short.
+# Deploy:  cd voice-worker && fly launch --no-deploy --copy-config && fly secrets set SARVAM_API_KEY=... VOICE_WORKER_SECRET=... APP_EVENTS_URL=... LLM_PROVIDER=... && fly deploy
+app = "crari-voice-worker"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"     # never stop a machine in the middle of a call
+  auto_start_machines = true
+  min_machines_running = 1
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 8               # ~8 live calls per machine until the load test says otherwise
+    hard_limit = 12
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"

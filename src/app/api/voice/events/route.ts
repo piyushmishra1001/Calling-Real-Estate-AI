@@ -74,11 +74,13 @@ export async function POST(req: Request) {
           if (error) return NextResponse.json({error:"handoff could not be saved"},{status:500});
         }
       }
-      const outcomeJson = { ...prior, outcome: ev.outcome, end_reason: ev.end_reason ?? null, qualification: ev.qualification, visit_requested: ev.visit_requested ?? null, callback_requested: ev.callback_requested ?? null, duration_source: carrierSettled ? "carrier_cdr" : practice ? "browser_test" : "worker_clock", qualification_review: qualified ? "suggested_match" : "not_validated" };
+      // Measured costs are saved only for parts whose rate is configured; an unknown cost stays 0 here and null in the usage record.
+      const costColumns = ev.usage ? { stt_cost_inr: ev.usage.stt_cost_inr ?? 0, tts_cost_inr: ev.usage.tts_cost_inr ?? 0, llm_cost_inr: ev.usage.llm_cost_inr ?? 0 } : {};
+      const outcomeJson = { ...prior, ...(ev.usage ? { usage: ev.usage } : {}), outcome: ev.outcome, end_reason: ev.end_reason ?? null, qualification: ev.qualification, visit_requested: ev.visit_requested ?? null, callback_requested: ev.callback_requested ?? null, duration_source: carrierSettled ? "carrier_cdr" : practice ? "browser_test" : "worker_clock", qualification_review: qualified ? "suggested_match" : "not_validated" };
       // When the carrier already recorded the real duration and result, keep those; the worker only adds the transcript and what was said.
       const patch = carrierSettled
-        ? { transcript: ev.transcript, outcome: outcomeJson }
-        : { status: spoke ? "completed" : "no_response", connected: spoke, ended_at: new Date().toISOString(), duration_seconds: ev.duration_seconds, transcript: ev.transcript, outcome: outcomeJson };
+        ? { transcript: ev.transcript, outcome: outcomeJson, ...costColumns }
+        : { ...costColumns, status: spoke ? "completed" : "no_response", connected: spoke, ended_at: new Date().toISOString(), duration_seconds: ev.duration_seconds, transcript: ev.transcript, outcome: outcomeJson };
       const { error: saveError } = await admin.from("calls").update(patch).eq("id", call.id);
       if (saveError) return NextResponse.json({error:"call record could not be saved"},{status:500});
       if (practice) break;

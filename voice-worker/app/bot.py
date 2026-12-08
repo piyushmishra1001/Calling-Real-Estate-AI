@@ -26,6 +26,8 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.services.llm_service import FunctionCallParams
 from pipecat.services.sarvam.stt import SarvamSTTService
 from pipecat.transcriptions.language import Language
+from .metering import Usage, UsageMeter, summarise
+from .persona import get_persona, personalise
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.turns.user_start import MinWordsUserTurnStartStrategy
 from pipecat.turns.user_stop import SpeechTimeoutUserTurnStopStrategy
@@ -86,15 +88,15 @@ class SafetyGuard(FrameProcessor):
                 if d.end_call:
                     self._ended = True
                     self._state.end_reason = d.intent
-                    await self._speak_and_end(d.say)
+                    await self._speak_and_end(personalise(d.say, get_persona(self._s.agent)))
                 else:
-                    await self.push_frame(TTSSpeakFrame(d.say))
+                    await self.push_frame(TTSSpeakFrame(personalise(d.say, get_persona(self._s.agent))))
                 return  # never forwarded to the model
             if self._awaiting_confirm:
                 self._awaiting_confirm = False
                 if is_affirmative(frame.text):
                     # Fixed line, spoken at once: no language-model wait between "yes" and Riya's introduction.
-                    await self.push_frame(TTSSpeakFrame(intro_after_confirmation(language=self._language, project=self._s.project_name, customer_name=self._s.customer_name, brand=self._s.client_brand, template=self._s.training.intro_line)))
+                    await self.push_frame(TTSSpeakFrame(personalise(intro_after_confirmation(language=self._language, project=self._s.project_name, customer_name=self._s.customer_name, brand=self._s.client_brand, template=self._s.training.intro_line), get_persona(self._s.agent))))
                     return
         await self.push_frame(frame, direction)
 
@@ -197,10 +199,16 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     if os.environ.get("RIYA_STT_LANGUAGE_MODE", "auto") == "auto":
         stt_lang = None
     stt = SarvamSTTService(api_key=settings.sarvam_api_key, settings=SarvamSTTService.Settings(language=stt_lang))
-    tts_kwargs = {"voice_id": settings.tts_voice} if settings.tts_voice else {}
+    persona = get_persona(session.agent)
+    voice = settings.tts_voice if persona.key == "riya" else persona.voice  # Riya keeps the voice already configured for this deployment
+    tts_kwargs = {"voice_id": voice} if voice else {}
     # Bigger chunks keep a sentence in one piece (smoother intonation, fewer gaps); a little temperature sounds less flat.
+    tts_extra = {}
+    _lang = {"mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN, "gu-IN": Language.GU_IN, "bn-IN": Language.BN_IN}.get(session.language)
+    if _lang is not None:  # English and Hindi keep the existing behaviour; the four newer languages get an explicit language hint
+        tts_extra["language"] = _lang
     tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
-        pace=1.0, temperature=0.7, min_buffer_size=40, max_chunk_length=250), **tts_kwargs)
+        pace=1.0, temperature=0.7, min_buffer_size=40, max_chunk_length=250, **tts_extra), **tts_kwargs)
     llm = _build_llm(settings)
 
     holder: dict[str, PipelineTask] = {}
@@ -243,14 +251,15 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         await holder["task"].queue_frames([TTSSpeakFrame(text)])
 
     recovery = RecoveryGuard(state, speak, speak_and_end)
-    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, tts, transport.output(), aggregators.assistant()])
-    task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=sample_rate, audio_out_sample_rate=sample_rate))
+    usage = Usage()
+    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, tts, UsageMeter(usage), transport.output(), aggregators.assistant()])
+    task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=sample_rate, audio_out_sample_rate=sample_rate, enable_usage_metrics=True))
     holder["task"] = task
 
     @transport.event_handler("on_client_connected")
     async def _connected(_t, _c):
         started["at"] = time.monotonic()
-        await task.queue_frames([TTSSpeakFrame(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name, industry=session.industry, brand=session.client_brand))])
+        await task.queue_frames([TTSSpeakFrame(personalise(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name, industry=session.industry, brand=session.client_brand), get_persona(session.agent)))])
 
     @transport.event_handler("on_client_disconnected")
     async def _disconnected(_t, _c):
@@ -272,6 +281,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             "visit_requested": state.visit_requested,
             "callback_requested": state.callback_requested,
             "transcript": build_transcript(context.get_messages()),
+            "usage": summarise(usage, connected_seconds),
         }
         if not await events.send(report):
             logger.error("call_ended event was not acknowledged by the app for call {}", session.call_id)

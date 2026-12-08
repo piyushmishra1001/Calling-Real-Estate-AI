@@ -3,7 +3,7 @@ import { validIndustry, type Industry } from "@/lib/product-industries";
 import { toWorker } from "@/lib/training";
 
 const ENQUIRY = ["residential", "commercial"] as const;
-const TRAINING_COLS = "intro_line, tone_notes, dos, donts, pricing_reply, handover_line, meeting_options, hours_start, hours_end, cutoff_minutes, examples";
+const TRAINING_COLS = "intro_line, tone_notes, dos, donts, pricing_reply, handover_line, meeting_options, hours_start, hours_end, cutoff_minutes, examples, agent, language";
 
 export type PreparedCall =
   | { ok: false; error: string }
@@ -49,10 +49,13 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
   }
 
   const { data: trainingRow } = await admin.from("agent_training").select(TRAINING_COLS).eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle();
+  const NEW_LANGS = ["mr-IN", "kn-IN", "gu-IN", "bn-IN"];
+  // The project's configured language wins for the four newer languages; English/Hindi follow the caller's choice as before.
+  const callLanguage = NEW_LANGS.includes(String(trainingRow?.language)) ? String(trainingRow?.language) : language;
   const session = (callId: string) => ({
     call_id: callId, org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id,
     customer_name: lead.name, company_name: proj.developer || proj.name || "the company", project_name: proj.name,
-    language, kb_status: "approved",
+    language: callLanguage, agent: ["riya", "arjun", "meera"].includes(String(trainingRow?.agent)) ? trainingRow?.agent : "riya", kb_status: "approved",
     facts: industry === "real_estate" ? facts : Object.fromEntries(Object.entries(facts).filter(([k]) => k === "product_information" || k === "qualification_criteria")),
     faqs, industry, client_brand: proj.developer ?? null, training: toWorker(trainingRow),
     enquiry_type: industry === "real_estate" ? ENQUIRY.find((e) => e === lead.enquiry_type) ?? null : null,

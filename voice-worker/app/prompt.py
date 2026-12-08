@@ -35,6 +35,14 @@ def _availability(now: datetime, t) -> tuple[str, str]:
 
 
 def build_system_prompt(s: CallSession, now: datetime | None = None) -> str:
+    from .persona import gender_rule, get_persona, personalise
+    persona = get_persona(s.agent)
+    names = {"mr-IN": "Marathi", "kn-IN": "Kannada", "gu-IN": "Gujarati", "bn-IN": "Bengali"}
+    lang = f"\nLANGUAGE: This customer is best served in {names[s.language]}. Speak {names[s.language]} in short, natural sentences, and switch to Hindi or English the moment they do. Keep names of places and the project in their own spelling.\n" if s.language in names else ""
+    return personalise(_build(s, now), persona) + "\n\nVOICE: " + gender_rule(persona) + "\n" + lang
+
+
+def _build(s: CallSession, now: datetime | None = None) -> str:
     if s.kb_status != "approved":
         raise KnowledgeBaseNotApproved(f'Project "{s.project_name}" has no approved knowledge base.')
 

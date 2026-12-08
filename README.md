@@ -16,7 +16,7 @@ North-star metric: **cost per attended site visit.**
 | Site visits | Built. Confirmation is **human only** (no calendar integration). |
 | Riya conversation engine | Built and unit-tested with in-memory doubles (rules-based, no LLM). |
 | Voice worker (Pipecat + Sarvam STT/TTS + LLM, `voice-worker/`) and the signed `/api/voice/events` endpoint | **Built and unit-tested; no real call has been made.** See `voice-worker/README.md`. |
-| Exotel/Plivo outbound call placement, calendar, WhatsApp | **Not implemented.** Nothing is "integrated" until an end-to-end call succeeds. |
+| Exotel outbound call placement, dialer, carrier-status webhook | **Written and unit-tested; never run against Exotel.** Nothing is "integrated" until an end-to-end call succeeds (see GO_LIVE.md). Calendar and WhatsApp: not implemented. |
 | Voice cost target ($0.02/min) | **Not measured.** The accounting code exists; the target is not claimed until 100+ real calls. |
 | Deployment | Not deployed from this repo. |
 

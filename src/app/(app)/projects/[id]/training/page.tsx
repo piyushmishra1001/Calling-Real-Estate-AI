@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
 import { Card, Notice, PageHeader, btnGhost, input, label } from "@/components/ui";
-import { DEFAULTS, LIMITS, minutesToTime } from "@/lib/training";
+import { DEFAULTS, LANGS, LIMITS, minutesToTime } from "@/lib/training";
 import { resetTraining, saveTraining } from "./actions";
 
 const Field = ({ id, title, hint, children }: { id: string; title: string; hint: string; children: React.ReactNode }) => (
@@ -51,6 +51,8 @@ export default async function TrainingPage({ params }: { params: Promise<{ id: s
             </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="agent" title="Voice" hint="Riya and Meera are women, Arjun is a man. Each introduces themselves by name."><select id="agent" name="agent" defaultValue={v.agent} className={input}><option value="riya">Riya (woman)</option><option value="meera">Meera (woman, different voice)</option><option value="arjun">Arjun (man)</option></select></Field>
+              <Field id="language" title="Main language" hint="English and Hindi switch automatically with the customer. Pick another language to start in it."><select id="language" name="language" defaultValue={v.language} className={input}>{LANGS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></Field>
               <Field id="meeting_options" title="How will your manager connect?" hint="Said to the customer.">
                 <input id="meeting_options" name="meeting_options" maxLength={LIMITS.meeting_options} defaultValue={v.meeting_options} className={input} />
               </Field>

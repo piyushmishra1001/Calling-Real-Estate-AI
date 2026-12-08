@@ -26,3 +26,23 @@ describe("agent training", () => {
     expect(toWorker(null)).toEqual({});
   });
 });
+
+describe("voice and language choice", () => {
+  const base = () => { const f = new FormData(); f.set("hours_start", "10"); f.set("hours_end", "19"); f.set("cutoff_time", "17:30"); return f; };
+  it("accepts the listed voices and languages and defaults to Riya in English", async () => {
+    const { parseTraining } = await import("@/lib/training");
+    const d = parseTraining(base());
+    expect(d.ok && d.value.agent).toBe("riya");
+    const f = base(); f.set("agent", "arjun"); f.set("language", "mr-IN");
+    const r = parseTraining(f);
+    expect(r.ok && [r.value.agent, r.value.language]).toEqual(["arjun", "mr-IN"]);
+  });
+  it("refuses unknown voices and languages, and keeps them out of the worker's training text", async () => {
+    const { parseTraining, toWorker } = await import("@/lib/training");
+    const f = base(); f.set("agent", "bob");
+    expect(parseTraining(f).ok).toBe(false);
+    const g = base(); g.set("language", "fr-FR");
+    expect(parseTraining(g).ok).toBe(false);
+    expect(toWorker({ agent: "arjun", language: "mr-IN", tone_notes: "calm" } as never)).toEqual({ tone_notes: "calm" });
+  });
+});

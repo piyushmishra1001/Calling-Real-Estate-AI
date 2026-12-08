@@ -108,3 +108,36 @@ def test_untrained_prompt_has_no_training_block_and_custom_intro_is_used(session
     line = intro_after_confirmation(language="en-IN", project="RevX Club", customer_name="Mahesh Kumar", brand="Vinayak",
                                     template="Hi {name}, Riya from {company} about {project}. {oops}")
     assert line == "Hi Mahesh, Riya from Vinayak about RevX Club. {oops}"
+
+
+def test_personas_speak_their_own_name_voice_and_grammar():
+    from app.persona import get_persona, personalise
+    from app.prompt import build_system_prompt
+    s = CallSession(call_id="c", org_id="o", lead_id="l", project_id="p", customer_name="A", company_name="C",
+                    project_name="P", kb_status="approved", facts={"a": "b"}, agent="arjun")
+    p = build_system_prompt(s)
+    assert "You are Arjun" in p and "Riya" not in p and "masculine" in p
+    m = personalise("नमस्ते, मैं रिया बोल रही हूँ और मदद कर सकती हूँ", get_persona("arjun"))
+    assert "अर्जुन" in m and "रहा हूँ" in m and "सकता" in m and "रिया" not in m
+    assert personalise("I'm Riya", get_persona("meera")) == "I'm Meera"
+    assert personalise("I'm Riya", get_persona("riya")) == "I'm Riya"
+    assert get_persona("nobody").key == "riya"
+
+
+def test_new_languages_are_accepted_and_prompted():
+    from app.prompt import build_system_prompt
+    for code, name in (("mr-IN", "Marathi"), ("kn-IN", "Kannada"), ("gu-IN", "Gujarati"), ("bn-IN", "Bengali")):
+        s = CallSession(call_id="c", org_id="o", lead_id="l", project_id="p", customer_name="A", company_name="C",
+                        project_name="P", kb_status="approved", facts={"a": "b"}, language=code)
+        assert f"best served in {name}" in build_system_prompt(s)
+
+
+def test_metering_counts_units_and_never_invents_a_rate():
+    from app.metering import Usage, summarise
+    u = Usage(tts_chars=20000, llm_in_tokens=2_000_000, llm_out_tokens=500_000)
+    none = summarise(u, 120, env_rate=lambda n: None)
+    assert none["tts_chars"] == 20000 and none["stt_seconds"] == 120
+    assert none["stt_cost_inr"] is None and none["tts_cost_inr"] is None and none["llm_cost_inr"] is None
+    rates = {"RATE_STT_INR_PER_HOUR": 30.0, "RATE_TTS_INR_PER_10K_CHARS": 15.0, "RATE_LLM_INR_PER_1M_INPUT_TOKENS": 10.0, "RATE_LLM_INR_PER_1M_OUTPUT_TOKENS": 20.0}
+    got = summarise(u, 3600, env_rate=rates.get)
+    assert got["stt_cost_inr"] == 30.0 and got["tts_cost_inr"] == 30.0 and got["llm_cost_inr"] == 30.0

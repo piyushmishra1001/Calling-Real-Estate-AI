@@ -40,9 +40,10 @@ class CallSession(BaseModel):
     customer_name: str
     company_name: str
     project_name: str
-    language: Literal["en-IN", "hi-IN"] = "en-IN"
+    language: Literal["en-IN", "hi-IN", "mr-IN", "kn-IN", "gu-IN", "bn-IN"] = "en-IN"
     industry: Literal["real_estate", "education", "finance", "support", "retail", "recruitment", "healthcare", "other"] = "real_estate"
     client_brand: str | None = None
+    agent: Literal["riya", "arjun", "meera"] = "riya"   # which voice persona speaks
     kb_status: str                  # must be "approved"; anything else is refused
     facts: dict[str, str] = Field(default_factory=dict)
     faqs: list[dict[str, str]] = Field(default_factory=list)
