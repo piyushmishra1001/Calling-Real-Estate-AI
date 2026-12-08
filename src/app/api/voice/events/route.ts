@@ -36,6 +36,15 @@ export async function POST(req: Request) {
 
   // Practice conversations are recorded for testing, never as real prospect actions.
   const practice = call.provider === "browser_test";
+  if (ev.type === "practice_started") {
+    if (!practice) return NextResponse.json({error:"not a practice call"},{status:409});
+    const minutes = Number(process.env.DAILY_PRACTICE_MINUTES ?? "30");
+    const cap = Number.isSafeInteger(minutes) && minutes >= 0 && minutes <= 1440 ? minutes * 60 : 0;
+    const {data, error} = await admin.rpc("reserve_practice_call", {p_call:call.id,p_daily_seconds:cap});
+    if (error) return NextResponse.json({error:"Practice quota service unavailable. Contact Super Admin."},{status:503});
+    if (!data?.allowed) return NextResponse.json({error:String(data?.reason ?? "quota_unavailable")},{status:409});
+    return NextResponse.json({ok:true});
+  }
   if (practice && ev.type !== "call_ended") return NextResponse.json({ ok: true, practice: true });
   switch (ev.type) {
     case "opt_out": {
@@ -66,7 +75,8 @@ export async function POST(req: Request) {
       const prior = (call.outcome ?? {}) as Record<string, unknown>;
       if (prior.qualification_review) break;
       const carrierSettled = prior.duration_source === "carrier_cdr";
-      const spoke = ev.outcome !== "no_response";
+      const failed = ["provider_credits_exhausted", "ai_unavailable"].includes(ev.end_reason ?? "");
+      const spoke = ev.outcome !== "no_response" && !failed;
       const q = ev.qualification;
       const qualified = ev.outcome === "interested" && q.interest === "yes" && q.fit === "match" && q.handoff_agreed === true && typeof q.evidence === "string" && !!q.evidence.trim();
       if (qualified && !practice && !["do_not_contact","wrong_number","not_interested"].includes(lead.status)) {
@@ -84,7 +94,7 @@ export async function POST(req: Request) {
       // When the carrier already recorded the real duration and result, keep those; the worker only adds the transcript and what was said.
       const patch = carrierSettled
         ? { transcript: ev.transcript, outcome: outcomeJson, ...costColumns }
-        : { ...costColumns, status: spoke ? "completed" : "no_response", connected: spoke, ended_at: new Date().toISOString(), duration_seconds: ev.duration_seconds, transcript: ev.transcript, outcome: outcomeJson };
+        : { ...costColumns, status: failed ? "failed" : spoke ? "completed" : "no_response", connected: spoke, ended_at: new Date().toISOString(), duration_seconds: ev.duration_seconds, transcript: ev.transcript, outcome: outcomeJson };
       const { error: saveError } = await admin.from("calls").update(patch).eq("id", call.id);
       if (saveError) return NextResponse.json({error:"call record could not be saved"},{status:500});
       if (practice) break;
@@ -92,7 +102,7 @@ export async function POST(req: Request) {
       await admin.rpc("wallet_charge_call", { p_call: call.id });
       await admin.from("lead_activities").insert({ org_id: call.org_id, lead_id: lead.id, kind: "ai_call", payload: { outcome: ev.outcome, duration_seconds: ev.duration_seconds } });
       const next = leadStatusForCallEnd(ev);
-      if (next && !PROTECTED_LEAD_STATUSES.includes(lead.status) && next !== lead.status) {
+      if (!failed && next && !PROTECTED_LEAD_STATUSES.includes(lead.status) && next !== lead.status) {
         await admin.from("leads").update({ status: next }).eq("id", lead.id);
       }
       break;
