@@ -16,7 +16,7 @@ export type ApprovalItem = {
 };
 
 export function waitingLabel(group: Group, role: Role): string {
-  if (group === "super_admin") return role === "super_admin" ? "You (Super Admin)" : "Crari Super Admin";
+  if (group === "super_admin") return role === "super_admin" ? "You (Super Admin)" : "CallWale Super Admin";
   if (group === "partner_team") return role === "super_admin" ? "The partner's team" : "Your team";
   return "The invited person";
 }

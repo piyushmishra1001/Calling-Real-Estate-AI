@@ -1,13 +1,23 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { BRAND, DESCRIPTION, SITE_URL, TAGLINE } from "@/components/site/config";
 import "./globals.css";
 
 
+export const viewport: Viewport = { themeColor: "#FBF9F5", width: "device-width", initialScale: 1 };
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://callwale.com"),
-  title: { default: "CallWale AI", template: "%s | CallWale AI" },
-  icons: { icon: "/brand-icon.svg" },
-  description: "AI voice agents for sales calls, lead qualification and appointment requests, with an integrated CRM.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${BRAND}: ${TAGLINE}`, template: `%s | ${BRAND}` },
+  description: DESCRIPTION,
+  applicationName: BRAND,
+  keywords: ["AI voice agent", "AI calling agent India", "AI caller for real estate", "Hindi AI voice bot", "lead follow-up automation", "AI calling CRM", "site visit booking AI"],
+  authors: [{ name: BRAND }],
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", locale: "en_IN", url: "/", siteName: BRAND, title: `${BRAND}: ${TAGLINE}`, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: `${BRAND}: ${TAGLINE}`, description: DESCRIPTION },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

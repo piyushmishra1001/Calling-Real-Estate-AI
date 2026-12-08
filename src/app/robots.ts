@@ -1,4 +1,14 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/components/site/config";
+
 export default function robots(): MetadataRoute.Robots {
-  return { rules: { userAgent: "*", allow: ["/", "/privacy", "/terms", "/acceptable-use", "/ai-calling", "/ai-voice-agents", "/real-estate", "/lead-qualification", "/appointment-booking"], disallow: ["/api/", "/admin/", "/auth/", "/dashboard", "/leads", "/visits", "/tasks", "/approvals", "/insights", "/projects", "/campaigns", "/team", "/clients", "/branding", "/usage", "/wallet", "/portal"] }, sitemap: "https://callwale.com/sitemap.xml" };
+  return {
+    rules: [{
+      userAgent: "*", allow: "/",
+      // The product itself is private. Search engines only need the public marketing pages.
+      disallow: ["/api/", "/auth/", "/login", "/forgot-password", "/reset-password", "/dashboard", "/leads", "/projects", "/campaigns", "/clients", "/team", "/usage", "/wallet", "/visits", "/tasks", "/insights", "/approvals", "/branding", "/portal", "/admin"],
+    }],
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
+  };
 }

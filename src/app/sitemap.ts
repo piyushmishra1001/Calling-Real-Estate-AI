@@ -1,4 +1,18 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/components/site/config";
+
+// Update `lastModified` whenever a page's content really changes. Only public pages belong here.
+const PAGES: { path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified: string }[] = [
+  { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-12-09" },
+  { path: "/ai-calling", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
+  { path: "/ai-voice-agents", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
+  { path: "/lead-qualification", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
+  { path: "/appointment-booking", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
+  { path: "/real-estate", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
+];
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["", "/privacy", "/terms", "/acceptable-use", "/ai-calling", "/ai-voice-agents", "/real-estate", "/lead-qualification", "/appointment-booking"].map(path => ({ url: "https://callwale.com" + path }));
+  return PAGES.map((p) => ({ url: `${SITE_URL}${p.path === "/" ? "" : p.path}`, lastModified: new Date(p.lastModified), changeFrequency: p.changeFrequency, priority: p.priority }));
 }

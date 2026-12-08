@@ -1,0 +1,139 @@
+import type { Metadata } from "next";
+import { Calculator } from "@/components/landing/Calculator";
+import { DemoCall } from "@/components/landing/DemoCall";
+import { BookDemo } from "@/components/site/DemoProvider";
+import { JsonLd } from "@/components/site/JsonLd";
+import { Mark } from "@/components/site/Mark";
+import { BRAND, DESCRIPTION, SITE_URL } from "@/components/site/config";
+import { FAQ, SOLUTIONS } from "@/components/site/content";
+
+export const metadata: Metadata = {
+  title: { absolute: `${BRAND}: AI voice agent that calls your leads in Hindi and English` },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+};
+
+const problems = [
+  ["ri-timer-flash-line", "The first call comes late", "A customer who enquired this morning is comparing other options by evening. Manual calling rarely keeps up with new enquiries."],
+  ["ri-repeat-line", "The same questions, all day", "Your best people spend hours answering the same basics about location, configurations and timelines."],
+  ["ri-file-unknow-line", "Nothing on record", "Notes live in notebooks and chats. When someone leaves your team, what the customer said leaves with them."],
+] as const;
+
+const abilities = [
+  ["ri-translate-2", "Speaks their language", "English and Hindi, switching with the customer. More Indian languages are in testing."],
+  ["ri-book-open-line", "Knows your business", "Upload a brochure or share approved facts. Riya answers from those facts and nothing else."],
+  ["ri-chat-check-line", "Asks the right questions", "Short, natural questions, one at a time, to understand what the customer is really looking for."],
+  ["ri-user-star-line", "Hands over to a person", "Warm leads are passed to your team, with a requested visit or manager call and the whole conversation attached."],
+  ["ri-shield-check-line", "Respects the customer", "Stops when asked, never pretends to be human, and never promises what your team has not approved."],
+  ["ri-file-list-3-line", "Records everything", "Every call's outcome and transcript is saved on the lead, so nothing depends on someone's memory."],
+] as const;
+
+const steps = [
+  ["Add your knowledge", "Upload a text-based brochure or share the facts customers ask about. We turn them into a clear fact sheet."],
+  ["Approve it", "A named person on your team reviews and approves the facts. Until then, Riya does not call for that project."],
+  ["Riya starts the conversation", "She calls the enquiry, answers their questions from your facts and asks about their needs."],
+  ["Your team takes over", "Warm leads appear in your workspace with the outcome and transcript, ready for a confirmed visit or meeting."],
+] as const;
+
+const trust = [
+  ["ri-book-open-line", "Grounded in your facts", "Riya uses only information you have approved. For anything else she says a colleague will follow up."],
+  ["ri-user-follow-line", "A person confirms", "Riya requests visits and meetings. Your team confirms them, so no customer is promised something you have not agreed to."],
+  ["ri-hand-heart-line", "Consent and opt-out", "The workspace checks consent and opt-outs before campaign calls, and Riya ends politely when someone asks her to stop."],
+  ["ri-lock-2-line", "Separated by business", "Each organisation's leads, calls and knowledge are separated from everyone else's, with roles for your team."],
+] as const;
+
+export default function Home() {
+  return (
+    <>
+      <JsonLd data={[
+        { "@context": "https://schema.org", "@type": "Organization", name: BRAND, url: SITE_URL, logo: `${SITE_URL}/icon.svg`, areaServed: "IN", description: DESCRIPTION },
+        { "@context": "https://schema.org", "@type": "WebSite", name: BRAND, url: SITE_URL, inLanguage: "en-IN" },
+        { "@context": "https://schema.org", "@type": "SoftwareApplication", name: `${BRAND} Riya`, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: DESCRIPTION, url: SITE_URL, inLanguage: ["en-IN", "hi-IN"] },
+        { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+      ]} />
+
+      <section className="hero"><div className="wrap hero-grid">
+        <div className="hero-copy">
+          <p className="status-pill"><span className="status-dot" /> Now onboarding early pilot customers</p>
+          <h1>Call every lead while they are <em>still interested.</em></h1>
+          <p className="lead">Riya is an AI voice agent that phones your new enquiries in Hindi and English, answers from facts you have approved, and hands warm leads to your team with the conversation attached.</p>
+          <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><a className="btn btn-line btn-lg" href="#how">See how it works</a></div>
+          <ul className="ticks"><li>Hindi and English</li><li>Answers only from your approved facts</li><li>Your team confirms every visit</li></ul>
+        </div>
+        <div id="product" className="hero-demo"><DemoCall /><p className="sim-note">Simulated conversation, not a live call or recording.</p></div>
+      </div></section>
+
+      <section className="problem" id="problem"><div className="wrap">
+        <div className="section-intro"><div><span className="eyebrow">The problem</span><h2>Enquiries do not wait. Teams cannot call everyone.</h2></div><p className="lead">Every new enquiry is a customer who is interested right now. Most teams lose some of them in the gap between interest and the first good conversation.</p></div>
+        <div className="cards3">{problems.map(([icon, t, c]) => <article className="card-plain" key={t}><i className={icon} aria-hidden="true" /><h3>{t}</h3><p>{c}</p></article>)}</div>
+        <p className="bridge"><span>So we built Riya.</span> She takes the first conversation, so your people can spend their time on the customers who are ready to talk.</p>
+      </div></section>
+
+      <section className="meet" id="meet"><div className="wrap">
+        <div className="section-intro"><div><span className="eyebrow">Meet Riya</span><h2>A first conversation that never gets skipped.</h2></div><p className="lead">Riya sounds like a helpful member of your team. She is polite, brief and prepared, and she knows where her job ends and your team&rsquo;s begins.</p></div>
+        <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
+      </div></section>
+
+      <section id="how" className="how"><div className="wrap">
+        <div className="section-intro"><div><span className="eyebrow">How it works</span><h2>From your brochure to a confirmed visit.</h2></div><p className="lead">Your business information is the foundation of every conversation. Setup is mostly one upload and one approval.</p></div>
+        <ol className="steps">{steps.map(([t, c], i) => <li className="step" key={t}><span className="step-no">0{i + 1}</span><h3>{t}</h3><p>{c}</p></li>)}</ol>
+      </div></section>
+
+      <section className="workspace" id="workspace"><div className="wrap workspace-grid">
+        <div className="workspace-copy"><span className="eyebrow">The workspace</span><h2>Clarity after every call.</h2><p className="lead">Know what each customer needs, what was said and what your team should do next, all in one place.</p>
+          <div className="feature-lines">
+            <div><i className="ri-list-check-3" aria-hidden="true" /><span><strong>Conversations in context</strong><small>Call history, outcome and transcript beside each lead.</small></span></div>
+            <div><i className="ri-calendar-event-line" aria-hidden="true" /><span><strong>Visible next steps</strong><small>Requested visits and callbacks waiting for your team.</small></span></div>
+            <div><i className="ri-shield-user-line" aria-hidden="true" /><span><strong>Roles for your team</strong><small>Admins, employees and read-only client views.</small></span></div>
+          </div></div>
+        <div className="mock" role="img" aria-label="Illustrative sales workspace with sample data">
+          <div className="mock-top"><Mark /><strong>Sales workspace</strong><span>Sample data</span></div>
+          <div className="mock-body"><aside aria-hidden="true"><span className="selected"><i className="ri-dashboard-line" /> Overview</span><span><i className="ri-team-line" /> Leads</span><span><i className="ri-building-line" /> Projects</span><span><i className="ri-phone-line" /> Calls</span><span><i className="ri-calendar-line" /> Visits</span></aside>
+            <div className="mock-main">
+              <div className="mock-heading"><strong>Today&rsquo;s activity</strong><span>Illustrative</span></div>
+              <div className="mock-kpis"><div><small>Calls reviewed</small><b>48</b></div><div><small>Qualified leads</small><b>16</b></div><div><small>Visit requests</small><b>7</b></div></div>
+              <div className="mock-table"><div className="mock-row heading"><span>Customer</span><span>Outcome</span></div>{[["Aarav M.", "Visit requested"], ["Neha S.", "Callback requested"], ["Rohan K.", "Qualified"], ["Meera P.", "Visit requested"]].map(([n, o]) => <div className="mock-row" key={n}><span><i className="ri-user-3-line" />{n}</span><span className="mock-status">{o}</span></div>)}</div>
+              <div className="mock-detail"><i className="ri-file-list-3-line" /><div><strong>Latest call summary</strong><p>Looking for a 2 BHK. Prefers a weekend visit. Team to confirm availability.</p></div></div>
+            </div></div>
+        </div>
+      </div></section>
+
+      <section id="who" className="solutions"><div className="wrap">
+        <div className="section-intro"><div><span className="eyebrow">Solutions</span><h2>Built around your business.</h2></div><p className="lead">Start with real estate, or explore a tailored pilot for your industry.</p></div>
+        <div className="solution-list">{SOLUTIONS.map((s) => {
+          const body = <><i className={s.icon} aria-hidden="true" /><div><h3>{s.title}</h3><p>{s.copy}</p></div><span className="chip">{s.tag}</span></>;
+          return s.href ? <a className="solution link" key={s.title} href={s.href}>{body}</a> : <article className="solution" key={s.title}>{body}</article>;
+        })}</div>
+      </div></section>
+
+      <section id="save" className="value"><div className="wrap">
+        <div className="section-intro"><div><span className="eyebrow">The value of time</span><h2>What could your team do with more time?</h2></div><p className="lead">Use your own numbers to estimate the hours spent on first calls each month.</p></div>
+        <Calculator />
+      </div></section>
+
+      <section id="trust" className="band"><div className="wrap">
+        <div className="section-intro"><div><span className="eyebrow">Trust by design</span><h2>Your business. Your rules.</h2></div><p className="lead">A voice agent speaks in your name. These are built into how Riya and the workspace work, not settings to remember.</p></div>
+        <div className="grid4">{trust.map(([icon, t, c]) => <article className="principle" key={t}><i className={icon} aria-hidden="true" /><h3>{t}</h3><p>{c}</p></article>)}</div>
+      </div></section>
+
+      <section id="pricing" className="pricing"><div className="wrap">
+        <div className="section-intro"><div><span className="eyebrow">Pricing</span><h2>Pay for conversations, not seats.</h2></div><p className="lead">Simple per-minute pricing, set for your business. We share your rate in the demo, before you commit to anything.</p></div>
+        <div className="cards3">
+          <article className="card-plain"><i className="ri-timer-line" aria-hidden="true" /><h3>Per minute of conversation</h3><p>You pay for time spent talking to customers. No per-seat licence for each agent.</p></article>
+          <article className="card-plain"><i className="ri-wallet-3-line" aria-hidden="true" /><h3>A prepaid balance</h3><p>Top up when you like and watch your balance and statement in the workspace.</p></article>
+          <article className="card-plain"><i className="ri-hourglass-line" aria-hidden="true" /><h3>Very short calls are free</h3><p>A call that ends within 15 seconds of being answered is not charged. Practice calls are always free.</p></article>
+        </div>
+        <div className="center"><BookDemo className="btn btn-primary btn-lg" where="pricing">Get your rate in a demo</BookDemo></div>
+      </div></section>
+
+      <section id="faq" className="faq"><div className="wrap faq-grid">
+        <div><span className="eyebrow">Good to know</span><h2>Questions, answered.</h2><p className="lead">Something else on your mind? Book a demo and ask us directly.</p></div>
+        <div className="faq-list">{FAQ.map(([q, a]) => <details key={q}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
+      </div></section>
+
+      <section className="final"><div className="wrap">
+        <div className="final-card"><div><h2>Meet your next sales agent.</h2><p>Tell us about your business and we will arrange a short, personal demo of Riya on a project like yours.</p></div><BookDemo className="btn btn-accent btn-lg" where="final">Book a demo <span aria-hidden="true">→</span></BookDemo></div>
+      </div></section>
+    </>
+  );
+}

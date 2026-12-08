@@ -66,7 +66,7 @@ export type CampaignStartDecision = {
 };
 
 const GATE_MESSAGES: Record<string, string> = {
-  kill_switch: "Calling is paused platform-wide by Crari.",
+  kill_switch: "Calling is paused platform-wide by CallWale.",
   organisation_not_active: "Your organisation is not active.",
   no_ai_entitlement: "Your plan has no AI calling minutes.",
   monthly_limit_reached: "Your monthly AI minute limit has been reached.",

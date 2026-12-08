@@ -1,0 +1,19 @@
+export const FAQ: [string, string][] = [
+  ["What is an AI voice agent?", "It is software that holds a real phone conversation. Riya phones a customer, listens, answers their questions from information you have approved, asks about their needs and passes the result to your team."],
+  ["Do I need technical knowledge to start?", "No. For real estate, start with a text-based PDF brochure. For other industries we work with you during the pilot to prepare the approved information. Your team uses a simple web workspace."],
+  ["Which languages does Riya speak?", "English and Hindi are the languages we validate with every pilot, and Riya can switch with the customer. Marathi, Kannada, Gujarati and Bengali are in testing and are enabled for a pilot only after we have checked them with you."],
+  ["What if Riya does not know the answer?", "She is instructed to use only the approved information and to say that a colleague will follow up, rather than invent details. Questions about price, discounts or legal terms go to your team."],
+  ["Does Riya say she is an AI?", "She introduces herself by name and company. If a customer sincerely asks whether they are speaking to a person or an AI, she answers honestly and never claims to be human."],
+  ["Can Riya confirm appointments or bookings?", "Riya records a requested visit or meeting. A person on your team confirms availability. A request is not a guaranteed booking, so customers are never promised something you have not agreed to."],
+  ["Can I review the conversations?", "Yes. Each call's outcome and transcript are saved on the lead in the workspace so your team can read what was said before following up."],
+  ["How is pricing worked out?", "Pricing is per minute of conversation, set for your business and paid from a prepaid balance. Calls that end within 15 seconds of being answered are not charged. Book a demo and we will share your rate. Requesting a demo does not take a payment."],
+  ["Is calling customers allowed?", "You are responsible for calling only people who have enquired or agreed to be contacted, and for following Indian telecom rules such as the do-not-disturb registry. The workspace checks consent and opt-outs before campaign calls, and Riya ends the call politely when someone asks her to stop."],
+];
+
+export const SOLUTIONS: { icon: string; title: string; copy: string; tag: string; href?: string }[] = [
+  { icon: "ri-building-2-line", title: "Real estate", copy: "Turn property enquiries into qualified buyers and site-visit requests, answered from your project brochure.", tag: "Initial pilot focus", href: "/real-estate" },
+  { icon: "ri-team-line", title: "BPOs and sales teams", copy: "Run several client brands, products and enquiry workflows from one business workspace.", tag: "Tailored pilot" },
+  { icon: "ri-bank-line", title: "Financial services", copy: "Follow up on loan and insurance enquiries and arrange conversations with your advisors.", tag: "Tailored pilot" },
+  { icon: "ri-graduation-cap-line", title: "Education", copy: "Engage prospective students and coordinate counselling sessions.", tag: "Tailored pilot" },
+  { icon: "ri-customer-service-2-line", title: "Service businesses", copy: "Capture customer needs and coordinate service visits and callbacks.", tag: "Tailored pilot" },
+];

@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+import { BookDemo } from "./DemoProvider";
+import { JsonLd } from "./JsonLd";
+import { BRAND, SITE_URL } from "./config";
+
+/** Shared frame for the smaller public pages: breadcrumb, title, readable column, and a closing call to action. */
+export function DocPage({ path, title, lead, children, cta = true }: { path: string; title: string; lead?: string; children: ReactNode; cta?: boolean }) {
+  return (
+    <>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: BRAND, item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: title, item: `${SITE_URL}${path}` },
+      ] }} />
+      <section className="doc-hero"><div className="wrap">
+        <nav className="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span>{title}</span></nav>
+        <h1>{title}</h1>
+        {lead && <p className="lead">{lead}</p>}
+      </div></section>
+      <section className="doc"><div className="wrap"><div className="prose">
+        {children}
+        {cta && <div className="article-cta"><div><h2>See it on your own leads.</h2><p>Book a short, personal demo. No payment needed.</p></div><BookDemo where="article" /></div>}
+      </div></div></section>
+    </>
+  );
+}
