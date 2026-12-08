@@ -27,12 +27,15 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
   const supabase = session.role === "super_admin" ? createAdminClient() : await createClient();
   const { data, error, count } = await supabase
     .from("calls")
-    .select("connected, provider, duration_seconds, outcome, stt_cost_inr, tts_cost_inr, llm_cost_inr, orchestration_cost_inr, telephony_cost_inr", {count:"exact"})
+    .select("connected, provider, duration_seconds, outcome, status, started_at, stt_cost_inr, tts_cost_inr, llm_cost_inr, orchestration_cost_inr, telephony_cost_inr", {count:"exact"})
     .gte("started_at", r.start.toISOString())
     .lt("started_at", r.end.toISOString())
     .limit(20000);
   if (error || (count !== null && count > (data?.length ?? 0))) return <Notice tone="red">We could not load usage right now. Please refresh in a minute.</Notice>;
   const u = summariseUsage(data ?? []);
+  const latestCreditError = (data ?? []).filter(c => c.outcome?.end_reason === "provider_credits_exhausted").sort((a,b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
+  const practiceCost = (data ?? []).filter(c => c.provider === "browser_test").reduce((sum,c) => sum + Number(c.stt_cost_inr ?? 0) + Number(c.tts_cost_inr ?? 0) + Number(c.llm_cost_inr ?? 0),0);
+  const reservedMinutes = (data ?? []).filter(c => c.provider === "browser_test" && c.status === "practice_running").length * 3;
   const floor = priceFloor(u.costPerBillableMinute, 0.5);
   return (
     <>
@@ -41,6 +44,8 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
         subtitle={`${r.label}. Practice calls are excluded from customer billing. Only carrier-verified calls of ${GRACE_SECONDS} seconds or more are counted as billable.`}
         actions={<div className="flex gap-3 text-sm"><a className="underline" href={`/usage?m=${r.prev}`}>Earlier month</a><a className="underline" href={`/usage?m=${r.next}`}>Later month</a></div>}
       />
+      {latestCreditError && <div className="mb-4"><Notice tone="amber">Sarvam reported exhausted API credits during a call on {new Date(latestCreditError.started_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}. This is the last recorded credit error for the selected month, not a live balance check. {session.role === "super_admin" ? <a className="underline" href="https://dashboard.sarvam.ai/" target="_blank" rel="noreferrer">Check provider credits</a> : "Contact your administrator."}</Notice></div>}
+      <div className="mb-4 grid grid-cols-2 gap-3"><Stat label="Practice API cost recorded" value={inr(practiceCost)} hint="May be incomplete; reconcile with provider usage"/><Stat label="Open practice reservations" value={num(reservedMinutes)} hint="Minutes held until the call report is saved"/></div>
       <div className="mb-4 grid grid-cols-2 gap-3"><Stat label="Practice sessions" value={num(u.testCalls)} hint={`${u.testMinutes.toFixed(1)} recorded minutes · not billable`}/><Stat label="Awaiting carrier verification" value={num(u.unverifiedConnected)} hint="Not included in billable minutes"/></div>
       {u.attempted === 0 ? <Card><Empty>No commercial calls in {r.label}.</Empty></Card> : (
         <>

@@ -44,6 +44,7 @@ class CallSession(BaseModel):
     industry: Literal["real_estate", "education", "finance", "support", "retail", "recruitment", "healthcare", "other"] = "real_estate"
     client_brand: str | None = None
     agent: Literal["riya", "arjun", "meera"] = "riya"   # which voice persona speaks
+    purpose: Literal["carrier", "practice"] = "carrier"
     kb_status: str                  # must be "approved"; anything else is refused
     facts: dict[str, str] = Field(default_factory=dict)
     faqs: list[dict[str, str]] = Field(default_factory=list)
