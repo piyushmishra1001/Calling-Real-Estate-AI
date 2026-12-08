@@ -76,9 +76,13 @@ def make_handlers(session: CallSession, state: CallState, events: EventClient,
                {"ok": True, "status": "requested", "note": "Tell the customer a colleague will confirm. Do not say it is booked."}
 
     async def request_callback(a: dict[str, Any]) -> dict[str, Any]:
-        state.callback_requested = {"reason": str(a.get("reason", "")), "preferred_time": a.get("preferred_time")}
-        await events.send({**base, "type": "callback_requested", **state.callback_requested})
-        return {"ok": True}
+        requested = {"reason": str(a.get("reason", "")), "preferred_time": a.get("preferred_time")}
+        if not requested["reason"].strip():
+            return {"ok": False, "note": "A reason is required."}
+        if not await events.send({**base, "type": "callback_requested", **requested}):
+            return {"ok": False, "note": "The request was not acknowledged. Do not say it was recorded or booked."}
+        state.callback_requested = requested
+        return {"ok": True, "status": "requested", "note": "Request acknowledged, not a confirmed calendar booking."}
 
     async def record_opt_out(_: dict[str, Any]) -> dict[str, Any]:
         state.opted_out = True
