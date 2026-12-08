@@ -56,5 +56,29 @@ class EventClient:
             await asyncio.sleep(0.5 * (2 ** attempt))
         return False
 
+    async def reserve_practice(self, event: dict[str, Any]) -> str | None:
+        """None only after an explicit reservation acknowledgment. No retry on an uncertain claim."""
+        body = json.dumps(event, separators=(",", ":"), ensure_ascii=False).encode()
+        ts = str(int(time.time()))
+        try:
+            response = await self._http.post(self._url, content=body, headers={
+                "Content-Type": "application/json", "X-Timestamp": ts,
+                "X-Signature": sign(self._secret, ts, body)})
+            if response.is_success and response.json().get("ok") is True:
+                return None
+            reason = response.json().get("error", "")
+            messages = {
+                "kill_switch": "AI calling is paused by your administrator.",
+                "expired_or_used": "This practice link has expired or was already used. Start a new call from the CRM.",
+                "no_ai_entitlement": "Your account has no available AI calling allowance.",
+                "project_unavailable": "This project or lead is no longer available for calling.",
+                "monthly_limit_reached": "Not enough monthly AI minutes remain for a three-minute practice call.",
+                "daily_limit_reached": "Your daily call limit is reached.",
+                "platform_practice_limit": "The platform's daily practice-call budget is reached.",
+            }
+            return messages.get(reason, "Practice quota could not be verified. Contact Super Admin.")
+        except (httpx.HTTPError, ValueError, AttributeError, TypeError):
+            return "Practice quota could not be verified. Contact Super Admin."
+
     async def aclose(self) -> None:
         await self._http.aclose()
