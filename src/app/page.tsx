@@ -6,8 +6,10 @@ import { PilotForm } from "@/components/landing/PilotForm";
 import { StickyCta } from "@/components/landing/StickyCta";
 
 export const metadata: Metadata = {
-  title: "Crari AI — Make every conversation count",
-  description: "AI voice agents for sales and customer-facing teams. Engage leads, understand their needs and manage the next step in one workspace.",
+  title: { absolute: "CallWale AI | AI Calling Software & Voice Agents in India" },
+  alternates: { canonical: "/" },
+  openGraph: { title: "CallWale AI | AI Calling Software & Voice Agents", description: "AI-powered outbound calls, lead qualification and appointment requests for Indian businesses.", url: "/", type: "website", siteName: "CallWale AI", locale: "en_IN" },
+  description: "AI calling software for Indian businesses. Explore AI voice agents for outbound sales calls, lead qualification and appointment requests with an integrated CRM.",
 };
 
 const solutions = [
@@ -32,23 +34,24 @@ export default function Home() {
     <div className="vl premium" id="top">
       <a href="#main" className="skip">Skip to content</a>
       <header className="top"><div className="wrap in">
-        <a className="logo" href="#top" aria-label="Crari AI home"><Mark/><span>crari<span className="brand-ai">ai</span></span></a>
+        <a className="logo" href="#top" aria-label="CallWale AI home"><Mark/><span>CallWale<span className="brand-ai">AI</span></span></a>
         <nav aria-label="Main navigation"><a href="#product">Product</a><a href="#how">How it works</a><a href="#who">Solutions</a><a href="#trust">Trust</a></nav>
         <div className="nav-actions"><a className="login-link" href="/login">Log in</a><a className="btn btn-primary" href="#pilot">Book a demo</a></div>
       </div><nav className="mobile-nav" aria-label="Mobile navigation"><a href="#product">Product</a><a href="#how">How it works</a><a href="#who">Solutions</a><a href="#trust">Trust</a></nav></header>
       <main id="main">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "CallWale AI", url: "https://callwale.com", logo: "https://callwale.com/brand-icon.svg" }) }}/>
         <section className="hero"><div className="wrap">
           <div className="hero-copy">
-            <p className="overline">Crari AI for business</p>
-            <h1>Make every<br className="hero-break"/> conversation <em>count.</em></h1>
-            <p className="lead">Your AI voice agent speaks with customers, understands their needs and brings the next opportunity back to your team.</p>
-            <div className="cta"><a className="btn btn-primary" href="#pilot">Book a personalized demo <span aria-hidden="true">↗</span></a><a className="text-link" href="#product">Explore the product <span aria-hidden="true">↓</span></a></div>
+            <p className="overline">AI calling agents for businesses</p>
+            <h1>You grow.<br className="hero-break"/> <em>AI calls.</em></h1>
+            <p className="lead">AI calling software for sales teams. Automate outbound conversations, qualify leads and capture appointment requests with AI voice agents and an integrated CRM.</p>
+            <div className="cta"><a className="btn btn-primary" href="#pilot">Book a personalized demo <span aria-hidden="true">↗</span></a><a className="text-link" href="#product">Explore AI calling <span aria-hidden="true">↓</span></a></div>
             <p className="hero-note">For sales teams, BPOs and customer-facing businesses. Real estate and tailored industry pilots.</p>
           </div>
           <div className="product-stage" id="product">
-            <div className="stage-top"><span><span className="status-dot"/> Crari / Voice workspace</span><span>Interactive example</span></div>
+            <div className="stage-top"><span><span className="status-dot"/> CallWale / Voice workspace</span><span>Interactive example</span></div>
             <div className="stage-grid">
-              <div className="stage-story"><p className="overline">Meet Riya.</p><h2>A better first conversation.</h2><p>From a new enquiry to a meaningful next step. Explore an illustrative conversation and see how the outcome reaches your CRM.</p><div className="stage-metrics"><div><i className="ri-translate-2" aria-hidden="true"/><span>English &amp; Hindi</span></div><div><i className="ri-book-open-line" aria-hidden="true"/><span>Your business knowledge</span></div><div><i className="ri-calendar-check-line" aria-hidden="true"/><span>Appointment requests</span></div></div><small>Simulated transcript, not a live call or recording.</small></div>
+              <div className="stage-story"><p className="overline">Meet Riya, your AI voice agent.</p><h2>A better first conversation.</h2><p>From a new enquiry to a meaningful next step. Explore an illustrative conversation and see how the outcome reaches your CRM.</p><div className="stage-metrics"><div><i className="ri-translate-2" aria-hidden="true"/><span>English &amp; Hindi</span></div><div><i className="ri-book-open-line" aria-hidden="true"/><span>Your business knowledge</span></div><div><i className="ri-calendar-check-line" aria-hidden="true"/><span>Appointment requests</span></div></div><small>Simulated transcript, not a live call or recording.</small></div>
               <DemoCall />
             </div>
           </div>
@@ -65,7 +68,7 @@ export default function Home() {
         </div></section>
 
         <section className="workspace-section"><div className="wrap workspace-grid">
-          <div className="workspace-copy"><span className="eyebrow">The workspace</span><h2>Clarity after every call.</h2><p className="lead">Know what your customers need, what was discussed and what your team should do next.</p><div className="feature-lines"><div><i className="ri-list-check-3" aria-hidden="true"/><span><strong>Conversations in context</strong><small>Call history and outcomes alongside each lead.</small></span></div><div><i className="ri-calendar-event-line" aria-hidden="true"/><span><strong>Visible next steps</strong><small>Requested visits and callbacks for your team.</small></span></div><div><i className="ri-shield-user-line" aria-hidden="true"/><span><strong>Team-based access</strong><small>Roles and organization-scoped records.</small></span></div></div></div>
+          <div className="workspace-copy"><span className="eyebrow">The workspace</span><h2>Clarity after every AI call.</h2><p className="lead">Know what your customers need, what was discussed and what your team should do next.</p><div className="feature-lines"><div><i className="ri-list-check-3" aria-hidden="true"/><span><strong>Conversations in context</strong><small>Call history and outcomes alongside each lead.</small></span></div><div><i className="ri-calendar-event-line" aria-hidden="true"/><span><strong>Visible next steps</strong><small>Requested visits and callbacks for your team.</small></span></div><div><i className="ri-shield-user-line" aria-hidden="true"/><span><strong>Team-based access</strong><small>Roles and organization-scoped records.</small></span></div></div></div>
           <div className="workspace-preview" aria-label="Illustrative CRM workspace">
             <div className="mock-top"><Mark/><strong>Sales workspace</strong><span>Sample data</span></div>
             <div className="mock-body"><aside aria-hidden="true"><span className="selected"><i className="ri-dashboard-line"/> Overview</span><span><i className="ri-team-line"/> Leads</span><span><i className="ri-building-line"/> Projects</span><span><i className="ri-phone-line"/> Calls</span><span><i className="ri-calendar-line"/> Visits</span></aside><div className="mock-main">
@@ -88,9 +91,9 @@ export default function Home() {
 
         <section className="faq-section"><div className="wrap faq-grid"><div><span className="eyebrow">Good to know</span><h2>Questions?<br/>Answered.</h2></div><div className="faq-list">{faq.map(([q,a])=><details key={q}><summary>{q}<span aria-hidden="true">+</span></summary><p>{a}</p></details>)}</div></div></section>
 
-        <section id="pilot" className="pilot"><div className="wrap pilotgrid"><div><span className="eyebrow">Start here</span><h2>Meet your<br/>next sales agent.</h2><p className="lead">Tell us a little about your business. We'll arrange a personalized demo and explore how Crari fits your sales process.</p><p className="hero-note">No payment required to request a demo.</p></div><div className="card formcard"><h3>Let's talk.</h3><p className="form-intro">Leave your name and number. Our team will get in touch.</p><PilotForm/></div></div></section>
+        <section id="pilot" className="pilot"><div className="wrap pilotgrid"><div><span className="eyebrow">Start here</span><h2>Meet your<br/>next sales agent.</h2><p className="lead">Tell us a little about your business. We'll arrange a personalized demo and explore how CallWale fits your sales process.</p><p className="hero-note">No payment required to request a demo.</p></div><div className="card formcard"><h3>Let's talk.</h3><p className="form-intro">Leave your name and number. Our team will get in touch.</p><PilotForm/></div></div></section>
       </main>
-      <footer><div className="wrap in"><a className="logo" href="#top"><Mark/><span>crari<span className="brand-ai">ai</span></span></a><span>© Crari AI · Early pilot</span><div className="footer-links"><a href="#product">Product</a><a href="#pilot">Contact</a><a href="/login">Log in</a></div></div></footer>
+      <footer><div className="wrap in"><a className="logo" href="#top"><Mark/><span>CallWale<span className="brand-ai">AI</span></span></a><span>© CallWale AI · Early pilot</span><div className="seo-links" aria-label="Explore solutions"><a href="/ai-calling">AI calling software for businesses in India</a><a href="/ai-voice-agents">AI voice agents for sales teams</a><a href="/real-estate">AI calling for real estate</a><a href="/lead-qualification">AI lead qualification for sales teams</a><a href="/appointment-booking">AI appointment request automation</a></div><div className="footer-links"><a href="#product">Product</a><a href="#pilot">Contact</a><a href="/login">Log in</a></div></div></footer>
       <StickyCta/>
     </div>
   );

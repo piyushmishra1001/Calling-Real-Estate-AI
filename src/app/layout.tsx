@@ -5,8 +5,10 @@ import "./globals.css";
 const display = Source_Serif_4({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Crari AI",
-  description: "An AI voice assistant that calls your leads in their language and books site visits, with a CRM that shows every step.",
+  metadataBase: new URL("https://callwale.com"),
+  title: { default: "CallWale AI", template: "%s | CallWale AI" },
+  icons: { icon: "/brand-icon.svg" },
+  description: "AI voice agents for sales calls, lead qualification and appointment requests, with an integrated CRM.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
