@@ -51,7 +51,7 @@ async def register_call(request: Request):
 @app.websocket("/ws")
 async def telephony_ws(websocket: WebSocket, token: str = ""):
     session = sessions.take(settings.worker_secret, token)
-    if session is None:
+    if session is None or session.purpose != "carrier":
         await websocket.close(code=4401)
         return
     missing = settings.missing()
@@ -102,7 +102,7 @@ async def test_ws(websocket: WebSocket, key: str = "", lang: str = "en-IN", toke
     session = None
     if token:
         session = sessions.take(settings.worker_secret, token)
-        if session is None:
+        if session is None or session.purpose != "practice":
             await _reject(websocket, 4401)
             return
         if settings.missing():
