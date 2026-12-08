@@ -28,7 +28,7 @@ export function PilotForm() {
         <select id="p-int" name="interest" defaultValue=""><option value="">Choose one</option>{PILOT_INTERESTS.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}</select></div>
       <div className="hp" aria-hidden="true"><label htmlFor="p-web">Website</label><input id="p-web" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
       <button className="btn btn-primary" style={{ width: "100%" }} disabled={pending}>{pending ? "Sending…" : "Request my pilot"}</button>
-      <p className="consent">{CONSENT_TEXT}</p>
+      <p className="consent">{CONSENT_TEXT} Read our <a href="/privacy" style={{textDecoration:"underline"}}>privacy notice</a>.</p>
     </form>
   );
 }

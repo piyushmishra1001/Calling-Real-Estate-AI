@@ -3,6 +3,8 @@ import "@/components/landing/landing.css";
 import { Calculator } from "@/components/landing/Calculator";
 import { DemoCall } from "@/components/landing/DemoCall";
 import { PilotForm } from "@/components/landing/PilotForm";
+import { DemoPopup } from "@/components/landing/DemoPopup";
+import { SiteFooter } from "@/components/landing/SiteFooter";
 import { StickyCta } from "@/components/landing/StickyCta";
 
 export const metadata: Metadata = {
@@ -36,7 +38,7 @@ export default function Home() {
       <header className="top"><div className="wrap in">
         <a className="logo" href="#top" aria-label="CallWale AI home"><Mark/><span>CallWale<span className="brand-ai">AI</span></span></a>
         <nav aria-label="Main navigation"><a href="#product">Product</a><a href="#how">How it works</a><a href="#who">Solutions</a><a href="#trust">Trust</a></nav>
-        <div className="nav-actions"><a className="login-link" href="/login">Log in</a><a className="btn btn-primary" href="#pilot">Book a demo</a></div>
+        <div className="nav-actions"><a className="login-link" href="/login">Log in</a><DemoPopup /></div>
       </div><nav className="mobile-nav" aria-label="Mobile navigation"><a href="#product">Product</a><a href="#how">How it works</a><a href="#who">Solutions</a><a href="#trust">Trust</a></nav></header>
       <main id="main">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "CallWale AI", url: "https://callwale.com", logo: "https://callwale.com/brand-icon.svg" }) }}/>
@@ -93,7 +95,7 @@ export default function Home() {
 
         <section id="pilot" className="pilot"><div className="wrap pilotgrid"><div><span className="eyebrow">Start here</span><h2>Meet your<br/>next sales agent.</h2><p className="lead">Tell us a little about your business. We'll arrange a personalized demo and explore how CallWale fits your sales process.</p><p className="hero-note">No payment required to request a demo.</p></div><div className="card formcard"><h3>Let's talk.</h3><p className="form-intro">Leave your name and number. Our team will get in touch.</p><PilotForm/></div></div></section>
       </main>
-      <footer><div className="wrap in"><a className="logo" href="#top"><Mark/><span>CallWale<span className="brand-ai">AI</span></span></a><span>© CallWale AI · Early pilot</span><div className="seo-links" aria-label="Explore solutions"><a href="/ai-calling">AI calling software for businesses in India</a><a href="/ai-voice-agents">AI voice agents for sales teams</a><a href="/real-estate">AI calling for real estate</a><a href="/lead-qualification">AI lead qualification for sales teams</a><a href="/appointment-booking">AI appointment request automation</a></div><div className="footer-links"><a href="#product">Product</a><a href="#pilot">Contact</a><a href="/login">Log in</a></div></div></footer>
+      <SiteFooter />
       <StickyCta/>
     </div>
   );

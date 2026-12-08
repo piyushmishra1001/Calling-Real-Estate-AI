@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /** Paths reachable without a session. Everything else requires sign-in. */
 // /api/voice/events has no user session: the voice worker authenticates with an HMAC signature that the route verifies itself.
-const SEO_PATHS = ["/sitemap.xml", "/robots.txt", "/ai-calling", "/ai-voice-agents", "/real-estate", "/lead-qualification", "/appointment-booking"];
+const SEO_PATHS = ["/privacy", "/terms", "/acceptable-use", "/sitemap.xml", "/robots.txt", "/ai-calling", "/ai-voice-agents", "/real-estate", "/lead-qualification", "/appointment-booking"];
 const PUBLIC = ["/", "/login", "/forgot-password", "/auth/callback", "/auth/confirm", "/api/voice/events"];
 
 export async function proxy(request: NextRequest) {
