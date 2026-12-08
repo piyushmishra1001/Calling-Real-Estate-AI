@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveCallIndustry } from "@/lib/product-industries";
-import { toWorker } from "@/lib/training";
+import { toWorker, LANGS } from "@/lib/training";
 
 const ENQUIRY = ["residential", "commercial"] as const;
 const TRAINING_COLS = "intro_line, tone_notes, dos, donts, pricing_reply, handover_line, meeting_options, hours_start, hours_end, cutoff_minutes, examples, agent, language";
@@ -35,9 +35,9 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
   const industry = resolution.industry;
 
   const { data: trainingRow } = await admin.from("agent_training").select(TRAINING_COLS).eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle();
-  const NEW_LANGS = ["mr-IN", "kn-IN", "gu-IN", "bn-IN"];
-  // The project's configured language wins for the four newer languages; English/Hindi follow the caller's choice as before.
-  const callLanguage = NEW_LANGS.includes(String(trainingRow?.language)) ? String(trainingRow?.language) : language;
+  // Explicit practice selection wins; project-default uses the saved training language.
+  const callLanguage = LANGS.some(([code]) => code === language) ? language :
+    LANGS.some(([code]) => code === trainingRow?.language) ? String(trainingRow?.language) : "en-IN";
   const session = (callId: string) => ({
     call_id: callId, org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id,
     customer_name: lead.name, company_name: proj.developer || proj.name || "the company", project_name: proj.name,

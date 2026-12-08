@@ -8,6 +8,7 @@ import { ActionForm } from "@/components/simple-form";
 import { LeadFields } from "@/components/lead-fields";
 import { BAND_LABEL, BAND_TONE, scoreLead, strongestVisitStatus } from "@/lib/insights/score";
 import { MANUAL_STATUSES } from "@/lib/lead-status";
+import { LANGS } from "@/lib/training";
 import { addNote, assignLead, startTestCall, createCallback, recordOptOut, requestVisit, updateLead, updateLeadDetails, deleteLead } from "../actions";
 import { DeleteButton } from "@/components/delete-button";
 
@@ -52,7 +53,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         subtitle={`${lead.phone} · ${proj?.name ?? ""}`}
         actions={<div className="flex flex-wrap items-center gap-2"><Badge tone={LEAD_TONE[lead.status] ?? "slate"}>{words(lead.status)}</Badge><Link href="/leads" className={btnGhost}>Back</Link>{s.role === "partner_admin" && <DeleteButton action={deleteLead} id={lead.id} label="Delete lead" confirm={`Delete ${lead.name}? This cannot be undone.`} />}</div>}
       />
-      {pageError && <div className="mb-4"><Notice tone="amber">{pageError}</Notice></div>}
+      {pageError && <div className="mb-4"><Notice tone="amber">{pageError}</Notice><Link href={`/leads/${id}`} className="mt-2 inline-block text-sm underline">Dismiss previous call error</Link></div>}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="About this lead">
@@ -182,11 +183,11 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             </Card>
           )}
           {lead.status !== "do_not_contact" && (
-            <Card title="Try Riya on this lead">
+            <Card title="Try the AI agent on this lead">
               <form action={startTestCall} className="space-y-2"><input type="hidden" name="id" value={id} />
-                <select name="language" className={input} defaultValue="en-IN" aria-label="Language"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select>
+                <label className={label} htmlFor="practice-language">Practice call language</label><select id="practice-language" name="language" className={input} defaultValue="project" aria-label="Language"><option value="project">Project default</option>{LANGS.map(([code, name]) => <option key={code} value={code}>{name}{code === "hi-IN" ? " / Hinglish" : ""}</option>)}</select>
                 <button className={btn}>Start a practice call</button>
-                <p className="text-xs text-slate-500">Riya talks to you in this browser using the project's live facts. No phone call is made. The practice transcript is saved here without changing the real lead status or creating follow-ups.</p></form>
+                <p className="text-xs text-slate-500">The selected project agent talks to you in this browser using the project's live facts. No phone call is made. The practice transcript is saved here without changing the real lead status or creating follow-ups.</p></form>
             </Card>
           )}
           <Card title="Follow-up">

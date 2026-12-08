@@ -12,6 +12,7 @@ import { parseLeadCsv, type RejectedRow } from "@/lib/csv-import";
 import { MANUAL_STATUSES } from "@/lib/lead-status";
 import { parseLeadForm } from "@/lib/lead-input";
 import { prepareCallSession } from "@/lib/voice/session-builder";
+import { LANGS } from "@/lib/training";
 
 export type ImportState =
   | undefined
@@ -277,8 +278,10 @@ export async function deleteLead(form: FormData) {
 export async function startTestCall(form: FormData) {
   const s = await requireRole("partner_admin", "partner_employee");
   const id = String(form.get("id") ?? "");
-  const language = form.get("language") === "hi-IN" ? "hi-IN" : "en-IN";
+  const language = String(form.get("language") ?? "project");
   const back = (msg: string): never => redirect(`/leads/${id}?error=${encodeURIComponent(msg)}`);
+
+  if (language !== "project" && !LANGS.some(([code]) => code === language)) back("Choose one of the supported call languages.");
 
   const base = (process.env.VOICE_WORKER_URL ?? "").replace(/\/$/, "");
   const secret = process.env.VOICE_WORKER_SECRET ?? "";
@@ -312,6 +315,6 @@ export async function startTestCall(form: FormData) {
     await admin.from("calls").update({ status: "failed" }).eq("id", call!.id);
     back(failure || "The voice worker did not return a call.");
   }
-  await audit(s, "call.test_started", "lead", lead.id, { call_id: call!.id, language, industry: session.industry, project_id: lead.project_id });
+  await audit(s, "call.test_started", "lead", lead.id, { call_id: call!.id, language: session.language, industry: session.industry, project_id: lead.project_id });
   redirect(`${base}/test/call?token=${encodeURIComponent(token)}`);
 }
