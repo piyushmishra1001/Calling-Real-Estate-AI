@@ -9,6 +9,7 @@ import { inviteUser } from "@/lib/invite";
 import { PLAN_PRESETS } from "@/lib/plans";
 import { validIndustry } from "@/lib/product-industries";
 import { friendlyError } from "@/lib/friendly-error";
+import { encryptJson } from "@/lib/telephony/crypto";
 import { MAX_TOPUP_PAISE, paiseToInr, rupeesToPaise } from "@/lib/wallet";
 
 export type AdminState = { error?: string; message?: string } | undefined;
@@ -318,4 +319,31 @@ export async function topUpWallet(_: AdminState, form: FormData): Promise<AdminS
   await audit(s, "wallet.topup", "organization", orgId, { amount_paise: paise, reference: ref || null });
   revalidatePath("/admin/wallets");
   return { message: `Added. New balance ${paiseToInr(data as number)}.` };
+}
+
+/** Saves a client's phone-line account. Credentials are encrypted here and can never be read back by any browser. */
+export async function saveTelephony(_: AdminState, form: FormData): Promise<AdminState> {
+  const s = await requireRole("super_admin");
+  const orgId = String(form.get("org_id"));
+  const f = (k: string) => String(form.get(k) ?? "").trim();
+  const callerId = f("caller_id").replace(/[\s-]/g, "");
+  if (!/^\+?[0-9]{8,15}$/.test(callerId)) return { error: "Enter the caller number (the KYC-verified number or ExoPhone) with digits only." };
+  const kyc = ["pending", "verified", "rejected"].includes(f("kyc_status")) ? f("kyc_status") : "pending";
+  const mode = f("mode") === "byot" ? "byot" : "platform";
+  const row: Record<string, unknown> = { org_id: orgId, provider: "exotel", mode, caller_id: callerId, kyc_status: kyc, updated_at: new Date().toISOString() };
+  // Credentials are optional on later edits: leave them blank to keep what is saved.
+  if (f("api_token")) {
+    if (!f("account_sid") || !f("api_key") || !f("flow_url")) return { error: "To change credentials fill account SID, API key, API token and the voice flow URL together." };
+    try {
+      row.credentials_enc = encryptJson({ accountSid: f("account_sid"), apiKey: f("api_key"), apiToken: f("api_token"), subdomain: f("subdomain") || undefined, flowUrl: f("flow_url") });
+    } catch {
+      return { error: "The server has no encryption key yet (TELEPHONY_ENC_KEY). Nothing was saved." };
+    }
+  }
+  const admin = createAdminClient();
+  const { error } = await admin.from("org_telephony").upsert(row, { onConflict: "org_id" });
+  if (error) return { error: friendlyError(error, "Could not save the phone line.") };
+  await audit(s, "telephony.save", "organization", orgId, { provider: "exotel", mode, kyc, credentials_changed: !!row.credentials_enc });
+  revalidatePath("/admin/telephony");
+  return { message: "Saved." };
 }

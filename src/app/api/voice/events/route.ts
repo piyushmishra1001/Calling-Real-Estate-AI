@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
   const admin = createAdminClient();
   // The call row must already exist and match every id the worker claims.
-  const { data: call } = await admin.from("calls").select("id, org_id, lead_id, project_id, ended_at, provider").eq("id", ev.call_id).maybeSingle();
+  const { data: call } = await admin.from("calls").select("id, org_id, lead_id, project_id, ended_at, provider, outcome, duration_seconds, connected, status").eq("id", ev.call_id).maybeSingle();
   if (!call) return NextResponse.json({ error: "unknown call" }, { status: 404 });
   if (call.org_id !== ev.org_id || call.lead_id !== ev.lead_id || call.project_id !== ev.project_id) {
     return NextResponse.json({ error: "call does not match" }, { status: 409 });
@@ -58,7 +58,10 @@ export async function POST(req: Request) {
       break;
     }
     case "call_ended": {
-      if (call.ended_at) break; // already applied
+      // Already applied by an earlier report from the worker? (The carrier may have closed the call record first; that is not "applied".)
+      const prior = (call.outcome ?? {}) as Record<string, unknown>;
+      if (prior.qualification_review) break;
+      const carrierSettled = prior.duration_source === "carrier_cdr";
       const spoke = ev.outcome !== "no_response";
       const q = ev.qualification;
       const qualified = ev.outcome === "interested" && q.interest === "yes" && q.fit === "match" && q.handoff_agreed === true && typeof q.evidence === "string" && !!q.evidence.trim();
@@ -71,14 +74,12 @@ export async function POST(req: Request) {
           if (error) return NextResponse.json({error:"handoff could not be saved"},{status:500});
         }
       }
-      const { error: saveError } = await admin.from("calls").update({
-        status: spoke ? "completed" : "no_response",
-        connected: spoke,
-        ended_at: new Date().toISOString(),
-        duration_seconds: ev.duration_seconds,
-        transcript: ev.transcript,
-        outcome: { outcome: ev.outcome, end_reason: ev.end_reason ?? null, qualification: ev.qualification, visit_requested: ev.visit_requested ?? null, callback_requested: ev.callback_requested ?? null, duration_source: practice ? "browser_test" : "worker_clock", qualification_review: qualified ? "suggested_match" : "not_validated" },
-      }).eq("id", call.id);
+      const outcomeJson = { ...prior, outcome: ev.outcome, end_reason: ev.end_reason ?? null, qualification: ev.qualification, visit_requested: ev.visit_requested ?? null, callback_requested: ev.callback_requested ?? null, duration_source: carrierSettled ? "carrier_cdr" : practice ? "browser_test" : "worker_clock", qualification_review: qualified ? "suggested_match" : "not_validated" };
+      // When the carrier already recorded the real duration and result, keep those; the worker only adds the transcript and what was said.
+      const patch = carrierSettled
+        ? { transcript: ev.transcript, outcome: outcomeJson }
+        : { status: spoke ? "completed" : "no_response", connected: spoke, ended_at: new Date().toISOString(), duration_seconds: ev.duration_seconds, transcript: ev.transcript, outcome: outcomeJson };
+      const { error: saveError } = await admin.from("calls").update(patch).eq("id", call.id);
       if (saveError) return NextResponse.json({error:"call record could not be saved"},{status:500});
       if (practice) break;
       // Charges only once the carrier has confirmed the duration; the wallet function ignores worker-clock-only calls and never charges twice.

@@ -1,0 +1,37 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { parseExotelStatus, statusKeyValid } from "@/lib/telephony/provider";
+
+export const runtime = "nodejs";
+
+/**
+ * The carrier's final report for a call. This is the ONLY source of billable duration.
+ * The link carries a per-call key (the carrier cannot sign), so a stranger cannot settle or charge a call.
+ */
+export async function POST(req: Request) {
+  const url = new URL(req.url);
+  const callId = url.searchParams.get("call") ?? "";
+  if (!/^[0-9a-f-]{36}$/.test(callId) || !statusKeyValid(process.env.VOICE_WORKER_SECRET ?? "", callId, url.searchParams.get("k") ?? "")) {
+    return NextResponse.json({ error: "unauthorised" }, { status: 401 });
+  }
+  const form = Object.fromEntries([...(await req.formData().catch(() => new FormData())).entries()].map(([k, v]) => [k, String(v)]));
+  const { result, durationSeconds } = parseExotelStatus(form);
+
+  const admin = createAdminClient();
+  const { data: call } = await admin.from("calls").select("id, campaign_id, lead_id, provider, outcome, ended_at").eq("id", callId).maybeSingle();
+  if (!call || !call.provider || call.provider === "browser_test") return NextResponse.json({ error: "unknown call" }, { status: 404 });
+  const prior = (call.outcome ?? {}) as Record<string, unknown>;
+  if (prior.duration_source === "carrier_cdr") return NextResponse.json({ ok: true, repeat: true });
+
+  const answered = result === "answered";
+  const status = answered ? "completed" : result === "no_answer" ? "no_response" : result;
+  const { error } = await admin.from("calls").update({
+    status, connected: answered, duration_seconds: durationSeconds, ended_at: call.ended_at ?? new Date().toISOString(),
+    outcome: { ...prior, duration_source: "carrier_cdr", carrier_result: result },
+  }).eq("id", callId);
+  if (error) return NextResponse.json({ error: "could not save" }, { status: 500 });
+
+  if (answered) await admin.rpc("wallet_charge_call", { p_call: callId });
+  if (call.campaign_id) await admin.rpc("finish_campaign_lead", { p_campaign: call.campaign_id, p_lead: call.lead_id, p_result: result, p_call: callId });
+  return NextResponse.json({ ok: true });
+}

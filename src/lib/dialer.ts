@@ -1,0 +1,74 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isWithinWindow, leadEligibility, type CallableLead } from "@/lib/campaign-safety";
+import { decryptJson } from "@/lib/telephony/crypto";
+import { ExotelProvider, statusKey, type ExotelCreds, type TelephonyProvider } from "@/lib/telephony/provider";
+import { prepareCallSession } from "@/lib/voice/session-builder";
+import { registerWithWorker } from "@/lib/voice/worker-client";
+
+export const MAX_CALL_SECONDS = 600; // hard cap: no single call runs longer than 10 minutes
+const PER_TICK = 5;
+
+export type TickReport = { campaigns: number; placed: number; skipped: Record<string, number> };
+
+function providerFor(row: { provider: string; credentials_enc: string | null }): TelephonyProvider | null {
+  if (!row.credentials_enc) return null;
+  const creds = decryptJson<ExotelCreds>(row.credentials_enc);
+  return row.provider === "exotel" ? new ExotelProvider(creds) : null;
+}
+
+/** One pass of the dialer. Run every minute by the scheduler. It only places calls for campaigns that are running, inside their window, funded and consented. */
+export async function runDialerTick(now = new Date(), site = process.env.NEXT_PUBLIC_SITE_URL ?? ""): Promise<TickReport> {
+  const admin = createAdminClient();
+  const report: TickReport = { campaigns: 0, placed: 0, skipped: {} };
+  const skip = (why: string) => { report.skipped[why] = (report.skipped[why] ?? 0) + 1; };
+  const secret = process.env.VOICE_WORKER_SECRET ?? "";
+
+  const { data: campaigns } = await admin.from("campaigns").select("id, org_id, project_id, window_start, window_end").eq("status", "running");
+  for (const c of campaigns ?? []) {
+    report.campaigns++;
+    if (!isWithinWindow(now, String(c.window_start).slice(0, 5), String(c.window_end).slice(0, 5))) { skip("outside_window"); continue; }
+    const gate = async () => ((await admin.rpc("can_start_call", { p_org: c.org_id })).data ?? { allowed: false, reason: "unknown" }) as { allowed: boolean; reason: string };
+    const g = await gate();
+    if (!g.allowed) { skip(g.reason); continue; }
+    const { data: tel } = await admin.from("org_telephony").select("provider, caller_id, kyc_status, credentials_enc").eq("org_id", c.org_id).maybeSingle();
+    if (!tel || tel.kyc_status !== "verified") { skip("telephony_not_verified"); continue; }
+    let provider: TelephonyProvider | null = null;
+    try { provider = providerFor(tel); } catch { /* wrong key or damaged credentials */ }
+    if (!provider) { skip("telephony_credentials_unusable"); continue; }
+
+    const { data: claimed } = await admin.rpc("claim_campaign_leads", { p_campaign: c.id, p_max: PER_TICK });
+    for (const row of (claimed ?? []) as { lead_id: string }[]) {
+      const finish = (result: string, callId?: string) => admin.rpc("finish_campaign_lead", { p_campaign: c.id, p_lead: row.lead_id, p_result: result, p_call: callId ?? null });
+
+      // Fresh checks right before dialling: consent, do-not-contact and opt-outs can change after a campaign starts.
+      const { data: lead } = await admin.from("leads").select("id, phone, status, consent_status, org_id, project_id").eq("id", row.lead_id).maybeSingle();
+      const { data: opt } = lead ? await admin.from("opt_outs").select("phone").eq("org_id", c.org_id).eq("phone", lead.phone).maybeSingle() : { data: null };
+      if (!lead || lead.org_id !== c.org_id || lead.project_id !== c.project_id) { await finish("failed"); skip("scope_mismatch"); continue; }
+      const elig = leadEligibility(lead as CallableLead, new Set(opt ? [lead.phone] : []));
+      if (!elig.eligible) { await finish("rejected"); skip(elig.reason); continue; }
+      if (!(await gate()).allowed) { await finish("failed"); skip("gate_closed"); continue; }
+
+      const prepared = await prepareCallSession(admin, admin, lead.id, "hi-IN");
+      if (!prepared.ok) { await finish("failed"); skip("not_ready"); continue; }
+
+      const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: c.org_id, lead_id: lead.id, project_id: c.project_id, campaign_id: c.id, provider: tel.provider, status: "initiated" }).select("id").single();
+      if (callErr || !call) { await finish("failed"); skip("call_row_refused"); continue; } // includes "already a live call for this lead"
+      const fail = async (why: string) => {
+        await admin.from("calls").update({ status: "failed", ended_at: new Date().toISOString(), outcome: { duration_source: "none", error: why } }).eq("id", call.id);
+        await finish("failed", call.id);
+        skip(why);
+      };
+
+      const reg = await registerWithWorker(prepared.session(call.id));
+      if (!reg.ok) { await fail("worker_unavailable"); continue; }
+      const placed = await provider.placeCall({
+        to: lead.phone, callerId: tel.caller_id, callId: call.id, streamToken: reg.token, maxSeconds: MAX_CALL_SECONDS,
+        statusUrl: `${site.replace(/\/$/, "")}/api/telephony/status?call=${call.id}&k=${statusKey(secret, call.id)}`,
+      });
+      if (!placed.ok) { await fail("carrier_refused"); continue; }
+      await admin.from("calls").update({ provider_call_id: placed.providerCallId }).eq("id", call.id);
+      report.placed++;
+    }
+  }
+  return report;
+}
