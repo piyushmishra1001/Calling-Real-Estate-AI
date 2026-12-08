@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { validIndustry, type Industry } from "@/lib/product-industries";
+import { resolveCallIndustry } from "@/lib/product-industries";
 import { toWorker } from "@/lib/training";
 
 const ENQUIRY = ["residential", "commercial"] as const;
@@ -24,29 +24,15 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
   const { data: kb } = await db.from("project_kb_versions").select("facts, faqs").eq("project_id", lead.project_id).eq("status", "approved").maybeSingle();
   if (!kb) return { ok: false, error: "This project has no approved knowledge base yet. Add and approve the project facts first." };
 
-  const asText = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
+  const asText = (v: unknown): string => (typeof v === "string" ? v : JSON.stringify(v) ?? "");
   const facts = Object.fromEntries(Object.entries((kb.facts ?? {}) as Record<string, unknown>).map(([k, v]) => [k, asText(v)]));
   const faqs = Array.isArray(kb.faqs) ? (kb.faqs as { q?: unknown; a?: unknown }[]).filter((f) => f.q && f.a).map((f) => ({ q: asText(f.q), a: asText(f.a) })) : [];
 
-  // Never silently fall back to property sales for missing or legacy industry values.
+  // Resolve against this lead's project and published knowledge only; never a client-wide default.
   if (!proj?.name) return { ok: false, error: "This lead has no accessible product. Check its product assignment." };
-  const category = String(proj.category ?? "").trim();
-  const declared = category.startsWith("industry:") ? category.slice(9) : null;
-  const hasGeneralKnowledge = !!facts.product_information?.trim();
-  const hasPropertyKnowledge = ["configurations", "possession", "siteVisitAddress"].some((k) => !!facts[k]?.trim());
-  let industry: Industry;
-  if (declared !== null) {
-    if (!validIndustry(declared)) return { ok: false, error: "This product has an invalid industry. Ask Super Admin to correct it." };
-    industry = declared;
-    if (industry === "real_estate" && hasGeneralKnowledge) return { ok: false, error: "The approved knowledge is for a general product but this project is marked real estate. Correct the industry before calling." };
-    if (industry !== "real_estate" && !hasGeneralKnowledge) return { ok: false, error: "This product needs approved general product information before a call. Upload or approve the correct product knowledge." };
-  } else if (hasGeneralKnowledge && !hasPropertyKnowledge) {
-    industry = "other";
-  } else if (!hasGeneralKnowledge && hasPropertyKnowledge && /^(residential|commercial|mixed use|mixed-use|real estate|real_estate|property)$/i.test(category)) {
-    industry = "real_estate";
-  } else {
-    return { ok: false, error: "The industry or approved product knowledge is ambiguous. Ask Super Admin to confirm the product industry and approve the correct facts. No call was started." };
-  }
+  const resolution = resolveCallIndustry(proj.category, (kb.facts ?? {}) as Record<string, unknown>, kb.faqs);
+  if (!resolution.ok) return resolution;
+  const industry = resolution.industry;
 
   const { data: trainingRow } = await admin.from("agent_training").select(TRAINING_COLS).eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle();
   const NEW_LANGS = ["mr-IN", "kn-IN", "gu-IN", "bn-IN"];
