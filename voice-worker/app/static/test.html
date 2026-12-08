@@ -90,7 +90,7 @@ async function start() {
     setStatus("Connected. Riya will speak first.");
     go.disabled = false; go.textContent = "End call"; go.className = "stop";
     let frames = 0;
-    node.port.onmessage = (e) => { if (ws.readyState === 1) { ws.send(JSON.stringify({ event: "media", media: { payload: b64(e.data) } })); if (++frames === 1) setStatus("Connected. Microphone audio is being sent."); } };
+    node.port.onmessage = (e) => { if (ws.readyState === 1) { ws.send(JSON.stringify({ event: "media", media: { payload: b64(e.data) } })); if (++frames === 1 && !providerError) setStatus("Connected. Microphone audio is being sent."); } };
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
