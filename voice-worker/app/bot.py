@@ -252,7 +252,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         user_params=LLMUserAggregatorParams(
             vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.25, stop_secs=0.5, min_volume=0.5)),
             # Fixed, predictable turn-taking instead of the default ML turn model, which waited 2-3 s after a short "hmm".
-            # A customer needs 3+ words to interrupt Riya, so one "hmm" or a cough no longer cuts her off.
+            # Wait for a final transcript before interrupting; partial recognition of background noise can cut off audio.
+            # The safety guard still handles explicit opt-outs and refusals before turn detection.
             user_turn_strategies=UserTurnStrategies(
                 start=[MinWordsUserTurnStartStrategy(min_words=3, use_interim=False)],
                 stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.65)],
