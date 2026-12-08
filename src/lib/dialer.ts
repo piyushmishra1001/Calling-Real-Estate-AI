@@ -48,7 +48,7 @@ export async function runDialerTick(now = new Date(), site = process.env.NEXT_PU
       if (!elig.eligible) { await finish("rejected"); skip(elig.reason); continue; }
       if (!(await gate()).allowed) { await finish("failed"); skip("gate_closed"); continue; }
 
-      const prepared = await prepareCallSession(admin, admin, lead.id, "hi-IN");
+      const prepared = await prepareCallSession(admin, admin, lead.id, "project");
       if (!prepared.ok) { await finish("failed"); skip("not_ready"); continue; }
 
       const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: c.org_id, lead_id: lead.id, project_id: c.project_id, campaign_id: c.id, provider: tel.provider, status: "initiated" }).select("id").single();
