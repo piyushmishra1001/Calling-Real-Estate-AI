@@ -4,7 +4,7 @@ import { BRAND, DESCRIPTION, SITE_URL, TAGLINE } from "@/components/site/config"
 import "./globals.css";
 
 
-export const viewport: Viewport = { themeColor: "#FBF9F5", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#FAF9F4", width: "device-width", initialScale: 1 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

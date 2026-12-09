@@ -10,6 +10,7 @@ const PAGES: { path: string; changeFrequency: "weekly" | "monthly" | "yearly"; p
   { path: "/appointment-booking", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
   { path: "/real-estate", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
+  { path: "/acceptable-use", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
 ];
 
