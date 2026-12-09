@@ -39,7 +39,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         <div className="demo-panel">
           <button type="button" className="demo-x" onClick={close} aria-label="Close"><i className="ri-close-line" aria-hidden="true" /></button>
           <p className="eyebrow">Book a demo</p>
-          <h2 id="demo-title">See Riya on your own leads.</h2>
+          <h2 id="demo-title">See our agents on your own leads.</h2>
           <p className="demo-sub">Leave your name and number. We will call you to arrange a short, personal demo. No payment needed.</p>
           <PilotForm key={round} autoFocus onDone={close} />
         </div>

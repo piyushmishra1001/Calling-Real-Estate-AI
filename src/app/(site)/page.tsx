@@ -1,3 +1,4 @@
+import { AGENTS } from "@/components/site/agents";
 import type { Metadata } from "next";
 import { Calculator } from "@/components/landing/Calculator";
 import { DemoCall } from "@/components/landing/DemoCall";
@@ -21,7 +22,7 @@ const problems = [
 
 const abilities = [
   ["ri-translate-2", "Speaks their language", "English and Hindi, switching with the customer. More Indian languages are in testing."],
-  ["ri-book-open-line", "Knows your business", "Upload a brochure or share approved facts. Riya answers from those facts and nothing else."],
+  ["ri-book-open-line", "Knows your business", "Upload a brochure or share approved facts. Your agent answers from those facts and nothing else."],
   ["ri-chat-check-line", "Asks the right questions", "Short, natural questions, one at a time, to understand what the customer is really looking for."],
   ["ri-user-star-line", "Hands over to a person", "Warm leads are passed to your team, with a requested visit or manager call and the whole conversation attached."],
   ["ri-shield-check-line", "Respects the customer", "Stops when asked, never pretends to be human, and never promises what your team has not approved."],
@@ -30,15 +31,15 @@ const abilities = [
 
 const steps = [
   ["Add your knowledge", "Upload a text-based brochure or share the facts customers ask about. We turn them into a clear fact sheet."],
-  ["Approve it", "A named person on your team reviews and approves the facts. Until then, Riya does not call for that project."],
-  ["Riya starts the conversation", "She calls the enquiry, answers their questions from your facts and asks about their needs."],
+  ["Approve it", "A named person on your team reviews and approves the facts. Until then, no agent calls for that project."],
+  ["The agent starts the conversation", "It calls the enquiry, answers their questions from your facts and asks about their needs."],
   ["Your team takes over", "Warm leads appear in your workspace with the outcome and transcript, ready for a confirmed visit or meeting."],
 ] as const;
 
 const trust = [
-  ["ri-book-open-line", "Grounded in your facts", "Riya uses only information you have approved. For anything else she says a colleague will follow up."],
-  ["ri-user-follow-line", "A person confirms", "Riya requests visits and meetings. Your team confirms them, so no customer is promised something you have not agreed to."],
-  ["ri-hand-heart-line", "Consent and opt-out", "The workspace checks consent and opt-outs before campaign calls, and Riya ends politely when someone asks her to stop."],
+  ["ri-book-open-line", "Grounded in your facts", "Your agent uses only information you have approved. For anything else it says a colleague will follow up."],
+  ["ri-user-follow-line", "A person confirms", "The agent requests visits and meetings. Your team confirms them, so no customer is promised something you have not agreed to."],
+  ["ri-hand-heart-line", "Consent and opt-out", "The workspace checks consent and opt-outs before campaign calls, and the agent ends politely when someone asks it to stop."],
   ["ri-lock-2-line", "Separated by business", "Each organisation's leads, calls and knowledge are separated from everyone else's, with roles for your team."],
 ] as const;
 
@@ -48,7 +49,7 @@ export default function Home() {
       <JsonLd data={[
         { "@context": "https://schema.org", "@type": "Organization", name: BRAND, url: SITE_URL, logo: `${SITE_URL}/icon.svg`, areaServed: "IN", description: DESCRIPTION },
         { "@context": "https://schema.org", "@type": "WebSite", name: BRAND, url: SITE_URL, inLanguage: "en-IN" },
-        { "@context": "https://schema.org", "@type": "SoftwareApplication", name: `${BRAND} Riya`, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: DESCRIPTION, url: SITE_URL, inLanguage: ["en-IN", "hi-IN"] },
+        { "@context": "https://schema.org", "@type": "SoftwareApplication", name: `${BRAND} voice agents`, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: DESCRIPTION, url: SITE_URL, inLanguage: ["en-IN", "hi-IN"] },
         { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       ]} />
 
@@ -56,7 +57,7 @@ export default function Home() {
         <div className="hero-copy">
           <p className="status-pill"><span className="status-dot" /> Now onboarding early pilot customers</p>
           <h1>Call every lead while they are <em>still interested.</em></h1>
-          <p className="lead">Riya is an AI voice agent that phones your new enquiries in Hindi and English, answers from facts you have approved, and hands warm leads to your team with the conversation attached.</p>
+          <p className="lead">Riya, Arjun and Meera are AI voice agents that phone your new enquiries in Hindi and English, answer from facts you have approved, and hand warm leads to your team with the conversation attached.</p>
           <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><a className="btn btn-line btn-lg" href="#how">See how it works</a></div>
           <ul className="ticks"><li>Hindi and English</li><li>Answers only from your approved facts</li><li>Your team confirms every visit</li></ul>
         </div>
@@ -66,11 +67,12 @@ export default function Home() {
       <section className="problem" id="problem"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">The problem</span><h2>Enquiries do not wait. Teams cannot call everyone.</h2></div><p className="lead">Every new enquiry is a customer who is interested right now. Most teams lose some of them in the gap between interest and the first good conversation.</p></div>
         <div className="cards3">{problems.map(([icon, t, c]) => <article className="card-plain" key={t}><i className={icon} aria-hidden="true" /><h3>{t}</h3><p>{c}</p></article>)}</div>
-        <p className="bridge"><span>So we built Riya.</span> She takes the first conversation, so your people can spend their time on the customers who are ready to talk.</p>
+        <p className="bridge"><span>So we built voice agents.</span> They take the first conversation, so your people can spend their time on the customers who are ready to talk.</p>
       </div></section>
 
       <section className="meet" id="meet"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Meet Riya</span><h2>A first conversation that never gets skipped.</h2></div><p className="lead">Riya sounds like a helpful member of your team. She is polite, brief and prepared, and she knows where her job ends and your team&rsquo;s begins.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>A first conversation that never gets skipped.</h2></div><p className="lead">Choose the agent that suits your brand. Each one is polite, brief and prepared, and knows where its job ends and your team&rsquo;s begins.</p></div>
+        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p></article>)}</div>
         <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 
@@ -112,7 +114,7 @@ export default function Home() {
       </div></section>
 
       <section id="trust" className="band"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Trust by design</span><h2>Your business. Your rules.</h2></div><p className="lead">A voice agent speaks in your name. These are built into how Riya and the workspace work, not settings to remember.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Trust by design</span><h2>Your business. Your rules.</h2></div><p className="lead">A voice agent speaks in your name. These are built into how our agents and the workspace work, not settings to remember.</p></div>
         <div className="grid4">{trust.map(([icon, t, c]) => <article className="principle" key={t}><i className={icon} aria-hidden="true" /><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 
@@ -132,7 +134,7 @@ export default function Home() {
       </div></section>
 
       <section className="final"><div className="wrap">
-        <div className="final-card"><div><h2>Meet your next sales agent.</h2><p>Tell us about your business and we will arrange a short, personal demo of Riya on a project like yours.</p></div><BookDemo className="btn btn-accent btn-lg" where="final">Book a demo <span aria-hidden="true">→</span></BookDemo></div>
+        <div className="final-card"><div><h2>Meet your next sales agent.</h2><p>Tell us about your business and we will arrange a short, personal demo of our agents on a project like yours.</p></div><BookDemo className="btn btn-accent btn-lg" where="final">Book a demo <span aria-hidden="true">→</span></BookDemo></div>
       </div></section>
     </>
   );

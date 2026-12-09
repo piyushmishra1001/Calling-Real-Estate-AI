@@ -15,7 +15,7 @@ export function PilotForm({ autoFocus = false, onDone }: { autoFocus?: boolean; 
         <ol className="next">
           <li>One of us reads your request personally.</li>
           <li>We call or WhatsApp you on the number you gave.</li>
-          <li>We agree one project to try Riya on, and show you the calls.</li>
+          <li>We agree one project to try our agents on, and show you the calls.</li>
         </ol>
         {onDone && <button type="button" className="btn btn-line" onClick={onDone}>Close</button>}
       </div>

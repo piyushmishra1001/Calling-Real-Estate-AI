@@ -2,7 +2,6 @@
 
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { friendlyError } from "@/lib/friendly-error";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { CONSENT_TEXT, MAX_PER_IP_PER_HOUR, hashIp, validatePilotRequest } from "@/lib/pilot-request";
 
@@ -20,6 +19,9 @@ export async function requestPilot(_: PilotState, form: FormData): Promise<Pilot
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
   const ipHash = hashIp(ip);
 
+  const line = `${check.value.name} · ${check.value.phone}${check.value.interest ? ` · ${check.value.interest}` : ""}`;
+  const notify = process.env.NOTIFY_EMAIL;
+  let saved = false;
   try {
     const admin = createAdminClient();
     const since = new Date(Date.now() - 3_600_000).toISOString();
@@ -30,15 +32,26 @@ export async function requestPilot(_: PilotState, form: FormData): Promise<Pilot
       name: check.value.name, phone: check.value.phone, interest: check.value.interest,
       source: "website", consent_text: CONSENT_TEXT, ip_hash: ipHash,
     });
-    if (error) return { error: friendlyError(error, "We could not save your request. Please try again in a minute.") };
+    if (error) console.error("[pilot_requests] insert failed:", error.message);
+    else saved = true;
   } catch (e) {
-    return { error: friendlyError(e, "We could not save your request. Please try again in a minute.") };
+    console.error("[pilot_requests] save failed:", e instanceof Error ? e.message : e);
   }
 
-  const to = process.env.NOTIFY_EMAIL;
-  if (to && emailConfigured()) {
-    const line = `${check.value.name} · ${check.value.phone}${check.value.interest ? ` · ${check.value.interest}` : ""}`;
-    void sendEmail({ to, subject: "New pilot request", text: line, html: `<p>New pilot request:</p><p>${line.replace(/[<>&]/g, "")}</p>` }).catch(() => {});
+  if (!saved) {
+    // The database is not reachable or not set up. Do not lose the lead: send it by email if we can, otherwise tell the visitor honestly.
+    // Visitors never see internal setup messages.
+    let mailed = false;
+    if (notify && emailConfigured()) {
+      const r = await sendEmail({ to: notify, subject: "New demo request (not saved to database)", text: line, html: `<p>New demo request (database save failed):</p><p>${line.replace(/[<>&]/g, "")}</p>` });
+      mailed = r.ok;
+    }
+    if (!mailed) return { error: "Sorry, we could not send your request just now. Please try again in a few minutes." };
+    return { done: { name: check.value.name.split(" ")[0] } };
+  }
+
+  if (notify && emailConfigured()) {
+    void sendEmail({ to: notify, subject: "New pilot request", text: line, html: `<p>New pilot request:</p><p>${line.replace(/[<>&]/g, "")}</p>` }).catch(() => {});
   }
   return { done: { name: check.value.name.split(" ")[0] } };
 }

@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AGENTS } from "@/components/site/agents";
 import { INDUSTRIES } from "./industries";
 
 /** An example call that plays itself once it is on screen, then shows the record it leaves on the lead. */
 export function DemoCall() {
   const [ind, setInd] = useState(0);
+  const [agent, setAgent] = useState(0);
+  const agentName = AGENTS[agent].name;
+  const say = (t: string) => t.replace(/Riya/g, agentName);
   const industry = INDUSTRIES[ind];
   const TURNS = industry.turns;
   const [shown, setShown] = useState(2);
@@ -57,13 +61,19 @@ export function DemoCall() {
           </button>
         ))}
       </div>
+      <div className="inds agents" role="tablist" aria-label="Choose an agent">
+        <span className="inds-label">Agent</span>
+        {AGENTS.map((a, i) => (
+          <button key={a.key} type="button" role="tab" aria-selected={i === agent} className={i === agent ? "on" : ""} onClick={() => { started.current = true; setAgent(i); setRun((r) => r + 1); }}>{a.name}</button>
+        ))}
+      </div>
       <div className={`wave ${speaking ? "live" : ""}`} aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 9) * 0.08}s` }} />)}</div>
       <div className="chat" ref={chat} aria-live="polite" role="log" tabIndex={0} aria-label="Example conversation transcript">
         {TURNS.slice(0, shown).map((t, i) => (
-          <div key={i} className={`bubble ${t.who}`}><span className="who">{t.who === "riya" ? "Riya" : industry.who}</span>{t.text}</div>
+          <div key={i} className={`bubble ${t.who}`}><span className="who">{t.who === "riya" ? agentName : industry.who}</span>{say(t.text)}</div>
         ))}
         {typing && shown < TURNS.length && (
-          <div className={`bubble ${TURNS[shown].who}`}><span className="who">{TURNS[shown].who === "riya" ? "Riya" : industry.who}</span><span className="dots" aria-label="speaking"><i /><i /><i /></span></div>
+          <div className={`bubble ${TURNS[shown].who}`}><span className="who">{TURNS[shown].who === "riya" ? agentName : industry.who}</span><span className="dots" aria-label="speaking"><i /><i /><i /></span></div>
         )}
       </div>
       {done && (

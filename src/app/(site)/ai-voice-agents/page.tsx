@@ -2,11 +2,12 @@ import { SolutionPage, solutionMetadata, type Solution } from "@/components/site
 
 const S: Solution = {
   path: "/ai-voice-agents", title: "AI voice agents for sales teams", metaTitle: "AI voice agents for sales teams",
-  description: "Riya is an AI voice agent that speaks with your leads in Hindi and English, answers from approved facts and hands warm leads to your sales team.",
-  lead: "Meet Riya, a voice agent that handles the first conversation so your team can handle the second.", serviceType: "AI voice agent",
+  description: "Riya, Arjun and Meera are AI voice agents that speak with your leads in Hindi and English, answer from approved facts and hand warm leads to your sales team.",
+  lead: "Meet Riya, Arjun and Meera: voice agents that handle the first conversation so your team can handle the second.", serviceType: "AI voice agent",
   sections: [
-    { h: "What Riya does on a call", items: [["Introduces herself", "by name and company, and checks it is a good time."], ["Understands the need", "with one short question at a time."], ["Answers from your facts", "and says a colleague will follow up on anything else."], ["Records the next step", "such as a callback or a visit request."]] },
-    { h: "Voices and languages", p: "Riya speaks English and Hindi and switches with the customer. You can choose between a few voices and personas. Other Indian languages are in testing and are not yet offered to customers." },
+    { h: "Choose your agent", items: [["Riya", "a female voice."], ["Arjun", "a male voice, with Hindi forms to match."], ["Meera", "a second female voice."]] },
+    { h: "What each agent does on a call", items: [["Introduces herself", "by name and company, and checks it is a good time."], ["Understands the need", "with one short question at a time."], ["Answers from your facts", "and says a colleague will follow up on anything else."], ["Records the next step", "such as a callback or a visit request."]] },
+    { h: "Voices and languages", p: "The agents speak English and Hindi and switch with the customer. All three share the same facts and rules and differ in name and voice. Other Indian languages are in testing and are not yet offered to customers." },
     { h: "Honest by design", p: "The agent does not invent prices, offers or promises. If a customer asks whether they are speaking to an AI, it says so." },
   ],
   qa: [["Can it replace my sales team?", "No. It handles first contact and follow-up. Your team closes."], ["Can I hear it first?", "Yes. Book a demo and we will play it on a sample project, or on your own leads."]],
