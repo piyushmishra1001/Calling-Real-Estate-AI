@@ -43,7 +43,6 @@ const ROLE_LABEL: Record<Role, string> = {
   client_viewer: "Client",
 };
 
-export const metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
