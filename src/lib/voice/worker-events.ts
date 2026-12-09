@@ -43,6 +43,7 @@ export const workerEvent = z.discriminatedUnion("type", [
     usage: z.object({
       stt_seconds: z.number().min(0).max(1e5), tts_chars: z.number().min(0).max(1e7), llm_in_tokens: z.number().min(0).max(1e8), llm_out_tokens: z.number().min(0).max(1e8),
       stt_cost_inr: z.number().min(0).max(1e5).nullable(), tts_cost_inr: z.number().min(0).max(1e5).nullable(), llm_cost_inr: z.number().min(0).max(1e5).nullable(),
+      tts_model: z.string().max(40).optional(), tts_chars_per_minute: z.number().nullable().optional(), ai_cost_inr: z.number().nullable().optional(), ai_cost_inr_per_minute: z.number().nullable().optional(), rates_source: z.string().max(40).optional(),
     }).optional(),
   }),
 ]);

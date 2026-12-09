@@ -118,14 +118,14 @@ describe("campaign safety", () => {
 });
 
 describe("voice cost accounting", () => {
-  it("matches the brief's worked examples (Rs 0.89 and Rs 1.29 at 400 and 800 chars/min)", () => {
-    expect(speechCostPerMinute(400)).toBe(0.89);
-    expect(speechCostPerMinute(800)).toBe(1.29);
+  it("speech cost per minute at Sarvam's published Bulbul v4 Flash price (Rs 20 per 10K chars): Rs 1.29 at 400 chars/min, Rs 2.09 at 800", () => {
+    expect(speechCostPerMinute(400)).toBe(1.29);
+    expect(speechCostPerMinute(800)).toBe(2.09);
     expect(targetInrPerMinute(PUBLISHED_SARVAM_PRICING)).toBeCloseTo(1.7);
   });
   it("prices STT, TTS and LLM tokens separately", () => {
     const c = costOfCall({ connected: true, sttBilledSeconds: 60, ttsCharacters: 400, llmInputTokens: 1_000_000, llmOutputTokens: 0, connectedSeconds: 60, telephonyInr: 0.5 });
-    expect([c.stt, c.tts, c.llm]).toEqual([0.49, 0.4, 29.28]);
+    expect([c.stt, c.tts, c.llm]).toEqual([0.49, 0.8, 10]);
     expect(c.total).toBeCloseTo(c.ai + 0.5, 3);
   });
   const call = (o: Partial<CallUsage> = {}): CallUsage => ({ connected: true, sttBilledSeconds: 60, ttsCharacters: 400, llmInputTokens: 0, llmOutputTokens: 0, connectedSeconds: 60, ...o });
@@ -139,7 +139,7 @@ describe("voice cost accounting", () => {
     expect(s.failedCalls).toBe(1);
     expect(s.retries).toBe(1);
     expect(s.connectedMinutes).toBe(1);
-    expect(s.aiInr).toBeCloseTo(0.89 + 0.1, 3);
+    expect(s.aiInr).toBeCloseTo(1.29 + 0.2, 3);
   });
   it("reports met / not met only once the sample is large enough", () => {
     expect(summarizeCosts(Array.from({ length: 100 }, () => call())).targetStatus).toBe("met");

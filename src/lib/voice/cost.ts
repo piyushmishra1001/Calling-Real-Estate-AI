@@ -14,9 +14,9 @@ export type Pricing = {
 
 export const PUBLISHED_SARVAM_PRICING: Pricing = {
   sttPerAudioMinute: 0.49,
-  ttsPer1000Chars: 1, // Bulbul v4 Flash; v3 is 3
-  llmInputPerMillionTokens: 29.28, // Sarvam 105B
-  llmOutputPerMillionTokens: 73.2,
+  ttsPer1000Chars: 2, // Bulbul v4 Flash pay-as-you-go ₹20 per 10K chars (v3 is ₹30); Sarvam pricing page, 2026-12-09
+  llmInputPerMillionTokens: 10, // Sarvam 105B Chat (introductory through end of 2026)
+  llmOutputPerMillionTokens: 25,
   fxInrPerUsd: 85,
   targetUsdPerMinute: 0.02,
 };

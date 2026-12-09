@@ -26,6 +26,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.services.llm_service import FunctionCallParams
 from pipecat.services.sarvam.stt import SarvamSTTService, SarvamRealtimeSTTService
 from pipecat.transcriptions.language import Language
+from .economy import SpeechBudget
 from .metering import Usage, UsageMeter, summarise
 from .persona import get_persona, personalise
 from pipecat.services.sarvam.tts import SarvamTTSService
@@ -222,7 +223,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         voice = {"riya": "ritu_hi_customer", "arjun": "rahul_hi_conversational", "meera": "priya_hi_recovery"}[persona.key]
     tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
         model=model, voice=voice, language=languages[session.language],
-        pace=1.0, temperature=0.7, min_buffer_size=40, max_chunk_length=250))
+        pace=1.0, temperature=0.7, min_buffer_size=30, max_chunk_length=int(os.environ.get("TTS_MAX_CHUNK_CHARS", "120"))))
     llm = _build_llm(settings)
 
     holder: dict[str, PipelineTask] = {}
@@ -275,14 +276,21 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
 
     recovery = RecoveryGuard(state, speak, speak_and_end, fail_call)
     usage = Usage()
-    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, tts, UsageMeter(usage), transport.output(), aggregators.assistant()])
-    task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=sample_rate, audio_out_sample_rate=sample_rate, enable_usage_metrics=True))
+    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, SpeechBudget(), tts, UsageMeter(usage), transport.output(), aggregators.assistant()])
+    task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=sample_rate, audio_out_sample_rate=sample_rate, enable_usage_metrics=True),
+                        idle_timeout_secs=float(os.environ.get("VOICE_IDLE_TIMEOUT_SECS", "40")))
     holder["task"] = task
 
     @transport.event_handler("on_client_connected")
     async def _connected(_t, _c):
         started["at"] = time.monotonic()
         await task.queue_frames([TTSSpeakFrame(personalise(opening_line(language=session.language, company=session.company_name, project=session.project_name, customer_name=session.customer_name, industry=session.industry, brand=session.client_brand), get_persona(session.agent)))])
+
+    @task.event_handler("on_idle_timeout")
+    async def _idle(_task):
+        # Nobody has spoken for the whole window (voicemail, a left-open tab): stop paying for silence.
+        state.end_reason = state.end_reason or "customer_silent"
+        logger.info("Ending call after {}s of silence", os.environ.get("VOICE_IDLE_TIMEOUT_SECS", "40"))
 
     @transport.event_handler("on_client_disconnected")
     async def _disconnected(_t, _c):
@@ -304,7 +312,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             "visit_requested": state.visit_requested,
             "callback_requested": state.callback_requested if isinstance(state.callback_requested, dict) else None,
             "transcript": build_transcript(context.get_messages()),
-            "usage": summarise(usage, connected_seconds),
+            "usage": summarise(usage, connected_seconds, tts_model=model),
         }
         if not await events.send(report):
             logger.error("call_ended event was not acknowledged by the app for call {}", session.call_id)

@@ -85,7 +85,7 @@ def test_answer_questions_before_scheduling_and_never_repeat_the_slot_prompt(ses
     assert "Never ask the same scheduling question in consecutive turns" in p
     assert "answer with useful, new approved information" in p
     assert "THE SLOT IS MANDATORY" not in p
-    assert 'say "we", "our"' in p and "ONE question per turn" in p and "Avoid a word limit" in p
+    assert 'say "we", "our"' in p and "ONE question per turn" in p and "Short does not mean empty" in p
 
 
 def test_partner_training_shapes_the_prompt_but_stays_below_the_rules(session):
