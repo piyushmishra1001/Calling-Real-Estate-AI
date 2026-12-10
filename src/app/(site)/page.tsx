@@ -1,4 +1,7 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { AGENTS } from "@/components/site/agents";
+import { INDUSTRY_PAGES, hrefFor } from "@/components/site/industry-pages";
 import type { Metadata } from "next";
 import { Calculator } from "@/components/landing/Calculator";
 import { DemoCall } from "@/components/landing/DemoCall";
@@ -6,7 +9,7 @@ import { BookDemo } from "@/components/site/DemoProvider";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Mark } from "@/components/site/Mark";
 import { BRAND, DESCRIPTION, SITE_URL } from "@/components/site/config";
-import { FAQ, SOLUTIONS } from "@/components/site/content";
+import { FAQ } from "@/components/site/content";
 
 export const metadata: Metadata = {
   title: { absolute: `${BRAND}: AI voice agent that calls your leads in Hindi and English` },
@@ -16,7 +19,7 @@ export const metadata: Metadata = {
 
 const problems = [
   ["ri-timer-flash-line", "The first call comes late", "A customer who enquired this morning is comparing other options by evening. Manual calling rarely keeps up with new enquiries."],
-  ["ri-repeat-line", "The same questions, all day", "Your best people spend hours answering the same basics about location, configurations and timelines."],
+  ["ri-repeat-line", "The same questions, all day", "Your best people spend hours answering the same basics about price, features and timelines."],
   ["ri-file-unknow-line", "Nothing on record", "Notes live in notebooks and chats. When someone leaves your team, what the customer said leaves with them."],
 ] as const;
 
@@ -24,16 +27,16 @@ const abilities = [
   ["ri-translate-2", "Speaks their language", "English and Hindi, switching with the customer. More Indian languages are in testing."],
   ["ri-book-open-line", "Knows your business", "Upload a brochure or share approved facts. Your agent answers from those facts and nothing else."],
   ["ri-chat-check-line", "Asks the right questions", "Short, natural questions, one at a time, to understand what the customer is really looking for."],
-  ["ri-user-star-line", "Hands over to a person", "Warm leads are passed to your team, with a requested visit or manager call and the whole conversation attached."],
+  ["ri-user-star-line", "Hands over to a person", "Warm leads are passed to your team, with a requested appointment, visit or callback and the whole conversation attached."],
   ["ri-shield-check-line", "Respects the customer", "Stops when asked, never pretends to be human, and never promises what your team has not approved."],
   ["ri-file-list-3-line", "Records everything", "Every call's outcome and transcript is saved on the lead, so nothing depends on someone's memory."],
 ] as const;
 
 const steps = [
-  ["Add your knowledge", "Upload a text-based brochure or share the facts customers ask about. We turn them into a clear fact sheet."],
+  ["Add your knowledge", "Upload a brochure, price list or FAQ, or share the facts customers ask about. We turn them into a clear fact sheet."],
   ["Approve it", "A named person on your team reviews and approves the facts. Until then, no agent calls for that project."],
   ["The agent starts the conversation", "It calls the enquiry, answers their questions from your facts and asks about their needs."],
-  ["Your team takes over", "Warm leads appear in your workspace with the outcome and transcript, ready for a confirmed visit or meeting."],
+  ["Your team takes over", "Warm leads appear in your workspace with the outcome and transcript, ready for a confirmed booking or meeting."],
 ] as const;
 
 const trust = [
@@ -42,6 +45,8 @@ const trust = [
   ["ri-hand-heart-line", "Consent and opt-out", "The workspace checks consent and opt-outs before campaign calls, and the agent ends politely when someone asks it to stop."],
   ["ri-lock-2-line", "Separated by business", "Each organisation's leads, calls and knowledge are separated from everyone else's, with roles for your team."],
 ] as const;
+
+const hasSample = (key: string) => existsSync(join(process.cwd(), "public", "voices", `${key}.wav`));
 
 export default function Home() {
   return (
@@ -55,11 +60,11 @@ export default function Home() {
 
       <section className="hero"><div className="wrap hero-grid">
         <div className="hero-copy">
-          <p className="status-pill"><span className="status-dot" /> Now onboarding early pilot customers</p>
+          <p className="status-pill"><span className="status-dot" /> AI voice agents for Indian businesses</p>
           <h1>Call every lead while they are <em>still interested.</em></h1>
           <p className="lead">Riya, Arjun and Meera are AI voice agents that phone your new enquiries in Hindi and English, answer from facts you have approved, and hand warm leads to your team with the conversation attached.</p>
           <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><a className="btn btn-line btn-lg" href="#how">See how it works</a></div>
-          <ul className="ticks"><li>Hindi and English</li><li>Answers only from your approved facts</li><li>Your team confirms every visit</li></ul>
+          <ul className="ticks"><li>Hindi and English</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
         </div>
         <div id="product" className="hero-demo"><DemoCall /><p className="sim-note">Simulated conversation, not a live call or recording.</p></div>
       </div></section>
@@ -72,12 +77,12 @@ export default function Home() {
 
       <section className="meet" id="meet"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>A first conversation that never gets skipped.</h2></div><p className="lead">Choose the agent that suits your brand. Each one is polite, brief and prepared, and knows where its job ends and your team&rsquo;s begins.</p></div>
-        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p></article>)}</div>
+        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p>{hasSample(a.key) && <div className="hear"><audio controls preload="none" src={`/voices/${a.key}.wav`} aria-label={`Hear ${a.name}`} /></div>}</article>)}</div>
         <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 
       <section id="how" className="how"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">How it works</span><h2>From your brochure to a confirmed visit.</h2></div><p className="lead">Your business information is the foundation of every conversation. Setup is mostly one upload and one approval.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">How it works</span><h2>From your information to a booked next step.</h2></div><p className="lead">Your business information is the foundation of every conversation. Setup is mostly one upload and one approval.</p></div>
         <ol className="steps">{steps.map(([t, c], i) => <li className="step" key={t}><span className="step-no">0{i + 1}</span><h3>{t}</h3><p>{c}</p></li>)}</ol>
       </div></section>
 
@@ -90,22 +95,20 @@ export default function Home() {
           </div></div>
         <div className="mock" role="img" aria-label="Illustrative sales workspace with sample data">
           <div className="mock-top"><Mark /><strong>Sales workspace</strong><span>Sample data</span></div>
-          <div className="mock-body"><aside aria-hidden="true"><span className="selected"><i className="ri-dashboard-line" /> Overview</span><span><i className="ri-team-line" /> Leads</span><span><i className="ri-building-line" /> Projects</span><span><i className="ri-phone-line" /> Calls</span><span><i className="ri-calendar-line" /> Visits</span></aside>
+          <div className="mock-body"><aside aria-hidden="true"><span className="selected"><i className="ri-dashboard-line" /> Overview</span><span><i className="ri-team-line" /> Leads</span><span><i className="ri-building-line" /> Campaigns</span><span><i className="ri-phone-line" /> Calls</span><span><i className="ri-calendar-line" /> Visits</span></aside>
             <div className="mock-main">
               <div className="mock-heading"><strong>Today&rsquo;s activity</strong><span>Illustrative</span></div>
-              <div className="mock-kpis"><div><small>Calls reviewed</small><b>48</b></div><div><small>Qualified leads</small><b>16</b></div><div><small>Visit requests</small><b>7</b></div></div>
-              <div className="mock-table"><div className="mock-row heading"><span>Customer</span><span>Outcome</span></div>{[["Aarav M.", "Visit requested"], ["Neha S.", "Callback requested"], ["Rohan K.", "Qualified"], ["Meera P.", "Visit requested"]].map(([n, o]) => <div className="mock-row" key={n}><span><i className="ri-user-3-line" />{n}</span><span className="mock-status">{o}</span></div>)}</div>
-              <div className="mock-detail"><i className="ri-file-list-3-line" /><div><strong>Latest call summary</strong><p>Looking for a 2 BHK. Prefers a weekend visit. Team to confirm availability.</p></div></div>
+              <div className="mock-kpis"><div><small>Calls reviewed</small><b>48</b></div><div><small>Qualified leads</small><b>16</b></div><div><small>Callbacks requested</small><b>7</b></div></div>
+              <div className="mock-table"><div className="mock-row heading"><span>Customer</span><span>Outcome</span></div>{[["Aarav M.", "Callback requested"], ["Neha S.", "Callback requested"], ["Rohan K.", "Qualified"], ["Meera P.", "Callback requested"]].map(([n, o]) => <div className="mock-row" key={n}><span><i className="ri-user-3-line" />{n}</span><span className="mock-status">{o}</span></div>)}</div>
+              <div className="mock-detail"><i className="ri-file-list-3-line" /><div><strong>Latest call summary</strong><p>Interested in the annual plan. Prefers a callback this evening. Team to confirm the time.</p></div></div>
             </div></div>
         </div>
       </div></section>
 
       <section id="who" className="solutions"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Solutions</span><h2>Built around your business.</h2></div><p className="lead">Start with real estate, or explore a tailored pilot for your industry.</p></div>
-        <div className="solution-list">{SOLUTIONS.map((s) => {
-          const body = <><i className={s.icon} aria-hidden="true" /><div><h3>{s.title}</h3><p>{s.copy}</p></div><span className="chip">{s.tag}</span></>;
-          return s.href ? <a className="solution link" key={s.title} href={s.href}>{body}</a> : <article className="solution" key={s.title}>{body}</article>;
-        })}</div>
+        <div className="section-intro"><div><span className="eyebrow">Industries</span><h2>For every team that talks to customers.</h2></div><p className="lead">Pick your industry to see what the agent does for it, what it hands to your team and what it will never do.</p></div>
+        <div className="ind-grid">{INDUSTRY_PAGES.map((i) => <a className="ind-card" key={i.slug} href={hrefFor(i)}><i className={i.icon} aria-hidden="true" /><h3>{i.name}</h3><p>{i.card}</p><span className="more">See how it works <span aria-hidden="true">→</span></span></a>)}</div>
+        <p className="ind-more">Do not see your industry? <BookDemo className="" where="industries">Tell us what you need</BookDemo>, and we will show you how an agent would handle it.</p>
       </div></section>
 
       <section id="save" className="value"><div className="wrap">
@@ -129,12 +132,12 @@ export default function Home() {
       </div></section>
 
       <section id="faq" className="faq"><div className="wrap faq-grid">
-        <div><span className="eyebrow">Good to know</span><h2>Questions, answered.</h2><p className="lead">Something else on your mind? Book a demo and ask us directly.</p></div>
+        <div className="faq-head"><span className="eyebrow">Good to know</span><h2>Questions, answered.</h2><p className="lead">Something else on your mind? Book a demo and ask us directly.</p></div>
         <div className="faq-list">{FAQ.map(([q, a]) => <details key={q}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
       </div></section>
 
       <section className="final"><div className="wrap">
-        <div className="final-card"><div><h2>Meet your next sales agent.</h2><p>Tell us about your business and we will arrange a short, personal demo of our agents on a project like yours.</p></div><BookDemo className="btn btn-accent btn-lg" where="final">Book a demo <span aria-hidden="true">→</span></BookDemo></div>
+        <div className="final-card"><div><h2>Meet your next sales agent.</h2><p>Tell us about your business and we will arrange a short, personal demo of our agents on a use case like yours.</p></div><BookDemo className="btn btn-accent btn-lg" where="final">Book a demo <span aria-hidden="true">→</span></BookDemo></div>
       </div></section>
     </>
   );

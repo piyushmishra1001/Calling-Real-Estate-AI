@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: `${BRAND}: ${TAGLINE}`, template: `%s | ${BRAND}` },
   description: DESCRIPTION,
   applicationName: BRAND,
-  keywords: ["AI voice agent", "AI calling agent India", "AI caller for real estate", "Hindi AI voice bot", "lead follow-up automation", "AI calling CRM", "site visit booking AI"],
+  keywords: ["AI voice agent", "AI calling agent India", "AI caller for real estate", "AI voice agent for insurance", "AI voice bot for banks and NBFC", "AI customer support calls India", "Hindi AI voice bot", "lead follow-up automation", "AI calling CRM", "site visit booking AI"],
   authors: [{ name: BRAND }],
   alternates: { canonical: "/" },
   openGraph: { type: "website", locale: "en_IN", url: "/", siteName: BRAND, title: `${BRAND}: ${TAGLINE}`, description: DESCRIPTION },

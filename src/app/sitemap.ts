@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/components/site/config";
+import { INDUSTRY_PAGES } from "@/components/site/industry-pages";
 
 // Update `lastModified` whenever a page's content really changes. Only public pages belong here.
 const PAGES: { path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified: string }[] = [
@@ -14,6 +15,8 @@ const PAGES: { path: string; changeFrequency: "weekly" | "monthly" | "yearly"; p
   { path: "/terms", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
 ];
 
+const INDUSTRIES = INDUSTRY_PAGES.filter((i) => i.slug !== "real-estate").map((i) => ({ path: `/industries/${i.slug}`, changeFrequency: "monthly" as const, priority: 0.7, lastModified: "2026-12-10" }));
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  return PAGES.map((p) => ({ url: `${SITE_URL}${p.path === "/" ? "" : p.path}`, lastModified: new Date(p.lastModified), changeFrequency: p.changeFrequency, priority: p.priority }));
+  return [...PAGES, ...INDUSTRIES].map((p) => ({ url: `${SITE_URL}${p.path === "/" ? "" : p.path}`, lastModified: new Date(p.lastModified), changeFrequency: p.changeFrequency, priority: p.priority }));
 }

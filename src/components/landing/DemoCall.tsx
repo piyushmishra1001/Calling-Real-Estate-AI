@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AGENTS } from "@/components/site/agents";
 import { INDUSTRIES } from "./industries";
 
-/** An example call that plays itself once it is on screen, then shows the record it leaves on the lead. */
+/** A simulated call that plays by itself once it is on screen, shows the record it leaves on the lead, then starts again. */
 export function DemoCall() {
   const [ind, setInd] = useState(0);
   const [agent, setAgent] = useState(0);
@@ -34,6 +34,8 @@ export function DemoCall() {
       timers.current.push(setTimeout(() => { setTyping(false); setShown(i + 1); }, t));
       t += 700;
     });
+    // Nobody has to press anything: after a pause on the finished record, the conversation starts again.
+    timers.current.push(setTimeout(() => setRun((r) => r + 1), t + 7000));
   }, [TURNS]);
 
   useEffect(() => {
@@ -52,23 +54,24 @@ export function DemoCall() {
   const done = shown >= TURNS.length;
   const speaking = typing || (!done && shown > 0);
   return (
-    <div className="card call" ref={root} aria-label="Example call and the record it leaves">
-      <div className="cap"><span>{industry.place} · simulated</span><button type="button" className="replay" onClick={() => { started.current = true; setRun((r) => r + 1); }}>{done ? "Replay example" : "Play example"}</button></div>
-      <div className="inds" role="tablist" aria-label="Choose an industry">
-        {INDUSTRIES.map((x, i) => (
-          <button key={x.id} type="button" role="tab" aria-selected={i === ind} className={i === ind ? "on" : ""} onClick={() => { started.current = true; setInd(i); setRun((r) => r + 1); }}>
-            {x.name}
-          </button>
-        ))}
-      </div>
+    <div className="card call" ref={root} aria-label="Simulated call and the record it leaves">
+      <div className="cap"><span>{industry.place} · simulated call</span><span className="live-dot" aria-hidden="true" /></div>
       <div className="inds agents" role="tablist" aria-label="Choose an agent">
         <span className="inds-label">Agent</span>
         {AGENTS.map((a, i) => (
           <button key={a.key} type="button" role="tab" aria-selected={i === agent} className={i === agent ? "on" : ""} onClick={() => { started.current = true; setAgent(i); setRun((r) => r + 1); }}>{a.name}</button>
         ))}
       </div>
+      <div className="inds" role="tablist" aria-label="Choose an industry">
+        <span className="inds-label">Industry</span>
+        {INDUSTRIES.map((x, i) => (
+          <button key={x.id} type="button" role="tab" aria-selected={i === ind} className={i === ind ? "on" : ""} onClick={() => { started.current = true; setInd(i); setRun((r) => r + 1); }}>
+            {x.name}
+          </button>
+        ))}
+      </div>
       <div className={`wave ${speaking ? "live" : ""}`} aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 9) * 0.08}s` }} />)}</div>
-      <div className="chat" ref={chat} aria-live="polite" role="log" tabIndex={0} aria-label="Example conversation transcript">
+      <div className="chat" ref={chat} aria-live="polite" role="log" tabIndex={0} aria-label="Conversation transcript">
         {TURNS.slice(0, shown).map((t, i) => (
           <div key={i} className={`bubble ${t.who}`}><span className="who">{t.who === "riya" ? agentName : industry.who}</span>{say(t.text)}</div>
         ))}
@@ -78,12 +81,12 @@ export function DemoCall() {
       </div>
       {done && (
         <div className="record">
-          <b><span aria-hidden="true">✓</span> Example CRM outcome</b>
+          <b><span aria-hidden="true">✓</span> Saved on the lead</b>
           <dl>
             <dt>Result</dt><dd><span className="tag">{industry.outcome}</span></dd>
             <dt>Slot</dt><dd>{industry.slot}</dd>
             <dt>Next</dt><dd>{industry.next}</dd>
-            <dt>Proof</dt><dd>Illustrative transcript and call length</dd>
+            <dt>Saved</dt><dd>Transcript and call outcome</dd>
           </dl>
         </div>
       )}

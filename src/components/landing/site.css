@@ -95,7 +95,6 @@
 .vl .record b{display:flex;align-items:center;gap:8px;color:var(--ok)}
 .vl .record dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px}.vl .record dt{color:var(--muted)}.vl .record dd{margin:0;font-weight:500;min-width:0}
 .vl .tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 11px;border-radius:999px;background:#fff;color:var(--ok);border:1px solid #BFE3D0}
-.vl .replay{font:600 13px var(--text);color:var(--brand);background:var(--surface);border:1px solid var(--line-2);border-radius:999px;padding:7px 14px;cursor:pointer;min-height:36px}.vl .replay:hover{border-color:var(--brand)}
 
 /* section intros: one pattern, used everywhere */
 .vl .section-intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,5vw,72px);align-items:end;margin-bottom:var(--gap-head)}
@@ -280,3 +279,23 @@ html.vl-lock{overflow:hidden}
 .vl .agent-card .avatar{width:52px;height:52px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font:600 22px var(--display)}
 .vl .agent-card h3{margin-top:6px}.vl .agent-card .voice{font-size:13px;font-weight:600;color:var(--brand)}.vl .agent-card p{color:var(--muted);font-size:15px}
 @media (max-width:860px){.vl .agents-row{grid-template-columns:minmax(0,1fr)}}
+.vl .live-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 0 var(--brand-line);animation:vlpulse 1.8s ease-out infinite}
+@keyframes vlpulse{0%{box-shadow:0 0 0 0 var(--brand-line)}100%{box-shadow:0 0 0 10px transparent}}
+@media(prefers-reduced-motion:reduce){.vl .live-dot{animation:none}}
+/* faq: one heading on top, the questions below it */
+.vl .faq-grid{display:block;max-width:860px;margin-inline:auto}
+.vl .faq-head{text-align:center;margin-bottom:clamp(24px,4vw,40px)}
+.vl .faq-head .lead{margin:14px auto 0;max-width:56ch}
+/* industries */
+.vl .ind-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1000px){.vl .ind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.vl .ind-grid{grid-template-columns:minmax(0,1fr)}}
+.vl .ind-card{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--paper);text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.vl .ind-card:hover{border-color:var(--brand);transform:translateY(-2px)}
+.vl .ind-card>i{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--brand-soft);color:var(--brand);font-size:22px}
+.vl .ind-card h3{font-size:18px}.vl .ind-card p{color:var(--muted);font-size:15px;flex:1}
+.vl .ind-card .more{font-weight:600;font-size:14px;color:var(--brand)}
+.vl .ind-more{margin-top:28px;text-align:center;color:var(--muted)}
+.vl .ind-more a,.vl .ind-more button{font:inherit;font-weight:600;color:var(--brand);background:none;border:0;cursor:pointer;text-decoration:underline;padding:0}
+/* agent voice samples */
+.vl .hear{margin-top:12px}.vl .hear audio{width:100%;height:36px}

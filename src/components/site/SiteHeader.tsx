@@ -5,7 +5,7 @@ import { BookDemo } from "./DemoProvider";
 import { Mark } from "./Mark";
 import { BRAND } from "./config";
 
-const LINKS: [string, string][] = [["/#product", "Product"], ["/#how", "How it works"], ["/#who", "Solutions"], ["/#pricing", "Pricing"], ["/#faq", "FAQ"]];
+const LINKS: [string, string][] = [["/#product", "Product"], ["/#how", "How it works"], ["/#who", "Industries"], ["/#pricing", "Pricing"], ["/#faq", "FAQ"]];
 
 export function SiteHeader() {
   const [menu, setMenu] = useState(false);

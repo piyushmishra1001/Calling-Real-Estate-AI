@@ -1,4 +1,4 @@
-/** Example conversations for the website. Names and companies are made up, and every call ends well. */
+/** Demo conversations for the website. Names and companies are made up, and every call ends well. */
 export type Turn = { who: "riya" | "cust"; text: string };
 export type Industry = {
   id: string; name: string; icon: string; status: "built" | "pilot";
@@ -8,9 +8,36 @@ export type Industry = {
 
 export const INDUSTRIES: Industry[] = [
   {
+    id: "sales", name: "Sales teams", icon: "📈", status: "built",
+    job: "Calls new enquiries, finds out what they need and passes warm leads to your closers.",
+    outcome: "Qualified, callback requested", slot: "Today, 5 pm", next: "Your closer calls with the conversation in hand", who: "Customer", place: "Sample sales team",
+    turns: [
+      { who: "riya", text: "Hello Mr Kapoor, I am Riya, an AI assistant calling for Sample Software about the demo you asked for this morning. Is now a good time?" },
+      { who: "cust", text: "Yes, we are looking for a tool for our sales team." },
+      { who: "riya", text: "Great. About how many people would use it, and when are you hoping to start?" },
+      { who: "cust", text: "Around twelve people, and we want to start this month." },
+      { who: "riya", text: "Thank you, I have that noted. Our specialist can show you exactly how it works. Would today at 5 pm suit you?" },
+      { who: "cust", text: "Yes, five is fine." },
+      { who: "riya", text: "Done. I have requested a call today at 5 pm, and a colleague will confirm. Thank you, Mr Kapoor!" },
+    ],
+  },
+  {
+    id: "insurance", name: "Insurance", icon: "🛡️", status: "built",
+    job: "Follows up quote requests and renewals, and books a call with your advisor. Gives only the lines you approve.",
+    outcome: "Advisor call requested", slot: "Tomorrow, 11 am", next: "Your advisor confirms the time", who: "Customer", place: "Sample insurance advisor",
+    note: "Riya does not give policy advice or quote premiums unless you give her approved lines.",
+    turns: [
+      { who: "riya", text: "Hello Mrs Rao, I am Riya, an AI assistant calling for Sample Insurance. Your family health plan is due for renewal next month. Is now a good time for a minute?" },
+      { who: "cust", text: "Yes, I wanted to ask about that." },
+      { who: "riya", text: "Of course. Our advisor can go through the renewal and any changes with you. Would tomorrow at 11 suit you?" },
+      { who: "cust", text: "Eleven is good." },
+      { who: "riya", text: "Lovely. I have requested tomorrow at 11 and our advisor will confirm. Thank you, Mrs Rao!" },
+    ],
+  },
+  {
     id: "property", name: "Real estate", icon: "🏠", status: "built",
     job: "Calls new enquiries, answers questions about the project, and requests a site visit.",
-    outcome: "Site visit requested", slot: "Monday, 6 PM", next: "Your team confirms the time", who: "Buyer", place: "Example call · sample project",
+    outcome: "Site visit requested", slot: "Monday, 6 PM", next: "Your team confirms the time", who: "Buyer", place: "Sample project",
     turns: [
       { who: "riya", text: "Hi Mr Shah, I’m Riya, the AI property assistant for Lakeview Residences. Are you still exploring a new home?" },
       { who: "cust", text: "Yes, a two-bedroom home. Connectivity is important to me." },
@@ -22,9 +49,9 @@ export const INDUSTRIES: Industry[] = [
     ],
   },
   {
-    id: "finance", name: "Loans and finance", icon: "💳", status: "pilot",
+    id: "finance", name: "Banking and loans", icon: "💳", status: "pilot",
     job: "Follows up loan and card enquiries and books a call with your advisor. Gives only the lines you approve.",
-    outcome: "Advisor call requested", slot: "Tomorrow morning", next: "Your advisor confirms the time", who: "Customer", place: "Example call · sample lender",
+    outcome: "Advisor call requested", slot: "Tomorrow morning", next: "Your advisor confirms the time", who: "Customer", place: "Sample lender",
     note: "Riya does not give financial advice or quote rates unless you give her approved lines.",
     turns: [
       { who: "riya", text: "Hello Ms Iyer, I am Riya, an AI assistant calling for Sample Finance about the personal loan enquiry you made yesterday. Is now a good time for a minute?" },
@@ -37,7 +64,7 @@ export const INDUSTRIES: Industry[] = [
   {
     id: "support", name: "Customer support", icon: "🎧", status: "pilot",
     job: "Calls back customers who raised a request, confirms the problem, and books the visit or callback they need.",
-    outcome: "Service visit requested", slot: "Tomorrow, 10 to 12", next: "Your team confirms the technician", who: "Customer", place: "Example call · sample service team",
+    outcome: "Service visit requested", slot: "Tomorrow, 10 to 12", next: "Your team confirms the technician", who: "Customer", place: "Sample service team",
     turns: [
       { who: "riya", text: "Hello Mr Khan, I am Riya, an AI assistant calling from Sample Appliances about your service request for the washing machine. Is now a good time?" },
       { who: "cust", text: "Yes, it is not draining water." },
@@ -49,7 +76,7 @@ export const INDUSTRIES: Industry[] = [
   {
     id: "education", name: "Education", icon: "🎓", status: "pilot",
     job: "Calls admission enquiries, answers common questions about the course, and books a counselling session.",
-    outcome: "Counselling session requested", slot: "Saturday, 11 am", next: "Your counsellor confirms the time", who: "Parent", place: "Example call · sample institute",
+    outcome: "Counselling session requested", slot: "Saturday, 11 am", next: "Your counsellor confirms the time", who: "Parent", place: "Sample institute",
     turns: [
       { who: "riya", text: "Hello Mrs Nair, I am Riya, an AI assistant calling for Sample Institute about your enquiry on the data analytics course. Is now a good time?" },
       { who: "cust", text: "Yes. I would like to know more for my son." },
@@ -61,7 +88,7 @@ export const INDUSTRIES: Industry[] = [
   {
     id: "health", name: "Clinics", icon: "🩺", status: "pilot",
     job: "Calls patients to book check-ups and follow-ups, and reminds them of appointments.",
-    outcome: "Appointment requested", slot: "Thursday, 5 pm", next: "Your front desk confirms the slot", who: "Patient", place: "Example call · sample clinic",
+    outcome: "Appointment requested", slot: "Thursday, 5 pm", next: "Your front desk confirms the slot", who: "Patient", place: "Sample clinic",
     note: "Riya does not give medical advice.",
     turns: [
       { who: "riya", text: "Hello Mr Desai, I am Riya, an AI assistant calling for Sample Clinic about the health check-up you asked about. Is now a good time?" },
@@ -74,7 +101,7 @@ export const INDUSTRIES: Industry[] = [
   {
     id: "store", name: "Online stores", icon: "📦", status: "pilot",
     job: "Confirms cash-on-delivery orders and helps customers finish the order they started.",
-    outcome: "Order preference recorded", slot: "Delivery on Friday", next: "Your team confirms dispatch", who: "Customer", place: "Example call · sample store",
+    outcome: "Order preference recorded", slot: "Delivery on Friday", next: "Your team confirms dispatch", who: "Customer", place: "Sample store",
     turns: [
       { who: "riya", text: "Hello Ms Gupta, I am Riya, an AI assistant calling for Sample Store to confirm your cash-on-delivery order. Is now a good time?" },
       { who: "cust", text: "Yes, go ahead." },
