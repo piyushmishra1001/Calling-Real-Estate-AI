@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Notice, PageHeader, Stat, btn, btnDanger, btnGhost, words } from "@/components/ui";
 import { inr, num, pct } from "@/lib/format";
 import { costPerAttendedVisit } from "@/lib/voice/cost";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { setCampaignStatus, startCampaign } from "../actions";
 
 export default async function CampaignPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ [k: string]: string | string[] | undefined }> }) {
@@ -35,7 +36,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   return (
     <>
       <PageHeader title={c.name} subtitle={`${proj?.name} · window ${String(c.window_start).slice(0, 5)}–${String(c.window_end).slice(0, 5)} IST`} actions={<Badge tone={c.status === "running" ? "green" : c.status === "stopped" ? "red" : "amber"}>{words(c.status)}</Badge>} />
-      <div className="mb-4"><Notice tone="blue">No telephony provider is connected yet, so starting a campaign queues eligible leads but <strong>does not place any calls</strong>.</Notice></div>
+      {c.status === "running" && <div className="mb-4"><Notice tone="blue">Calls are placed automatically inside the calling window. This page refreshes every 20 seconds.</Notice><AutoRefresh /></div>}
       {blocked.length > 0 && <div className="mb-4"><Notice tone="red"><div className="font-medium">This campaign cannot start:</div><ul className="list-disc pl-5">{blocked.map((b) => <li key={b}>{b}</li>)}</ul></Notice></div>}
       <div className="mb-4 flex flex-wrap gap-2">
         {canStart && <form action={startCampaign}><input type="hidden" name="id" value={id} /><button className={btn}>{c.status === "paused" ? "Resume" : "Start campaign"}</button></form>}

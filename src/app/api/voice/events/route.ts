@@ -1,3 +1,4 @@
+import { emitWebhook } from "@/lib/webhooks";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { istToIso, leadStatusForCallEnd, PROTECTED_LEAD_STATUSES, verifySignature, workerEvent } from "@/lib/voice/worker-events";
@@ -90,6 +91,7 @@ export async function POST(req: Request) {
       if (practice) break;
       // Charges only once the carrier has confirmed the duration; the wallet function ignores worker-clock-only calls and never charges twice.
       await admin.rpc("wallet_charge_call", { p_call: call.id });
+      await emitWebhook(call.org_id, "call.completed", { call_id: call.id, lead_id: lead.id, project_id: call.project_id, outcome: ev.outcome, duration_seconds: ev.duration_seconds, connected: spoke });
       await admin.from("lead_activities").insert({ org_id: call.org_id, lead_id: lead.id, kind: "ai_call", payload: { outcome: ev.outcome, duration_seconds: ev.duration_seconds } });
       const next = leadStatusForCallEnd(ev);
       if (next && !PROTECTED_LEAD_STATUSES.includes(lead.status) && next !== lead.status) {
