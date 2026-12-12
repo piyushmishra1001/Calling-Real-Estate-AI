@@ -104,7 +104,7 @@ async function SuperAdminDashboard() {
       <PageHeader title="Platform overview" subtitle="Totals only. Each partner's customer records stay private to them." />
       <ApprovalsCard role="super_admin" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Partners using Crari" value={num(st.partners_active)} hint={`${st.partners_suspended} paused or switched off`} />
+        <Stat label="Partners using CallWale" value={num(st.partners_active)} hint={`${st.partners_suspended} paused or switched off`} />
         <Stat label="Projects" value={num(st.projects)} />
         <Stat label="Leads" value={num(st.leads)} />
         <Stat label="Partners with AI calling" value={num(withLimit)} />
@@ -155,7 +155,7 @@ async function PartnerDashboard({ orgId, calling }: { orgId: string; calling: bo
     <>
       <PageHeader title="Good to see you" subtitle="Here is what needs you today." />
       <ApprovalsCard role="partner_admin" />
-      {level === 100 && <div className="mb-4"><Notice tone="amber">You have used all of this month&apos;s AI minutes, so AI calling is paused. Ask Crari to add more minutes.</Notice></div>}
+      {level === 100 && <div className="mb-4"><Notice tone="amber">You have used all of this month&apos;s AI minutes, so AI calling is paused. Ask CallWale to add more minutes.</Notice></div>}
       {level === 85 && <div className="mb-4"><Notice tone="amber">85% of this month&apos;s AI minutes are used.</Notice></div>}
       {level === 70 && <div className="mb-4"><Notice tone="blue">70% of this month&apos;s AI minutes are used.</Notice></div>}
       <DoNext />

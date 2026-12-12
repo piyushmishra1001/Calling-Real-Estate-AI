@@ -29,8 +29,8 @@ export default async function CallingPage() {
       <PageHeader title="Calling controls" />
       <Card title="Emergency kill switch">
         <p className="mb-3 text-sm text-slate-700">When on, no partner can start or continue AI calling. Use it if something is going wrong.</p>
-        <form action={setKillSwitch} className="flex items-center gap-3">
-          <Badge tone={on ? "red" : "green"}>{on ? "CALLING PAUSED" : "Calling enabled"}</Badge>
+        <form action={setKillSwitch} className="flex flex-wrap items-center gap-3">
+          <span className={`inline-flex min-h-10 items-center gap-2 rounded-[10px] px-4 text-sm font-semibold ring-1 ring-inset ${on ? "bg-red-50 text-red-700 ring-red-200" : "bg-emerald-50 text-emerald-700 ring-emerald-200"}`}><span className={`h-2 w-2 rounded-full ${on ? "bg-red-500" : "bg-emerald-500"}`} />{on ? "Calling paused" : "Calling enabled"}</span>
           <button name="on" value={String(!on)} className={on ? btn : btnDanger}>{on ? "Resume calling" : "Stop all calling now"}</button>
         </form>
       </Card>
