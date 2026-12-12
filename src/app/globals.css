@@ -123,3 +123,21 @@ main a:not([class*="rounded"]):hover { text-decoration: underline; text-underlin
   table.stack td:first-child::before { content: none; }
   table.stack tbody tr:hover td { background: transparent; }
 }
+
+/* Tables inside the app: one consistent look. Unlayered on purpose so it replaces the one-off paddings
+   individual pages used to set. Alignment utilities (text-right, text-center) still win. */
+main table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+main table th, main table td { padding: 0.625rem 0.875rem; vertical-align: middle; }
+main table th { background: var(--surface-sunken); color: var(--text-body); font-size: 0.75rem; font-weight: 500; white-space: nowrap; border-bottom: 1px solid var(--border-subtle); }
+main table th:not(.text-right):not(.text-center) { text-align: left; }
+main table td { border-bottom: 1px solid var(--border-subtle); }
+main table tbody tr:last-child td { border-bottom: 0; }
+main table tbody tr:hover td { background: color-mix(in srgb, var(--surface-sunken) 60%, transparent); }
+main table :is(th, td):first-child { padding-left: 1rem; }
+main table :is(th, td):last-child { padding-right: 1rem; }
+main table thead th:first-child { border-top-left-radius: 10px; }
+main table thead th:last-child { border-top-right-radius: 10px; }
+
+/* A form row with a button next to its fields: the button lines up with the inputs, not the labels. */
+main form.flex.items-center { align-items: center; }
+main :is(h1, h2, h3) { text-wrap: balance; }
