@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CRM_ONLY_PATHS } from "@/lib/plans";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 import { redirect } from "next/navigation";
@@ -59,7 +60,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     const { data: o, error } = await supabase.from("organizations").select("brand_name, brand_color, brand_logo_url, hide_powered_by, white_label_enabled").eq("id", session.orgId).maybeSingle();
     if (!error && o) brand = { name: o.brand_name, color: safeBrandColor(o.brand_color), logo: safeLogoUrl(o.brand_logo_url), hide: !!o.hide_powered_by, enabled: !!o.white_label_enabled };
   }
-  const links = NAV.filter((n) => n.roles.includes(session.role) && (!n.calling || session.callingEnabled) && (n.href !== "/branding" || brand.enabled));
+  let callingOnly = false;
+  if (session.orgId && session.role !== "super_admin") {
+    const { data: ent } = await supabase.from("org_entitlements").select("plan").eq("org_id", session.orgId).maybeSingle();
+    callingOnly = ent?.plan === "calling";
+  }
+  const links = NAV.filter((n) => n.roles.includes(session.role) && (!n.calling || session.callingEnabled) && (n.href !== "/branding" || brand.enabled) && !(callingOnly && CRM_ONLY_PATHS.includes(n.href)));
 
   const items = links.map(({ href, label, icon, group, primary }) => ({ href, label, icon, group, primary }));
   const who = session.fullName ?? session.email;

@@ -28,3 +28,15 @@ describe("signature", () => {
     expect(s.startsWith("sha256=")).toBe(true);
   });
 });
+
+import { CRM_ONLY_PATHS, PLAN_PRESETS, planOptionLabel } from "@/lib/plans";
+describe("calling-only plan", () => {
+  it("is offered first and labelled pay as you go", () => {
+    expect(Object.keys(PLAN_PRESETS)[0]).toBe("calling");
+    expect(planOptionLabel(PLAN_PRESETS.calling)).toContain("pay as you go");
+  });
+  it("hides CRM-only pages", () => {
+    expect(CRM_ONLY_PATHS).toContain("/insights");
+    expect(CRM_ONLY_PATHS).not.toContain("/run");
+  });
+});

@@ -26,8 +26,12 @@ export async function inviteUser(args: { orgId: string; email: string; role: "pa
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Enter a valid email address." };
   const admin = createAdminClient();
 
-  const { data: existing } = await admin.from("profiles").select("id").ilike("email", email).maybeSingle();
-  if (existing) return { ok: false, error: "That person already has an account." };
+  const { data: existing } = await admin.from("profiles").select("id, org_id, role, is_active").ilike("email", email).maybeSingle();
+  if (existing) {
+    const { data: org } = existing.org_id ? await admin.from("organizations").select("name").eq("id", existing.org_id).maybeSingle() : { data: null };
+    const where = existing.org_id === args.orgId ? "this organisation" : org?.name ? `“${org.name}”` : "another organisation";
+    return { ok: false, error: `${email} already has a login in ${where}. One login belongs to one organisation. Remove that login first (Partners, then the Remove button beside the person), or use a different email.` };
+  }
 
   // Replace any earlier pending invitation for this address and organisation.
   await admin.from("invitations").delete().eq("org_id", args.orgId).ilike("email", email).is("accepted_at", null);

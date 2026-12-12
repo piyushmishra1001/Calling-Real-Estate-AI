@@ -23,8 +23,8 @@ export function ActionForm({
   return (
     <form action={formAction} className={className}>
       {children}
-      {state?.error && <div className="col-span-full"><Notice tone="red">{state.error}</Notice></div>}
-      {state?.message && <div className="col-span-full"><Notice tone="green"><Linked text={state.message} /></Notice></div>}
+      {state?.error && <div className="col-span-full w-full basis-full"><Notice tone="red">{state.error}</Notice></div>}
+      {state?.message && <div className="col-span-full w-full basis-full"><Notice tone="green"><Linked text={state.message} /></Notice></div>}
       <div className="col-span-full sm:col-auto"><button className={btn} disabled={pending}>{pending ? "Please wait…" : submit}</button></div>
     </form>
   );

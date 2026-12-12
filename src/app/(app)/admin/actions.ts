@@ -29,12 +29,27 @@ export async function createPartner(_: AdminState, form: FormData): Promise<Admi
   if (error || !org) return { error: friendlyError(error, "Could not create the partner.") };
   await supabase.from("org_entitlements").update({ plan, included_minutes: preset.minutes, seats: preset.seats, monthly_minute_limit: preset.minutes, daily_call_limit: preset.dailyCalls }).eq("org_id", org.id);
 
+  // Optional one-form onboarding: price per minute and opening credit (both can be set later under Client wallets).
+  const price = rupeesToPaise(String(form.get("price_per_min") ?? "")) ;
+  const credit = rupeesToPaise(String(form.get("opening_credit") ?? ""));
+  const admin = createAdminClient();
+  const notes: string[] = [];
+  if (price && price > 0 && price <= 100000) {
+    const { error: pe } = await admin.rpc("wallet_set_price", { p_org: org.id, p_price_paise: price, p_low_paise: price * 20 });
+    if (pe) notes.push("The price per minute could not be saved: set it under Client wallets."); 
+    else if (credit && credit > 0 && credit <= MAX_TOPUP_PAISE) {
+      const { error: ce } = await admin.rpc("wallet_credit", { p_org: org.id, p_amount_paise: credit, p_kind: "topup", p_note: "Opening credit", p_by: s.userId });
+      if (ce) notes.push("The opening credit could not be added: record it under Client wallets.");
+    }
+  } else if (credit) notes.push("Opening credit was not added because no price per minute was given. Set both under Client wallets.");
+
   const r = await inviteUser({ orgId: org.id, email, role: "partner_admin", invitedBy: s.userId, shareLinkIfEmailFails: true });
-  await audit(s, "partner.create", "organization", org.id, { name, plan, invited: r.ok });
+  await audit(s, "partner.create", "organization", org.id, { name, plan, invited: r.ok, price_paise: price ?? null, credit_paise: credit ?? null });
   revalidatePath("/admin/partners");
-  if (!r.ok) return { error: `Partner created, but the invitation failed: ${r.error} You can re-invite from the partner row.` };
-  if (r.link) return { message: `${name} created. The email could not be sent, so send ${email} this invitation link yourself (it works once): ${r.link}` };
-  return { message: `${name} created and ${email} invited as Partner Admin.` };
+  if (!r.ok) return { error: `${name} was created, but the invitation did not go out. ${r.error}` };
+  const extra = notes.length ? " " + notes.join(" ") : "";
+  if (r.link) return { message: `${name} created. The email could not be sent, so send ${email} this invitation link yourself (it works once): ${r.link}${extra}` };
+  return { message: `${name} created and ${email} invited as Partner Admin.${extra}` };
 }
 
 export async function reinvitePartnerAdmin(_: AdminState, form: FormData): Promise<AdminState> {
@@ -361,4 +376,24 @@ export async function saveTelephony(_: AdminState, form: FormData): Promise<Admi
   await audit(s, "telephony.save", "organization", orgId, { provider: "exotel", mode, kyc, credentials_changed: !!row.credentials_enc });
   revalidatePath("/admin/telephony");
   return { message: "Saved." };
+}
+
+/**
+ * Takes one person's access away and frees their email for a new invitation.
+ * The login is not deleted (their past work and the audit trail stay intact): it is renamed to a placeholder address and blocked.
+ */
+export async function removePartnerUser(form: FormData) {
+  const s = await requireRole("super_admin");
+  const id = String(form.get("id") ?? "");
+  const admin = createAdminClient();
+  const { data: p } = await admin.from("profiles").select("id, email, org_id, role").eq("id", id).maybeSingle();
+  if (!p || !p.org_id || p.role === "super_admin") redirect(`/admin/partners?error=${encodeURIComponent("That person cannot be removed here.")}`);
+  const tomb = `removed-${p.id}@removed.callwale.invalid`;
+  const { error: authError } = await admin.auth.admin.updateUserById(p.id, { email: tomb, email_confirm: true, ban_duration: "876000h" });
+  if (authError) redirect(`/admin/partners?error=${encodeURIComponent("Could not remove this login. Please try again.")}`);
+  await admin.from("profiles").update({ email: tomb, is_active: false }).eq("id", p.id);
+  if (p.email) await admin.from("invitations").delete().eq("org_id", p.org_id).ilike("email", p.email).is("accepted_at", null);
+  await audit(s, "partner.remove_user", "profile", p.id, { email: p.email, org_id: p.org_id });
+  revalidatePath("/admin/partners");
+  redirect("/admin/partners");
 }
