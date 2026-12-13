@@ -234,3 +234,39 @@ async def test_llm(key: str = ""):
     if not settings.test_page_token or not hmac.compare_digest(key.encode(), settings.test_page_token.encode()):
         raise HTTPException(404)
     return await _probe_llm()
+
+
+# --- Public voice samples for the website ---------------------------------------------------------
+# Three fixed lines only (no user input), generated once per warm instance and cached by the CDN for a year,
+# so Sarvam is billed a handful of times, not per visitor. Kept in step with scripts/generate-voice-samples.py.
+SAMPLE_LINES = {'riya': "Hello, I'm Riya from CallWale. I can call your new enquiries in Hindi and English, answer their questions from your approved facts, and pass warm leads to your team.", 'arjun': "Hello, I'm Arjun from CallWale. I call your customers promptly, ask a few simple questions, and book the next step with your team.", 'meera': "Hello, I'm Meera from CallWale. I follow up on enquiries politely, answer from what you have approved, and never promise anything your team has not agreed."}
+SAMPLE_VOICES = {"riya": "ritu_hi_customer", "arjun": "rahul_hi_conversational", "meera": "priya_hi_recovery"}
+_sample_cache: dict[str, bytes] = {}
+
+
+@app.get("/voice-sample/{key}.wav")
+async def voice_sample(key: str):
+    import base64
+    import httpx
+    from fastapi import Response
+
+    if key not in SAMPLE_LINES:
+        raise HTTPException(status_code=404, detail="Unknown agent")
+    if key not in _sample_cache:
+        if not settings.sarvam_api_key:
+            raise HTTPException(status_code=503, detail="Voice samples are not configured")
+        async with httpx.AsyncClient(timeout=45) as client:
+            r = await client.post(
+                "https://api.sarvam.ai/text-to-speech",
+                headers={"api-subscription-key": settings.sarvam_api_key},
+                json={"text": SAMPLE_LINES[key], "target_language_code": "en-IN", "speaker": SAMPLE_VOICES[key], "model": "bulbul:v4-flash"},
+            )
+        if r.status_code != 200:
+            logger.error("Voice sample {} failed: Sarvam answered {} {}", key, r.status_code, r.text[:300])
+            raise HTTPException(status_code=502, detail="Could not generate the sample")
+        _sample_cache[key] = base64.b64decode(r.json()["audios"][0])
+    return Response(
+        content=_sample_cache[key],
+        media_type="audio/wav",
+        headers={"Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable"},
+    )

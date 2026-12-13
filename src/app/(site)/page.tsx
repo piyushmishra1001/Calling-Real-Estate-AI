@@ -46,7 +46,9 @@ const trust = [
   ["ri-lock-2-line", "Separated by business", "Each organisation's leads, calls and knowledge are separated from everyone else's, with roles for your team."],
 ] as const;
 
-const hasSample = (key: string) => existsSync(join(process.cwd(), "public", "voices", `${key}.wav`));
+// A recorded file in public/voices wins; otherwise the voice worker serves the sample (generated once, then cached by the CDN).
+const VOICE_WORKER = process.env.NEXT_PUBLIC_VOICE_WORKER_URL || "https://leadpilot-voice-worker.vercel.app";
+const sampleSrc = (key: string) => (existsSync(join(process.cwd(), "public", "voices", `${key}.wav`)) ? `/voices/${key}.wav` : `${VOICE_WORKER}/voice-sample/${key}.wav`);
 
 export default function Home() {
   return (
@@ -77,7 +79,7 @@ export default function Home() {
 
       <section className="meet" id="meet"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>A first conversation that never gets skipped.</h2></div><p className="lead">Choose the agent that suits your brand. Each one is polite, brief and prepared, and knows where its job ends and your team&rsquo;s begins.</p></div>
-        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p>{hasSample(a.key) && <div className="hear"><audio controls preload="none" src={`/voices/${a.key}.wav`} aria-label={`Hear ${a.name}`} /></div>}</article>)}</div>
+        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p><div className="hear"><audio controls preload="none" src={sampleSrc(a.key)} aria-label={`Hear ${a.name}`} /></div></article>)}</div>
         <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 
