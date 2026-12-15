@@ -141,8 +141,10 @@ export default function Home() {
       </div></section>
 
       <section id="faq" className="faq"><div className="wrap faq-grid">
-        <div className="faq-head"><span className="eyebrow">Good to know</span><h2>Questions, answered.</h2><p className="lead">Something else on your mind? Book a demo and ask us directly.</p></div>
-        <div className="faq-list">{FAQ.map(([q, a]) => <details key={q}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
+        <div className="faq-head"><span className="eyebrow">Good to know</span><h2>Questions, answered.</h2><p className="lead">Short answers to what teams ask us before they book a demo.</p>
+          <div className="faq-help"><i className="ri-chat-smile-3-line" aria-hidden="true" /><div><strong>Still have a question?</strong><p>Book a short demo and ask us directly.</p></div><BookDemo className="btn btn-primary" where="faq">Book a demo</BookDemo></div>
+        </div>
+        <div className="faq-list">{FAQ.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
       </div></section>
 
       <section className="final"><div className="wrap">

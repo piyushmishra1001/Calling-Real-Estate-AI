@@ -408,3 +408,20 @@ html.vl-lock{overflow:hidden}
 .vl .prose h2:first-child{margin-top:clamp(12px,2vw,24px)}
 .vl .prose p,.vl .prose li{color:#33423C}
 .vl .article-cta{max-width:760px}
+
+/* faq: heading and help card on the left, questions on the right, compact */
+.vl .faq{padding-block:clamp(56px,7vw,96px)}
+.vl .faq-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,80px);align-items:start;max-width:none;margin-inline:auto}
+@media(max-width:860px){.vl .faq-grid{grid-template-columns:minmax(0,1fr)}}
+.vl .faq-head{text-align:left;margin-bottom:0;position:sticky;top:104px}
+@media(max-width:860px){.vl .faq-head{position:static}}
+.vl .faq-head .lead{margin:14px 0 0}
+.vl .faq-help{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;margin-top:28px;padding:20px;border:1px solid var(--brand-line);background:var(--brand-soft);border-radius:var(--r)}
+.vl .faq-help>i{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--surface);color:var(--brand);font-size:22px}
+.vl .faq-help p{color:var(--muted);font-size:14.5px}
+.vl .faq-help .btn{grid-column:1/-1;margin-top:10px}
+.vl .faq-list{border-top:0;display:grid;gap:10px}
+.vl .faq details{border:1px solid var(--line);border-radius:var(--r);background:var(--paper);padding:0 20px;transition:border-color .15s,background .15s}
+.vl .faq details[open]{background:var(--surface);border-color:var(--brand-line)}
+.vl .faq summary{padding:18px 0;font-size:16.5px}
+.vl .faq details p{padding:0 0 20px}
