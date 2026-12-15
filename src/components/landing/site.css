@@ -399,3 +399,12 @@ html.vl-lock{overflow:hidden}
 .vl .mp-cta:hover{text-decoration:underline}.vl .mega-prev.dark .mp-cta{color:var(--gold)}
 .vl .mobile-menu .mm-trig{display:flex;justify-content:space-between;align-items:center;width:100%;font:500 16px var(--text);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:14px 4px;cursor:pointer}
 @media(max-width:940px){.vl .mega{display:none}}
+
+/* article pages: body column starts on the same left edge as the title, with a tighter gap */
+.vl .doc-hero{padding-bottom:clamp(8px,2vw,20px)}
+.vl .doc{padding-block:clamp(8px,1.5vw,16px) var(--sec)}
+.vl .prose{margin-inline:0;max-width:760px}
+.vl .prose>:first-child{margin-top:0}
+.vl .prose h2:first-child{margin-top:clamp(12px,2vw,24px)}
+.vl .prose p,.vl .prose li{color:#33423C}
+.vl .article-cta{max-width:760px}
