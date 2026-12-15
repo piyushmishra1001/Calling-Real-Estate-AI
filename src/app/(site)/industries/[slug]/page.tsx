@@ -12,7 +12,7 @@ function toSolution(slug: string): Solution | null {
   const i = bySlug(slug);
   if (!i) return null;
   return {
-    path: `/industries/${i.slug}`, title: i.title, metaTitle: i.title, description: i.description, lead: i.lead, serviceType: i.title,
+    path: `/industries/${i.slug}`, title: i.title, metaTitle: i.metaTitle ?? i.title, description: i.description, lead: i.lead, serviceType: i.title,
     sections: [
       { h: "What the agent does", items: i.does },
       { h: "A typical result", p: `${i.outcome}. Your team sees the outcome and the full conversation beside the lead, and confirms the next step.` },

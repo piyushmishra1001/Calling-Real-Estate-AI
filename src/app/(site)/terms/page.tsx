@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/components/site/metadata";
 import { DocPage } from "@/components/site/DocPage";
 import { BRAND, UPDATED } from "@/components/site/config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/terms",
   title: "Terms of use",
   description: `The terms that apply when you use the ${BRAND} website and the early pilot of its AI voice agent.`,
-  alternates: { canonical: "/terms" },
-};
+});
 
 export default function Terms() {
   return (

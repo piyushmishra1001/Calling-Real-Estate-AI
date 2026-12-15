@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DocPage } from "./DocPage";
 import { JsonLd } from "./JsonLd";
 import { BRAND, SITE_URL } from "./config";
+import { pageMetadata } from "./metadata";
 
 export type Solution = {
   path: string; title: string; metaTitle: string; description: string; lead: string; serviceType: string;
@@ -11,7 +12,7 @@ export type Solution = {
 };
 
 export function solutionMetadata(s: Solution): Metadata {
-  return { title: s.metaTitle, description: s.description, alternates: { canonical: s.path } };
+  return pageMetadata({ path: s.path, title: s.metaTitle, description: s.description });
 }
 
 /** Template for the public solution pages. Keeps copy in the page files and markup in one place. */
@@ -19,7 +20,7 @@ export function SolutionPage({ s }: { s: Solution }) {
   return (
     <DocPage path={s.path} title={s.title} lead={s.lead}>
       <JsonLd data={[
-        { "@context": "https://schema.org", "@type": "Service", name: `${BRAND}: ${s.title}`, serviceType: s.serviceType, areaServed: "IN", provider: { "@type": "Organization", name: BRAND, url: SITE_URL }, url: `${SITE_URL}${s.path}` },
+        { "@context": "https://schema.org", "@type": "Service", name: `${BRAND}: ${s.title}`, serviceType: s.serviceType, areaServed: "IN", provider: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL }, url: `${SITE_URL}${s.path}` },
         { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: s.qa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       ]} />
       {s.sections.map((x) => (

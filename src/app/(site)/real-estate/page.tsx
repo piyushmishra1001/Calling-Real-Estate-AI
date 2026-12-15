@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/components/site/metadata";
 import { DocPage } from "@/components/site/DocPage";
 import { JsonLd } from "@/components/site/JsonLd";
 import { BRAND, SITE_URL } from "@/components/site/config";
@@ -12,17 +13,17 @@ const QA: [string, string][] = [
   ["What do we need to start?", "A text-based PDF brochure for the project. We turn it into a fact sheet that you review and approve before any call is made."],
 ];
 
-export const metadata: Metadata = {
-  title: `${TITLE}: qualify enquiries and request site visits`,
-  description: "An AI voice agent for developers, brokers and channel partners. Riya calls property enquiries in Hindi and English, answers from your approved brochure and requests site visits for your team to confirm.",
-  alternates: { canonical: "/real-estate" },
-};
+export const metadata: Metadata = pageMetadata({
+  path: "/real-estate",
+  title: "AI calling for real estate enquiries",
+  description: "AI voice agent for developers, brokers and channel partners. Calls property enquiries in Hindi and English and requests site visits for your team to confirm.",
+});
 
 export default function RealEstate() {
   return (
     <DocPage path="/real-estate" title={TITLE} lead="Reach every property enquiry quickly, answer the basics, and give your sales team warm leads with a site visit already requested.">
       <JsonLd data={[
-        { "@context": "https://schema.org", "@type": "Service", name: `${BRAND}: AI calling for real estate`, serviceType: "AI voice agent for property lead follow-up", areaServed: "IN", provider: { "@type": "Organization", name: BRAND, url: SITE_URL }, url: `${SITE_URL}/real-estate` },
+        { "@context": "https://schema.org", "@type": "Service", name: `${BRAND}: AI calling for real estate`, serviceType: "AI voice agent for property lead follow-up", areaServed: "IN", provider: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL }, url: `${SITE_URL}/real-estate` },
         { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: QA.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       ]} />
       <h2>The problem with property enquiries</h2>

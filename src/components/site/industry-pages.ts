@@ -2,6 +2,8 @@
 export type IndustryPage = {
   slug: string; name: string; icon: string; card: string;
   title: string; description: string; lead: string;
+  /** Search title when it should differ from the page heading. */
+  metaTitle?: string;
   does: [string, string][]; outcome: string; limits: string;
   qa: [string, string][];
 };
@@ -30,7 +32,7 @@ export const INDUSTRY_PAGES: IndustryPage[] = [
   {
     slug: "insurance", name: "Insurance", icon: "ri-shield-check-line",
     card: "Follow up quote requests and renewals, and arrange a conversation with your advisor.",
-    title: "AI voice agent for insurance", description: "An AI voice agent for insurance advisors and brokers: follow up on quote enquiries and renewal reminders in Hindi and English and arrange an advisor call.",
+    title: "AI voice agent for insurance", metaTitle: "AI calling for insurance leads and renewals", description: "An AI voice agent for insurance advisors and brokers: follow up on quote enquiries and renewal reminders in Hindi and English and arrange an advisor call.",
     lead: "Reach every quote request and every renewal on time, then let your advisor do the advising.",
     does: [["Responds to quote enquiries.", "New enquiries are called soon after they arrive, and the agent finds out what cover the customer is looking for."], ["Reminds about renewals.", "Customers who have agreed to be contacted hear about an upcoming renewal and can ask for an advisor call."], ["Books the advisor.", "The agent requests a time for your advisor to explain plans, premiums and terms."], ["Keeps a record.", ALL]],
     outcome: "Advisor call requested", limits: "The agent never gives policy advice, quotes premiums you have not approved, or asks for OTPs, ID numbers or payment details. Claims go to a person.",
@@ -39,7 +41,7 @@ export const INDUSTRY_PAGES: IndustryPage[] = [
   {
     slug: "banking-finance", name: "Banking and lending", icon: "ri-bank-line",
     card: "Follow up loan and card enquiries and book a call with the right advisor.",
-    title: "AI voice agent for banks, NBFCs and lenders", description: "An AI voice agent that follows up loan, card and account enquiries in Hindi and English, asks your screening questions and books an advisor call.",
+    title: "AI voice agent for banks, NBFCs and lenders", metaTitle: "AI calling for banks, NBFCs and lenders", description: "An AI voice agent that follows up loan, card and account enquiries in Hindi and English, asks your screening questions and books an advisor call.",
     lead: "Turn loan and card enquiries into advisor conversations before the customer goes elsewhere.",
     does: [["Calls enquiries fast.", "A customer who asked about a loan this morning gets a call, not an email, while they are still deciding."], ["Asks your screening questions.", "Purpose, amount range and timeline are asked politely and saved, using only the questions you approve."], ["Books the advisor.", "Interested customers get a call requested with the advisor who can explain products and eligibility."], ["Stays inside the rules.", "Opt-outs are respected at once and your team stays in charge of every commitment."]],
     outcome: "Advisor call requested", limits: "The agent gives no financial advice, states no rates you have not approved, and never asks for OTPs, PINs or ID numbers. It is not built for collections negotiation.",
@@ -53,7 +55,7 @@ export const INDUSTRY_PAGES: IndustryPage[] = [
   {
     slug: "education", name: "Education", icon: "ri-graduation-cap-line",
     card: "Call admission enquiries, answer common questions and book a counselling session.",
-    title: "AI voice agent for education and admissions", description: "An AI voice agent for institutes and coaching centres: call admission enquiries in Hindi and English, answer course questions and book counselling sessions.",
+    title: "AI voice agent for education and admissions", metaTitle: "AI calling for education institutes in India", description: "An AI voice agent for institutes and coaching centres: call admission enquiries in Hindi and English, answer course questions and book counselling sessions.",
     lead: "Every admission enquiry gets a call, and your counsellors speak to families who want to talk.",
     does: [["Calls every enquiry.", "Parents and students hear back quickly instead of waiting for the next free counsellor."], ["Answers common questions.", "Course content, duration, batches and fees you have approved are answered consistently."], ["Books counselling.", "A session with your counsellor is requested at a time that suits the family."], ["Records interest.", ALL]],
     outcome: "Counselling session requested", limits: "The agent shares only the course information you approve and does not promise admission, scholarships or placements.",

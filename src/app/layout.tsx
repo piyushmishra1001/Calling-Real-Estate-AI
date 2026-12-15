@@ -17,7 +17,11 @@ export const metadata: Metadata = {
   openGraph: { type: "website", locale: "en_IN", url: "/", siteName: BRAND, title: `${BRAND}: ${TAGLINE}`, description: DESCRIPTION },
   twitter: { card: "summary_large_image", title: `${BRAND}: ${TAGLINE}`, description: DESCRIPTION },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  // Google Search does not accept SVG favicons, so only ICO and PNG are listed. Keep these URLs stable.
+  icons: {
+    icon: [{ url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

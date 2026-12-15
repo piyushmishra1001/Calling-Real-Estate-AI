@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/components/site/metadata";
 import { DocPage } from "@/components/site/DocPage";
 import { BRAND, UPDATED } from "@/components/site/config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/acceptable-use",
   title: "Acceptable use",
   description: `Responsible use of ${BRAND} voice agents and calling workflows.`,
-  alternates: { canonical: "/acceptable-use" },
-};
+});
 
 export default function AcceptableUse() {
   return (

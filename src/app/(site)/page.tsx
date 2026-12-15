@@ -10,14 +10,11 @@ import { DemoCall } from "@/components/landing/DemoCall";
 import { BookDemo } from "@/components/site/DemoProvider";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Mark } from "@/components/site/Mark";
-import { BRAND, DESCRIPTION, SITE_URL } from "@/components/site/config";
+import { BRAND, CONTACT_EMAIL, DESCRIPTION, INSTAGRAM_URL, SITE_URL, THREADS_URL } from "@/components/site/config";
+import { pageMetadata } from "@/components/site/metadata";
 import { FAQ } from "@/components/site/content";
 
-export const metadata: Metadata = {
-  title: { absolute: `${BRAND}: AI voice agent that calls your leads in Hindi and English` },
-  description: DESCRIPTION,
-  alternates: { canonical: "/" },
-};
+export const metadata: Metadata = pageMetadata({ path: "/", title: `${BRAND}: AI calling agent in Hindi and English`, description: DESCRIPTION, absoluteTitle: true });
 
 const problems = [
   ["ri-timer-flash-line", "The first call comes late", "A customer who enquired this morning is comparing other options by evening. Manual calling rarely keeps up with new enquiries."],
@@ -56,8 +53,8 @@ export default function Home() {
   return (
     <>
       <JsonLd data={[
-        { "@context": "https://schema.org", "@type": "Organization", name: BRAND, url: SITE_URL, logo: `${SITE_URL}/icon.svg`, areaServed: "IN", description: DESCRIPTION },
-        { "@context": "https://schema.org", "@type": "WebSite", name: BRAND, url: SITE_URL, inLanguage: "en-IN" },
+        { "@context": "https://schema.org", "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL, logo: `${SITE_URL}/icon-512.png`, email: CONTACT_EMAIL, areaServed: "IN", description: DESCRIPTION, sameAs: [INSTAGRAM_URL, THREADS_URL] },
+        { "@context": "https://schema.org", "@type": "WebSite", name: BRAND, url: SITE_URL, publisher: { "@id": `${SITE_URL}/#organization` }, inLanguage: "en-IN" },
         { "@context": "https://schema.org", "@type": "SoftwareApplication", name: `${BRAND} voice agents`, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: DESCRIPTION, url: SITE_URL, inLanguage: ["en-IN", "hi-IN"] },
         { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       ]} />

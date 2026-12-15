@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/components/site/metadata";
 import { DocPage } from "@/components/site/DocPage";
 import { BRAND, CONTACT_EMAIL, UPDATED } from "@/components/site/config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/privacy",
   title: "Privacy policy",
   description: `How ${BRAND} collects, uses and protects personal information on this website and in the product.`,
-  alternates: { canonical: "/privacy" },
-};
+});
 
 export default function Privacy() {
   return (

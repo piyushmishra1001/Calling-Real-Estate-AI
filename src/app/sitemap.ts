@@ -4,18 +4,18 @@ import { INDUSTRY_PAGES } from "@/components/site/industry-pages";
 
 // Update `lastModified` whenever a page's content really changes. Only public pages belong here.
 const PAGES: { path: string; changeFrequency: "weekly" | "monthly" | "yearly"; priority: number; lastModified: string }[] = [
-  { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-12-09" },
-  { path: "/ai-calling", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
+  { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-12-15" },
+  { path: "/ai-calling", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-15" },
   { path: "/ai-voice-agents", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
   { path: "/lead-qualification", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
   { path: "/appointment-booking", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
-  { path: "/real-estate", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-09" },
+  { path: "/real-estate", changeFrequency: "monthly", priority: 0.8, lastModified: "2026-12-15" },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
   { path: "/acceptable-use", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
 ];
 
-const INDUSTRIES = INDUSTRY_PAGES.filter((i) => i.slug !== "real-estate").map((i) => ({ path: `/industries/${i.slug}`, changeFrequency: "monthly" as const, priority: 0.7, lastModified: "2026-12-10" }));
+const INDUSTRIES = INDUSTRY_PAGES.filter((i) => i.slug !== "real-estate").map((i) => ({ path: `/industries/${i.slug}`, changeFrequency: "monthly" as const, priority: 0.7, lastModified: ["education", "banking-finance", "insurance"].includes(i.slug) ? "2026-12-15" : "2026-12-10" }));
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [...PAGES, ...INDUSTRIES].map((p) => ({ url: `${SITE_URL}${p.path === "/" ? "" : p.path}`, lastModified: new Date(p.lastModified), changeFrequency: p.changeFrequency, priority: p.priority }));
