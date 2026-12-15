@@ -4,6 +4,8 @@ import { AGENTS } from "@/components/site/agents";
 import { INDUSTRY_PAGES, hrefFor } from "@/components/site/industry-pages";
 import type { Metadata } from "next";
 import { Calculator } from "@/components/landing/Calculator";
+import { HowSteps } from "@/components/landing/HowSteps";
+import { UseCases } from "@/components/landing/UseCases";
 import { DemoCall } from "@/components/landing/DemoCall";
 import { BookDemo } from "@/components/site/DemoProvider";
 import { JsonLd } from "@/components/site/JsonLd";
@@ -85,7 +87,7 @@ export default function Home() {
 
       <section id="how" className="how"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">How it works</span><h2>From your information to a booked next step.</h2></div><p className="lead">Your business information is the foundation of every conversation. Setup is mostly one upload and one approval.</p></div>
-        <ol className="steps">{steps.map(([t, c], i) => <li className="step" key={t}><span className="step-no">0{i + 1}</span><h3>{t}</h3><p>{c}</p></li>)}</ol>
+        <HowSteps steps={steps} />
       </div></section>
 
       <section className="workspace" id="workspace"><div className="wrap workspace-grid">
@@ -107,6 +109,11 @@ export default function Home() {
         </div>
       </div></section>
 
+      <section id="usecases" className="usecases"><div className="wrap">
+        <div className="section-intro"><div><span className="eyebrow">Use cases</span><h2>One agent, the job you need done.</h2></div><p className="lead">Pick a job to see what the agent does and what it passes to your team.</p></div>
+        <UseCases />
+      </div></section>
+
       <section id="who" className="solutions"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">Industries</span><h2>For every team that talks to customers.</h2></div><p className="lead">Pick your industry to see what the agent does for it, what it hands to your team and what it will never do.</p></div>
         <div className="ind-grid">{INDUSTRY_PAGES.map((i) => <a className="ind-card" key={i.slug} href={hrefFor(i)}><i className={i.icon} aria-hidden="true" /><h3>{i.name}</h3><p>{i.card}</p><span className="more">See how it works <span aria-hidden="true">→</span></span></a>)}</div>
@@ -114,7 +121,7 @@ export default function Home() {
       </div></section>
 
       <section id="save" className="value"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">The value of time</span><h2>What could your team do with more time?</h2></div><p className="lead">Use your own numbers to estimate the hours spent on first calls each month.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">The value of time</span><h2>What could your team do with more time?</h2></div><p className="lead">Use your own numbers to estimate the hours spent on first calls, and the lead spend that waits too long for one.</p></div>
         <Calculator />
       </div></section>
 
