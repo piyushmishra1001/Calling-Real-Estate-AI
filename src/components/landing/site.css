@@ -41,7 +41,7 @@
 .vl .cta{display:flex;gap:12px;flex-wrap:wrap}
 
 /* header */
-.vl .top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s,box-shadow .2s}
+.vl .top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 97%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s,box-shadow .2s}
 .vl .top.raised{border-bottom-color:var(--line);box-shadow:0 8px 24px -22px rgba(19,33,28,.5)}
 .vl .top .in{display:flex;align-items:center;justify-content:space-between;gap:20px;height:72px}
 .vl .logo{display:inline-flex;align-items:center;gap:10px;font:600 23px/1 var(--display);text-decoration:none;letter-spacing:-.02em}
@@ -356,3 +356,12 @@ html.vl-lock{overflow:hidden}
 .vl .uc-flow li:last-child{margin-bottom:0}
 .vl .uc-flow li:not(:last-child)::after{content:"";position:absolute;left:30px;top:100%;height:22px;border-left:2px dashed var(--brand-line)}
 .vl .uc-flow li span{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font:600 14px var(--text)}
+
+/* fixes: button text on article pages, header see-through, nav baseline */
+.vl .prose a.btn,.vl .article-cta a.btn{text-decoration:none}
+.vl .prose a.btn-primary,.vl .article-cta a.btn-primary{color:#fff}
+.vl .prose a.btn-accent{color:#241800}
+.vl .main-nav{align-items:center}
+.vl .main-nav a,.vl .nav-dd>button{line-height:1.2;display:inline-flex;align-items:center;height:38px}
+.vl .nav-dd{display:flex;align-items:center}
+.vl .top{z-index:60}
