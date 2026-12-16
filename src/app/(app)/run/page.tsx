@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Notice, PageHeader } from "@/components/ui";
 import { RunFlow, type RunProject } from "@/components/run-flow";
+import { consentRequired } from "@/lib/campaign-safety";
 import { INDUSTRIES, industryOf } from "@/lib/product-industries";
 import { industryCallingAllowed } from "@/lib/campaign-start";
 import { minutesLeft, paiseToInr } from "@/lib/wallet";
@@ -23,8 +24,8 @@ export default async function RunPage() {
   for (const l of leads ?? []) {
     const c = counts.get(l.project_id) ?? { total: 0, callable: 0, noConsent: 0 };
     c.total++;
-    if (l.consent_status === "granted" && ["new", "queued", "no_answer", "callback_requested"].includes(l.status)) c.callable++;
-    if (l.consent_status !== "granted") c.noConsent++;
+    if ((l.consent_status === "granted" || (!consentRequired() && l.consent_status !== "denied")) && ["new", "queued", "no_answer", "callback_requested"].includes(l.status)) c.callable++;
+    if (consentRequired() ? l.consent_status !== "granted" : l.consent_status === "denied") c.noConsent++;
     counts.set(l.project_id, c);
   }
   const list: RunProject[] = (projects ?? []).map((p) => ({

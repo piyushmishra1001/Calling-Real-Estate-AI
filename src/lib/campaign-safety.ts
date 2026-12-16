@@ -11,13 +11,20 @@ export type Eligibility = { eligible: true } | { eligible: false; reason: string
 
 const NEVER_CALL = new Set(["do_not_contact", "wrong_number", "not_interested", "visit_attended"]);
 
-/** A number sitting in an uploaded spreadsheet is NOT consent: calling requires granted consent. */
-export function leadEligibility(lead: CallableLead, optedOutPhones: Set<string>): Eligibility {
+/**
+ * Platform switch. Default is strict: only leads with granted consent are called.
+ * Set REQUIRE_LEAD_CONSENT=0 to also call leads whose consent is merely "unknown" (not recorded).
+ * Opt-outs, do-not-contact statuses and explicitly denied consent are blocked in every mode.
+ */
+export const consentRequired = () => process.env.REQUIRE_LEAD_CONSENT !== "0";
+
+/** By default a number sitting in an uploaded spreadsheet is NOT consent: calling requires granted consent. */
+export function leadEligibility(lead: CallableLead, optedOutPhones: Set<string>, requireConsent: boolean = consentRequired()): Eligibility {
   if (!/^\+[1-9]\d{7,14}$/.test(lead.phone)) return { eligible: false, reason: "invalid_phone" };
   if (optedOutPhones.has(lead.phone)) return { eligible: false, reason: "opted_out" };
   if (NEVER_CALL.has(lead.status)) return { eligible: false, reason: `status_${lead.status}` };
   if (lead.consent_status === "denied") return { eligible: false, reason: "consent_denied" };
-  if (lead.consent_status !== "granted") return { eligible: false, reason: "consent_not_recorded" };
+  if (requireConsent && lead.consent_status !== "granted") return { eligible: false, reason: "consent_not_recorded" };
   return { eligible: true };
 }
 

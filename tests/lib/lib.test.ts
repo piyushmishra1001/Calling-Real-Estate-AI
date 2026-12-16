@@ -79,6 +79,11 @@ describe("campaign safety", () => {
     expect(leadEligibility(lead(), new Set())).toEqual({ eligible: true });
     expect(leadEligibility(lead({ consent_status: "unknown" }), new Set())).toMatchObject({ reason: "consent_not_recorded" });
     expect(leadEligibility(lead({ consent_status: "denied" }), new Set())).toMatchObject({ reason: "consent_denied" });
+    // With the consent requirement switched off, unknown is callable but denied, opt-outs and do-not-contact still are not.
+    expect(leadEligibility(lead({ consent_status: "unknown" }), new Set(), false)).toEqual({ eligible: true });
+    expect(leadEligibility(lead({ consent_status: "denied" }), new Set(), false)).toMatchObject({ reason: "consent_denied" });
+    expect(leadEligibility(lead({ consent_status: "unknown" }), new Set(["+919876543210"]), false)).toMatchObject({ reason: "opted_out" });
+    expect(leadEligibility(lead({ consent_status: "unknown", status: "do_not_contact" }), new Set(), false)).toMatchObject({ eligible: false });
     expect(leadEligibility(lead(), new Set(["+919876543210"]))).toMatchObject({ reason: "opted_out" });
     expect(leadEligibility(lead({ status: "do_not_contact" }), new Set())).toMatchObject({ eligible: false });
     expect(leadEligibility(lead({ phone: "98" }), new Set())).toMatchObject({ reason: "invalid_phone" });
