@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AGENTS } from "@/components/site/agents";
 import { INDUSTRIES } from "./industries";
 
-/** A simulated call that plays by itself once it is on screen, shows the record it leaves on the lead, then starts again. */
+/** An example call that plays by itself once it is on screen, shows the record it leaves on the lead, then starts again. */
 export function DemoCall() {
   const [ind, setInd] = useState(0);
   const [agent, setAgent] = useState(0);
@@ -54,8 +54,8 @@ export function DemoCall() {
   const done = shown >= TURNS.length;
   const speaking = typing || (!done && shown > 0);
   return (
-    <div className="card call" ref={root} aria-label="Simulated call and the record it leaves">
-      <div className="cap"><span>{industry.place} · simulated call</span><span className="live-dot" aria-hidden="true" /></div>
+    <div className="card call" ref={root} aria-label="Example call and the record it leaves">
+      <div className="cap"><span>{industry.place} · example call</span><span className="live-dot" aria-hidden="true" /></div>
       <div className="inds agents" role="tablist" aria-label="Choose an agent">
         <span className="inds-label">Agent</span>
         {AGENTS.map((a, i) => (

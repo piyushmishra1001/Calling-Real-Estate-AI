@@ -7,6 +7,7 @@ import { Calculator } from "@/components/landing/Calculator";
 import { HowSteps } from "@/components/landing/HowSteps";
 import { UseCases } from "@/components/landing/UseCases";
 import { DemoCall } from "@/components/landing/DemoCall";
+import { VoicePlayer } from "@/components/landing/VoicePlayer";
 import { BookDemo } from "@/components/site/DemoProvider";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Mark } from "@/components/site/Mark";
@@ -23,7 +24,7 @@ const problems = [
 ] as const;
 
 const abilities = [
-  ["ri-translate-2", "Speaks their language", "English and Hindi, switching with the customer. More Indian languages are in testing."],
+  ["ri-translate-2", "Speaks their language", "English and Hindi, switching with the customer. More Indian languages are on the way."],
   ["ri-book-open-line", "Knows your business", "Upload a brochure or share approved facts. Your agent answers from those facts and nothing else."],
   ["ri-chat-check-line", "Asks the right questions", "Short, natural questions, one at a time, to understand what the customer is really looking for."],
   ["ri-user-star-line", "Hands over to a person", "Warm leads are passed to your team, with a requested appointment, visit or callback and the whole conversation attached."],
@@ -67,7 +68,7 @@ export default function Home() {
           <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><a className="btn btn-line btn-lg" href="#how">See how it works</a></div>
           <ul className="ticks"><li>Hindi and English</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
         </div>
-        <div id="product" className="hero-demo"><DemoCall /><p className="sim-note">Simulated conversation, not a live call or recording.</p></div>
+        <div id="product" className="hero-demo"><DemoCall /><p className="sim-note">An example conversation with made-up names.</p></div>
       </div></section>
 
       <section className="problem" id="problem"><div className="wrap">
@@ -78,7 +79,7 @@ export default function Home() {
 
       <section className="meet" id="meet"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>A first conversation that never gets skipped.</h2></div><p className="lead">Choose the agent that suits your brand. Each one is polite, brief and prepared, and knows where its job ends and your team&rsquo;s begins.</p></div>
-        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p><div className="hear"><audio controls preload="none" src={sampleSrc(a.key)} aria-label={`Hear ${a.name}`} /></div></article>)}</div>
+        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p><VoicePlayer src={sampleSrc(a.key)} label={a.name} /></article>)}</div>
         <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 

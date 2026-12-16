@@ -1,6 +1,6 @@
 export const FAQ: [string, string][] = [
   ["What is an AI voice agent?", "It is software that holds a real phone conversation. The agent phones a customer, listens, answers their questions from information you have approved, asks about their needs and passes the result to your team."],
-  ["Which languages do the agents speak?", "English and Hindi are the languages we check with every customer, and the agent can switch with the customer. Marathi, Kannada, Gujarati and Bengali are in testing and are switched on only after we have checked them with you."],
+  ["Which languages do the agents speak?", "English and Hindi are the languages we check with every customer, and the agent can switch with the customer. Marathi, Kannada, Gujarati and Bengali are coming soon and are switched on only after we have checked them with you."],
   ["What if the agent does not know the answer?", "It is instructed to use only the approved information and to say that a colleague will follow up, rather than invent details. Questions about price, discounts or legal terms go to your team."],
   ["Does the agent say it is an AI?", "It introduces itself by name and company. If a customer sincerely asks whether they are speaking to a person or an AI, it answers honestly and never claims to be human."],
   ["How is pricing worked out?", "Pricing is per minute of conversation, set for your business and paid from a prepaid balance. Calls that end within 15 seconds of being answered are not charged. Book a demo and we will share your rate. Requesting a demo does not take a payment."],

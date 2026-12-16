@@ -18,7 +18,7 @@ export function SiteFooter() {
         </div>
         <div className="foot-base">
           <span>© {new Date().getFullYear()} {BRAND}. Made in India.</span>
-          <span>Conversations shown on this site are simulated and use made-up names.</span>
+          <span>Conversations shown on this site are examples and use made-up names.</span>
         </div>
       </div>
     </footer>
