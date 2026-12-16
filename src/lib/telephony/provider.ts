@@ -5,7 +5,7 @@ export type PlaceCallResult = { ok: true; providerCallId: string } | { ok: false
 export type CallResult = "answered" | "rejected" | "no_answer" | "busy" | "failed";
 
 export interface TelephonyProvider {
-  readonly name: "exotel";
+  readonly name: "exotel" | "vobiz";
   placeCall(i: PlaceCallInput): Promise<PlaceCallResult>;
 }
 
@@ -42,6 +42,65 @@ export class ExotelProvider implements TelephonyProvider {
       return { ok: false, error: "Could not reach Exotel." };
     }
   }
+}
+
+export type VobizCreds = { authId: string; authToken: string; workerUrl: string };
+const digitsOnly = (n: string) => n.replace(/\D/g, "");
+
+/**
+ * Vobiz outbound call: POST /Account/{authId}/Call/ makes Vobiz dial the customer, then fetch answer_url from our worker, which replies
+ * with an audio-stream document pointing at the worker's WebSocket. The per-call token rides in answer_url.
+ * UNVERIFIED against a live Vobiz account: the request shape follows Vobiz's public "make a call" docs and the console's own test call
+ * (numbers as digits with country code, e.g. 918064264631). The response field names and the hangup callback fields must be confirmed
+ * with the first real test call. Credentials never leave the server: they are stored encrypted and used only here.
+ */
+export class VobizProvider implements TelephonyProvider {
+  readonly name = "vobiz" as const;
+  constructor(private creds: VobizCreds, private fetchImpl: typeof fetch = fetch) {}
+
+  async placeCall(i: PlaceCallInput): Promise<PlaceCallResult> {
+    let answer: URL;
+    try { answer = new URL("/answer", this.creds.workerUrl); } catch { return { ok: false, error: "The worker address for this line is not a valid URL." }; }
+    answer.searchParams.set("token", i.streamToken);
+    const url = `https://api.vobiz.ai/api/v1/Account/${encodeURIComponent(this.creds.authId)}/Call/`;
+    try {
+      const res = await this.fetchImpl(url, {
+        method: "POST", signal: AbortSignal.timeout(15_000),
+        headers: { "X-Auth-ID": this.creds.authId, "X-Auth-Token": this.creds.authToken, "content-type": "application/json" },
+        body: JSON.stringify({
+          from: digitsOnly(i.callerId), to: digitsOnly(i.to),
+          answer_url: answer.toString(), answer_method: "POST",
+          hangup_url: i.statusUrl, hangup_method: "POST",
+        }),
+      });
+      if (!res.ok) return { ok: false, error: `Vobiz refused the call (${res.status}).` };
+      const j = (await res.json().catch(() => ({}))) as { request_uuid?: string; call_uuid?: string };
+      const id = j.request_uuid ?? j.call_uuid;
+      return id ? { ok: true, providerCallId: id } : { ok: false, error: "Vobiz did not return a call id." };
+    } catch {
+      return { ok: false, error: "Could not reach Vobiz." };
+    }
+  }
+}
+
+/**
+ * Vobiz's final report for a call, as a flat record (form or JSON; keys matched ignoring case and underscores).
+ * UNVERIFIED field names: follows the Plivo-style hangup callback. Duration only counts when the call really connected.
+ */
+export function parseVobizStatus(raw: Record<string, string>): { result: CallResult; durationSeconds: number } {
+  const p = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k.toLowerCase().replace(/_/g, ""), v]));
+  const status = (p.callstatus ?? p.status ?? "").toLowerCase().replace(/[_\s]/g, "-");
+  const dur = Math.max(0, Math.floor(Number(p.billduration || p.duration || 0)) || 0);
+  if (status === "completed") return dur > 0 ? { result: "answered", durationSeconds: dur } : { result: "no_answer", durationSeconds: 0 };
+  if (status === "busy") return { result: "busy", durationSeconds: 0 };
+  if (status === "no-answer" || status === "noanswer" || status === "timeout") return { result: "no_answer", durationSeconds: 0 };
+  if (status === "rejected" || status === "cancel" || status === "canceled" || status === "cancelled") return { result: "rejected", durationSeconds: 0 };
+  return { result: "failed", durationSeconds: 0 };
+}
+
+/** Picks the right status parser for the carrier that placed the call. */
+export function parseCarrierStatus(provider: string, payload: Record<string, string>) {
+  return provider === "vobiz" ? parseVobizStatus(payload) : parseExotelStatus(payload);
 }
 
 /** Turns the carrier's final status report into one of our five results. Duration only counts when the call really connected. */

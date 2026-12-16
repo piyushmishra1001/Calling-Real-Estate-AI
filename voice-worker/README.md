@@ -14,6 +14,7 @@ It is a separate always-on service (not part of the Vercel site): live calls nee
 | Pipeline wiring (Pipecat + Sarvam + LLM + Exotel/Plivo serializers) | Builds with dummy keys, no network. |
 | **A real phone call, voice quality, latency, Hindi accuracy, any carrier** | **Not tested. No real call has happened.** |
 | Placing outbound calls through Exotel/Plivo | **Not built.** Only the audio-stream side exists. |
+| Placing outbound calls through Vobiz | **Built, UNVERIFIED.** App `VobizProvider` places the call; worker `/answer` returns the `<Stream>` document and `/ws?carrier=vobiz` serves the audio (pipecat-vobiz). Mocked tests only: no real Vobiz call has been made through it yet. |
 | Cost per minute | **Unmeasured.** Do not quote $0.02 until 100+ real calls. |
 
 ## Run

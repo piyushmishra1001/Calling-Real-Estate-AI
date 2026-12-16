@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parseExotelStatus, statusKeyValid } from "@/lib/telephony/provider";
+import { parseCarrierStatus, statusKeyValid } from "@/lib/telephony/provider";
 
 export const runtime = "nodejs";
 
@@ -14,12 +14,15 @@ export async function POST(req: Request) {
   if (!/^[0-9a-f-]{36}$/.test(callId) || !statusKeyValid(process.env.VOICE_WORKER_SECRET ?? "", callId, url.searchParams.get("k") ?? "")) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   }
-  const form = Object.fromEntries([...(await req.formData().catch(() => new FormData())).entries()].map(([k, v]) => [k, String(v)]));
-  const { result, durationSeconds } = parseExotelStatus(form);
-
   const admin = createAdminClient();
   const { data: call } = await admin.from("calls").select("id, campaign_id, lead_id, provider, outcome, ended_at").eq("id", callId).maybeSingle();
   if (!call || !call.provider || call.provider === "browser_test") return NextResponse.json({ error: "unknown call" }, { status: 404 });
+  // Exotel posts a form; Vobiz may post a form or JSON. Read either into one flat record of strings.
+  const flat = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v ?? "")]));
+  const payload = (req.headers.get("content-type") ?? "").includes("json")
+    ? flat(((await req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>)
+    : flat(Object.fromEntries((await req.formData().catch(() => new FormData())).entries()));
+  const { result, durationSeconds } = parseCarrierStatus(call.provider, payload);
   const prior = (call.outcome ?? {}) as Record<string, unknown>;
   if (prior.duration_source === "carrier_cdr") return NextResponse.json({ ok: true, repeat: true });
 

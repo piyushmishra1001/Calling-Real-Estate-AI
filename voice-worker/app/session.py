@@ -95,6 +95,17 @@ class SignedSessions:
         payload = base64.urlsafe_b64encode(zlib.compress(raw)).decode().rstrip("=")
         return f"{payload}.{self._mac(secret, payload)}"
 
+    def valid(self, secret: str, token: str) -> bool:
+        """Signature and expiry only. Does not use the token up, so the carrier can fetch the answer document first."""
+        try:
+            payload, mac = token.rsplit(".", 1)
+            if not secret or not hmac.compare_digest(self._mac(secret, payload), mac):
+                return False
+            data = json.loads(zlib.decompress(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))))
+            return data["exp"] >= time.time() and mac not in self._used
+        except Exception:
+            return False
+
     def take(self, secret: str, token: str) -> CallSession | None:
         try:
             payload, mac = token.rsplit(".", 1)

@@ -360,20 +360,25 @@ export async function saveTelephony(_: AdminState, form: FormData): Promise<Admi
   if (!/^\+?[0-9]{8,15}$/.test(callerId)) return { error: "Enter the caller number (the KYC-verified number or ExoPhone) with digits only." };
   const kyc = ["pending", "verified", "rejected"].includes(f("kyc_status")) ? f("kyc_status") : "pending";
   const mode = f("mode") === "byot" ? "byot" : "platform";
-  const row: Record<string, unknown> = { org_id: orgId, provider: "exotel", mode, caller_id: callerId, kyc_status: kyc, updated_at: new Date().toISOString() };
-  // Credentials are optional on later edits: leave them blank to keep what is saved.
-  if (f("api_token")) {
-    if (!f("account_sid") || !f("api_key") || !f("flow_url")) return { error: "To change credentials fill account SID, API key, API token and the voice flow URL together." };
-    try {
+  const provider = f("provider") === "vobiz" ? "vobiz" : "exotel";
+  const row: Record<string, unknown> = { org_id: orgId, provider, mode, caller_id: callerId, kyc_status: kyc, updated_at: new Date().toISOString() };
+  // Credentials are optional on later edits: leave them blank to keep what is saved. Entered here only, stored encrypted, never shown again.
+  try {
+    if (provider === "vobiz" && f("vobiz_token")) {
+      if (!f("vobiz_auth_id") || !f("worker_url")) return { error: "To change Vobiz credentials fill the Auth ID, Auth token and the voice worker address together." };
+      try { new URL(f("worker_url")); } catch { return { error: "The voice worker address must be a full URL, like https://worker.example.com." }; }
+      row.credentials_enc = encryptJson({ authId: f("vobiz_auth_id"), authToken: f("vobiz_token"), workerUrl: f("worker_url") });
+    } else if (provider === "exotel" && f("api_token")) {
+      if (!f("account_sid") || !f("api_key") || !f("flow_url")) return { error: "To change credentials fill account SID, API key, API token and the voice flow URL together." };
       row.credentials_enc = encryptJson({ accountSid: f("account_sid"), apiKey: f("api_key"), apiToken: f("api_token"), subdomain: f("subdomain") || undefined, flowUrl: f("flow_url") });
-    } catch {
-      return { error: "The server has no encryption key yet (TELEPHONY_ENC_KEY). Nothing was saved." };
     }
+  } catch {
+    return { error: "The server has no encryption key yet (TELEPHONY_ENC_KEY). Nothing was saved." };
   }
   const admin = createAdminClient();
   const { error } = await admin.from("org_telephony").upsert(row, { onConflict: "org_id" });
   if (error) return { error: friendlyError(error, "Could not save the phone line.") };
-  await audit(s, "telephony.save", "organization", orgId, { provider: "exotel", mode, kyc, credentials_changed: !!row.credentials_enc });
+  await audit(s, "telephony.save", "organization", orgId, { provider, mode, kyc, credentials_changed: !!row.credentials_enc });
   revalidatePath("/admin/telephony");
   return { message: "Saved." };
 }

@@ -7,13 +7,14 @@ import secrets
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from loguru import logger
 from pydantic import ValidationError
 
 from .config import Settings
 from .events import verify
 from .session import CallSession, SignedSessions
+from .vobiz import MAX_CALL_SECONDS as VOBIZ_MAX_SECONDS, answer_xml, host_from_headers, ws_url
 
 settings = Settings.from_env()
 sessions = SignedSessions(settings.session_ttl_seconds)
@@ -48,8 +49,22 @@ async def register_call(request: Request):
     return {"token": token, "ws_path": f"/ws?token={token}"}
 
 
+@app.api_route("/answer", methods=["GET", "POST"])
+async def vobiz_answer(request: Request, token: str = ""):
+    """Vobiz fetches this when the customer picks up. We answer with the audio-stream document that points back at /ws.
+
+    UNVERIFIED against a live Vobiz call. The token is checked here but not used up: /ws uses it.
+    """
+    if not sessions.valid(settings.worker_secret, token):
+        raise HTTPException(401, "bad or expired token")
+    host, proto = host_from_headers(request.headers)
+    if not host:
+        raise HTTPException(400, "no host")
+    return Response(content=answer_xml(ws_url(host, token, proto)), media_type="text/xml")
+
+
 @app.websocket("/ws")
-async def telephony_ws(websocket: WebSocket, token: str = ""):
+async def telephony_ws(websocket: WebSocket, token: str = "", carrier: str = ""):
     session = sessions.take(settings.worker_secret, token)
     if session is None:
         await websocket.close(code=4401)
@@ -60,8 +75,21 @@ async def telephony_ws(websocket: WebSocket, token: str = ""):
         await websocket.close(code=1011)
         return
     await websocket.accept()
-    from pipecat.runner.utils import parse_telephony_websocket
     from .bot import run_call
+    if carrier == "vobiz":
+        from pipecat_vobiz import parse_vobiz_start
+        try:
+            call_data = await parse_vobiz_start(websocket)
+        except ValueError as e:
+            logger.error("Vobiz stream did not start properly: {}", str(e)[:200])
+            await websocket.close(code=1011)
+            return
+        try:  # hard cap that does not depend on any Vobiz setting; closing the stream ends the call
+            await asyncio.wait_for(run_call(websocket, "vobiz", call_data, session, settings), timeout=VOBIZ_MAX_SECONDS)
+        except asyncio.TimeoutError:
+            logger.info("Vobiz call ended at the {} second limit", VOBIZ_MAX_SECONDS)
+        return
+    from pipecat.runner.utils import parse_telephony_websocket
     transport_type, call_data = await parse_telephony_websocket(websocket)
     await run_call(websocket, transport_type, call_data, session, settings)
 

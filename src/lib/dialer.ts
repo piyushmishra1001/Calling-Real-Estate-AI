@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isWithinWindow, leadEligibility, type CallableLead } from "@/lib/campaign-safety";
 import { decryptJson } from "@/lib/telephony/crypto";
-import { ExotelProvider, statusKey, type ExotelCreds, type TelephonyProvider } from "@/lib/telephony/provider";
+import { ExotelProvider, VobizProvider, statusKey, type ExotelCreds, type TelephonyProvider, type VobizCreds } from "@/lib/telephony/provider";
 import { prepareCallSession } from "@/lib/voice/session-builder";
 import { registerWithWorker } from "@/lib/voice/worker-client";
 
@@ -12,8 +12,9 @@ export type TickReport = { campaigns: number; placed: number; skipped: Record<st
 
 function providerFor(row: { provider: string; credentials_enc: string | null }): TelephonyProvider | null {
   if (!row.credentials_enc) return null;
-  const creds = decryptJson<ExotelCreds>(row.credentials_enc);
-  return row.provider === "exotel" ? new ExotelProvider(creds) : null;
+  if (row.provider === "exotel") return new ExotelProvider(decryptJson<ExotelCreds>(row.credentials_enc));
+  if (row.provider === "vobiz") return new VobizProvider(decryptJson<VobizCreds>(row.credentials_enc));
+  return null;
 }
 
 /** One pass of the dialer. Run every minute by the scheduler. It only places calls for campaigns that are running, inside their window, funded and consented. */

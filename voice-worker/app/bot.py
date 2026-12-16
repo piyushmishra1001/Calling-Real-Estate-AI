@@ -171,6 +171,12 @@ def _serializer(transport_type: str, call_data: Any):
     if transport_type == "plivo":
         from pipecat.serializers.plivo import PlivoFrameSerializer
         return PlivoFrameSerializer(stream_id=call_data["stream_id"], call_id=call_data["call_id"])
+    if transport_type == "vobiz":
+        # auto_hang_up is off: the stream is opened with keepCallAlive="false", so closing it ends the call (see vobiz.py).
+        from pipecat_vobiz import VobizFrameSerializer
+        return VobizFrameSerializer(
+            stream_id=call_data["stream_id"], call_id=call_data.get("call_id"),
+            params=VobizFrameSerializer.InputParams(encoding=call_data["encoding"], vobiz_sample_rate=call_data["sample_rate"], auto_hang_up=False))
     if transport_type == "browser":
         from .browser import BrowserSerializer
         return BrowserSerializer()

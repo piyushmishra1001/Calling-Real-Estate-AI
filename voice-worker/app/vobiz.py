@@ -1,0 +1,39 @@
+"""Vobiz call-answer document. Pure helpers, no telephony library, so they are easy to test.
+
+UNVERIFIED against a live Vobiz call. The <Stream> attributes follow Vobiz's public docs
+(https://www.vobiz.ai/docs/xml/stream/initiate); confirm them with the first real test call.
+"""
+from __future__ import annotations
+
+from xml.sax.saxutils import escape, quoteattr
+
+# Seconds a Vobiz call may run before the worker hangs up on its own. Does not depend on any Vobiz request parameter.
+MAX_CALL_SECONDS = 600
+
+
+def ws_url(host: str, token: str, proto: str = "wss") -> str:
+    """The audio WebSocket address Vobiz connects to. The signed per-call token rides in the query string."""
+    return f"{proto}://{host}/ws?token={token}&carrier=vobiz"
+
+
+def answer_xml(stream_url: str) -> str:
+    """Tell Vobiz to open a two-way mu-law 8 kHz audio stream to our worker.
+
+    keepCallAlive is false: when our side closes the stream the call ends, so no call can be left running on a worker that has hung up.
+    """
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        "<Response>"
+        f'<Stream bidirectional="true" keepCallAlive="false" contentType="audio/x-mulaw;rate=8000">{escape(stream_url)}</Stream>'
+        "</Response>"
+    )
+
+
+def host_from_headers(headers) -> tuple[str, str]:
+    """Public host and websocket scheme as the carrier sees them (behind a proxy the original host is in x-forwarded-host)."""
+    host = headers.get("x-forwarded-host") or headers.get("host") or ""
+    proto = (headers.get("x-forwarded-proto") or "https").split(",")[0].strip()
+    return host.split(",")[0].strip(), "wss" if proto == "https" else "ws"
+
+
+__all__ = ["MAX_CALL_SECONDS", "answer_xml", "host_from_headers", "ws_url", "quoteattr"]
