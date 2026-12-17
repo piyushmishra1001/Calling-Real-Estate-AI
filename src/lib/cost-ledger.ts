@@ -7,7 +7,7 @@
  *   Rs 0.02 for a dial that was not answered. These are observed, not a rate card. Change them here when Vobiz confirms its rates.
  * Neither includes GST (18%). Clients are billed separately, on real talk time.
  */
-export const VOBIZ_RATES = { perBlock: 0.38, streamPerMinute: 0.12 / (77 / 60), unanswered: 0.02 };
+export const VOBIZ_RATES = { perBlock: 0.38, streamPerMinute: 0.06, unanswered: 0.02 };
 
 export type LedgerCall = {
   id: string; org_id: string; provider: string; status: string; connected: boolean; started_at: string;
@@ -27,7 +27,12 @@ export function ledgerRow(c: LedgerCall): LedgerRow {
   const talk = Math.max(0, Math.floor(c.duration_seconds ?? 0));
   const ai = num(usage?.ai_cost_inr);
   let telephony = 0, blocks = 0;
-  if (c.provider === "vobiz") {
+  const cdr = (o.vobiz_cdr ?? null) as Record<string, unknown> | null;
+  if (c.provider === "vobiz" && cdr && cdr.total_cost !== undefined) {
+    // Vobiz's own record for this call: real charge, no estimate
+    telephony = num(cdr.total_cost);
+    blocks = Math.ceil(num(cdr.billsec) / 60);
+  } else if (c.provider === "vobiz") {
     if (c.connected) {
       const billed = num(fields.BillDuration);
       blocks = billed > 0 ? Math.ceil(billed / 60) : Math.max(1, Math.ceil(talk / 60));
