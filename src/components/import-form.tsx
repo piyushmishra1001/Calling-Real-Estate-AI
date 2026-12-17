@@ -50,8 +50,8 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
           </div>
           {preview && !preview.fatal && (
             <Notice tone="blue">
-              {fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} with no recorded consent.
-              Leads without recorded consent are imported but will <strong>not</strong> be called.
+              {fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} with no consent note.
+              Numbers on your opt-out list are imported as do-not-contact and are not called.
             </Notice>
           )}
           {preview?.fatal && <Notice tone="red">{preview.fatal}</Notice>}
@@ -62,7 +62,7 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
 
       {state && "done" in state && (
         <Card title="Import result">
-          <p className="text-sm"><strong>{state.inserted}</strong> leads imported. {state.optedOut > 0 && <>{state.optedOut} were already on your opt-out list and are marked do-not-contact. </>}{state.consentUnknown > 0 && <>{state.consentUnknown} have no recorded consent.</>}</p>
+          <p className="text-sm"><strong>{state.inserted}</strong> leads imported. {state.optedOut > 0 && <>{state.optedOut} were already on your opt-out list and are marked do-not-contact. </>}{state.consentUnknown > 0 && <>{state.consentUnknown} have no consent note.</>}</p>
           {state.rejected.length > 0 && (
             <div className="mt-3">
               <div className="mb-1 flex items-center gap-2 text-sm font-medium">Rejected rows <Badge tone="red">{state.rejected.length}</Badge></div>

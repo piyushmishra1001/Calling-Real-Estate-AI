@@ -53,7 +53,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
         <Stat label="Visits attended" value={num(attended)} />
         <Stat label="Cost / attended visit" value={(() => { const x = costPerAttendedVisit(ai + tel, attended); return x == null ? "—" : inr(x); })()} />
       </div>
-      <div className="mt-4"><Card title="Rules"><p className="text-sm text-slate-700">Up to {c.max_retries} retr{c.max_retries === 1 ? "y" : "ies"} per lead · {c.concurrency} concurrent call{c.concurrency === 1 ? "" : "s"}. Only leads with recorded consent that are not opted out are queued.</p></Card></div>
+      <div className="mt-4"><Card title="Rules"><p className="text-sm text-slate-700">Up to {c.max_retries} retr{c.max_retries === 1 ? "y" : "ies"} per lead · {c.concurrency} concurrent call{c.concurrency === 1 ? "" : "s"}. Leads on your opt-out list or marked do-not-contact are never called.</p></Card></div>
     </>
   );
 }

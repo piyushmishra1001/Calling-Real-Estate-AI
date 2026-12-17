@@ -31,7 +31,7 @@ export default function Privacy() {
       <p>We use trusted service providers to run the product, such as cloud hosting and database services, speech and language technology providers that turn speech into text and text into speech, and telephony providers that connect calls. They receive only what they need to do their job and are expected to protect it. We may also share information when the law requires it.</p>
 
       <h2>Calls and consent</h2>
-      <p>Businesses using {BRAND} are responsible for calling only people who have enquired or agreed to be contacted, and for following Indian telecom and do-not-disturb rules. The product checks recorded consent and opt-outs before campaign calls, and the voice agent ends the conversation when a person asks it to stop. If you received a call and do not want more, tell the agent during the call or ask the business that called you.</p>
+      <p>Businesses using {BRAND} are responsible for calling only people who have enquired or agreed to be contacted, and for following Indian telecom and do-not-disturb rules. The product checks opt-outs and do-not-contact markers before campaign calls, and the voice agent ends the conversation when a person asks it to stop. If you received a call and do not want more, tell the agent during the call or ask the business that called you.</p>
 
       <h2>How long we keep it</h2>
       <p>We keep information for as long as it is needed for the purposes above, or as the business using the product instructs, and then delete or anonymise it. Demo requests are kept while we are in touch with you and for a reasonable period afterwards.</p>

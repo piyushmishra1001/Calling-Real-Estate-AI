@@ -70,7 +70,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
     setImportBusy(false);
     if (r && "error" in r) return setImportMsg({ tone: "red", text: r.error ?? "Import failed." });
     if (r && "done" in r) {
-      setImportMsg({ tone: "green", text: `${r.inserted} leads added. ${r.rejected.length ? `${r.rejected.length} rows skipped (bad number or duplicate). ` : ""}${r.consentUnknown ? `${r.consentUnknown} have no recorded consent and will not be called.` : ""}` });
+      setImportMsg({ tone: "green", text: `${r.inserted} leads added. ${r.rejected.length ? `${r.rejected.length} rows skipped (bad number or duplicate). ` : ""}` });
       setCsv(""); setFileName(""); setPreview(null);
       router.refresh();
     }
@@ -108,11 +108,11 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
       <Step n={2} title="Add your leads">
         {!p ? <p className="text-sm text-slate-500">Choose a project first.</p> : (
           <div className="space-y-3">
-            <p className="text-sm text-slate-600"><strong>{p.leads.toLocaleString("en-IN")}</strong> leads in this project, <strong>{p.callable.toLocaleString("en-IN")}</strong> ready to call{p.noConsent > 0 ? <> · {p.noConsent} without recorded consent (not called)</> : null}.</p>
+            <p className="text-sm text-slate-600"><strong>{p.leads.toLocaleString("en-IN")}</strong> leads in this project, <strong>{p.callable.toLocaleString("en-IN")}</strong> ready to call{p.noConsent > 0 ? <> · {p.noConsent} marked do-not-call</> : null}.</p>
             <div><label className={label} htmlFor="csvf">Upload a CSV</label>
               <input id="csvf" type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} className="block text-sm" />
               <p className="mt-1 text-xs text-slate-500">Needs Name and Phone. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="underline" href="/integrations">Integrations</Link>.</p></div>
-            {preview && !preview.fatal && <Notice tone="blue">{fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} without consent.</Notice>}
+            {preview && !preview.fatal && <Notice tone="blue">{fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} without a consent note.</Notice>}
             {preview?.fatal && <Notice tone="red">{preview.fatal}</Notice>}
             {importMsg && <Notice tone={importMsg.tone}>{importMsg.text}</Notice>}
             {csv && !preview?.fatal && <button type="button" className={btn} disabled={importBusy} onClick={onImport}>{importBusy ? "Adding…" : "Add these leads"}</button>}
@@ -146,7 +146,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
           {state?.queued !== undefined && state.campaignId && <div className="mt-3"><Notice tone="green">{state.queued} leads queued. <Link className="font-medium underline" href={`/campaigns/${state.campaignId}`}>Watch progress</Link></Notice></div>}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button className={btn} disabled={pending || !canCall}>{pending ? "Starting…" : "Start calling"}</button>
-            {!canCall && <span className="text-sm text-slate-500">{p ? "Add leads with recorded consent to enable this." : "Choose a project first."}</span>}
+            {!canCall && <span className="text-sm text-slate-500">{p ? "Add leads to enable this." : "Choose a project first."}</span>}
           </div>
         </Step>
       </form>
