@@ -82,6 +82,7 @@ describe("Vobiz request (UNVERIFIED against a live account)", () => {
   });
   it("maps final statuses, ignoring key case and underscores", () => {
     expect(parseVobizStatus({ CallStatus: "completed", BillDuration: "42" })).toEqual({ result: "answered", durationSeconds: 42 });
+    expect(parseVobizStatus({ CallStatus: "completed", Duration: "1", BillDuration: "60" })).toEqual({ result: "answered", durationSeconds: 1 });
     expect(parseVobizStatus({ call_status: "completed", duration: "7" })).toEqual({ result: "answered", durationSeconds: 7 });
     expect(parseVobizStatus({ CallStatus: "completed", Duration: "0" }).result).toBe("no_answer");
     expect(parseVobizStatus({ CallStatus: "busy" }).result).toBe("busy");

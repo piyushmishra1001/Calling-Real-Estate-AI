@@ -90,7 +90,8 @@ export class VobizProvider implements TelephonyProvider {
 export function parseVobizStatus(raw: Record<string, string>): { result: CallResult; durationSeconds: number } {
   const p = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k.toLowerCase().replace(/_/g, ""), v]));
   const status = (p.callstatus ?? p.status ?? "").toLowerCase().replace(/[_\s]/g, "-");
-  const dur = Math.max(0, Math.floor(Number(p.billduration || p.duration || 0)) || 0);
+  // Real talk time (Duration), not BillDuration: Vobiz rounds BillDuration up to a 60 s block, which is the carrier's charge to us, not what the client should pay.
+  const dur = Math.max(0, Math.floor(Number(p.duration || p.billduration || 0)) || 0);
   if (status === "completed") return dur > 0 ? { result: "answered", durationSeconds: dur } : { result: "no_answer", durationSeconds: 0 };
   if (status === "busy") return { result: "busy", durationSeconds: 0 };
   if (status === "no-answer" || status === "noanswer" || status === "timeout") return { result: "no_answer", durationSeconds: 0 };
