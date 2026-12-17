@@ -17,6 +17,44 @@ function providerFor(row: { provider: string; credentials_enc: string | null }):
   return null;
 }
 
+
+export type PlaceLeadCallInput = {
+  admin: ReturnType<typeof createAdminClient>; orgId: string; projectId: string; campaignId: string | null; leadId: string; phone: string;
+  callerId: string; providerName: string; provider: TelephonyProvider; site: string; secret: string;
+};
+export type PlaceLeadCallResult = { ok: true; callId: string } | { ok: false; why: string; callId?: string };
+
+/**
+ * Prepares the lead's approved-knowledge session, records the call, registers it with the voice worker and asks the carrier to dial.
+ * Shared by the campaign dialer and the "test this phone line" button so both take exactly the same path. Callers do their own safety checks first.
+ */
+export async function placeLeadCall(i: PlaceLeadCallInput): Promise<PlaceLeadCallResult> {
+  const { admin } = i;
+  const prepared = await prepareCallSession(admin, admin, i.leadId, "project");
+  if (!prepared.ok) return { ok: false, why: "not_ready" };
+
+  const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: i.orgId, lead_id: i.leadId, project_id: i.projectId, campaign_id: i.campaignId, provider: i.providerName, status: "initiated" }).select("id").single();
+  if (callErr || !call) return { ok: false, why: "call_row_refused" }; // includes "already a live call for this lead"
+  const fail = async (why: string): Promise<PlaceLeadCallResult> => {
+    await admin.from("calls").update({ status: "failed", ended_at: new Date().toISOString(), outcome: { duration_source: "none", error: why } }).eq("id", call.id);
+    return { ok: false, why, callId: call.id };
+  };
+
+  const reg = await registerWithWorker(prepared.session(call.id));
+  if (!reg.ok) return fail("worker_unavailable");
+  const placed = await i.provider.placeCall({
+    to: i.phone, callerId: i.callerId, callId: call.id, streamToken: reg.token, maxSeconds: MAX_CALL_SECONDS,
+    statusUrl: `${i.site.replace(/\/$/, "")}/api/telephony/status?call=${call.id}&k=${statusKey(i.secret, call.id)}`,
+  });
+  if (!placed.ok) return fail("carrier_refused");
+  await admin.from("calls").update({ provider_call_id: placed.providerCallId }).eq("id", call.id);
+  return { ok: true, callId: call.id };
+}
+
+export function providerFromRow(row: { provider: string; credentials_enc: string | null }): TelephonyProvider | null {
+  return providerFor(row);
+}
+
 /** One pass of the dialer. Run every minute by the scheduler. It only places calls for campaigns that are running, inside their window, funded and consented. */
 export async function runDialerTick(now = new Date(), site = process.env.NEXT_PUBLIC_SITE_URL ?? ""): Promise<TickReport> {
   const admin = createAdminClient();
@@ -49,25 +87,8 @@ export async function runDialerTick(now = new Date(), site = process.env.NEXT_PU
       if (!elig.eligible) { await finish("rejected"); skip(elig.reason); continue; }
       if (!(await gate()).allowed) { await finish("failed"); skip("gate_closed"); continue; }
 
-      const prepared = await prepareCallSession(admin, admin, lead.id, "project");
-      if (!prepared.ok) { await finish("failed"); skip("not_ready"); continue; }
-
-      const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: c.org_id, lead_id: lead.id, project_id: c.project_id, campaign_id: c.id, provider: tel.provider, status: "initiated" }).select("id").single();
-      if (callErr || !call) { await finish("failed"); skip("call_row_refused"); continue; } // includes "already a live call for this lead"
-      const fail = async (why: string) => {
-        await admin.from("calls").update({ status: "failed", ended_at: new Date().toISOString(), outcome: { duration_source: "none", error: why } }).eq("id", call.id);
-        await finish("failed", call.id);
-        skip(why);
-      };
-
-      const reg = await registerWithWorker(prepared.session(call.id));
-      if (!reg.ok) { await fail("worker_unavailable"); continue; }
-      const placed = await provider.placeCall({
-        to: lead.phone, callerId: tel.caller_id, callId: call.id, streamToken: reg.token, maxSeconds: MAX_CALL_SECONDS,
-        statusUrl: `${site.replace(/\/$/, "")}/api/telephony/status?call=${call.id}&k=${statusKey(secret, call.id)}`,
-      });
-      if (!placed.ok) { await fail("carrier_refused"); continue; }
-      await admin.from("calls").update({ provider_call_id: placed.providerCallId }).eq("id", call.id);
+      const r = await placeLeadCall({ admin, orgId: c.org_id, projectId: c.project_id, campaignId: c.id, leadId: lead.id, phone: lead.phone, callerId: tel.caller_id, providerName: tel.provider, provider, site, secret });
+      if (!r.ok) { await finish("failed", r.callId); skip(r.why); continue; }
       report.placed++;
     }
   }

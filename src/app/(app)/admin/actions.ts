@@ -10,6 +10,8 @@ import { PLAN_PRESETS } from "@/lib/plans";
 import { validIndustry, propertyCategory, hasApprovedPropertyFacts, hasApprovedFaqs, hasKnowledgeValue } from "@/lib/product-industries";
 import { friendlyError } from "@/lib/friendly-error";
 import { encryptJson } from "@/lib/telephony/crypto";
+import { isWithinWindow } from "@/lib/campaign-safety";
+import { placeLeadCall, providerFromRow } from "@/lib/dialer";
 import { MAX_TOPUP_PAISE, paiseToInr, rupeesToPaise } from "@/lib/wallet";
 
 export type AdminState = { error?: string; message?: string } | undefined;
@@ -381,6 +383,77 @@ export async function saveTelephony(_: AdminState, form: FormData): Promise<Admi
   await audit(s, "telephony.save", "organization", orgId, { provider, mode, kyc, credentials_changed: !!row.credentials_enc });
   revalidatePath("/admin/telephony");
   return { message: "Saved." };
+}
+
+/** Turns what someone types ("98765 43210", "+91 98765 43210", "919876543210") into +919876543210. Returns "" when it is not a usable number. */
+function normalisePhone(raw: string): string {
+  const d = raw.replace(/[^\d+]/g, "");
+  const n = d.startsWith("+") ? d : d.length === 10 ? `+91${d}` : d.length === 12 && d.startsWith("91") ? `+${d}` : "";
+  return /^\+[1-9]\d{7,14}$/.test(n) ? n : "";
+}
+
+/**
+ * "Test this phone line": rings one number through the real carrier path, with no lead, campaign or timer to set up first.
+ * Still honours the safety rules that protect real people: verified line, platform pause switch, wallet gate, opt-outs, 09:00-21:00 IST,
+ * an explicit "this is my own number / they agreed" tick, and a small daily cap.
+ */
+export async function testPhoneLine(_: AdminState, form: FormData): Promise<AdminState> {
+  const s = await requireRole("super_admin");
+  const f = (k: string) => String(form.get(k) ?? "").trim();
+  const orgId = f("org_id"), projectId = f("project_id");
+  const phone = normalisePhone(f("phone"));
+  const name = f("name").slice(0, 80) || "Test";
+  if (!projectId) return { error: "Choose the project whose agent should speak." };
+  if (!phone) return { error: "Enter a full mobile number, like 98765 43210 or +91 98765 43210." };
+  if (form.get("own_number") !== "on") return { error: "Tick the box to confirm this is your own number, or that the person agreed to a test call." };
+  if (!isWithinWindow(new Date(), "09:00", "21:00")) return { error: "Calls are only allowed between 9 AM and 9 PM IST, including test calls." };
+
+  const admin = createAdminClient();
+  const [{ data: tel }, { data: assigned }, { data: gate }, { data: opt }] = await Promise.all([
+    admin.from("org_telephony").select("provider, caller_id, kyc_status, credentials_enc").eq("org_id", orgId).maybeSingle(),
+    admin.from("project_assignments").select("project_id").eq("org_id", orgId).eq("project_id", projectId).maybeSingle(),
+    admin.rpc("can_start_call", { p_org: orgId }),
+    admin.from("opt_outs").select("phone").eq("org_id", orgId).eq("phone", phone).maybeSingle(),
+  ]);
+  if (!tel || tel.kyc_status !== "verified") return { error: "This client's phone line is not marked Verified yet." };
+  if (!assigned) return { error: "That project is not assigned to this client." };
+  const g = (gate ?? { allowed: false, reason: "unknown" }) as { allowed: boolean; reason: string };
+  if (!g.allowed) return { error: g.reason === "kill_switch" ? "AI calling is paused for everyone right now (the platform switch is off)." : `Calling is blocked: ${g.reason}.` };
+  if (opt) return { error: "This number has opted out, so it cannot be called." };
+
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { count } = await admin.from("calls").select("id", { count: "exact", head: true }).eq("org_id", orgId).is("campaign_id", null).neq("provider", "browser_test").gte("started_at", since);
+  if ((count ?? 0) >= 10) return { error: "Ten test calls in the last 24 hours is the limit. Try again later." };
+
+  let provider = null;
+  try { provider = providerFromRow(tel); } catch { /* wrong key or damaged credentials */ }
+  if (!provider) return { error: "The saved carrier login cannot be used. Re-enter it and save." };
+
+  // A test number becomes a lead marked granted for this number only, because the person running the test confirmed it above.
+  let { data: lead } = await admin.from("leads").select("id, status").eq("org_id", orgId).eq("project_id", projectId).eq("phone", phone).maybeSingle();
+  if (lead?.status === "do_not_contact") return { error: "This number is marked do-not-contact." };
+  if (!lead) {
+    const ins = await admin.from("leads").insert({ org_id: orgId, project_id: projectId, name, phone, source: "phone_line_test", consent_status: "granted", status: "new", notes: "Created by the phone line test." }).select("id, status").single();
+    if (ins.error || !ins.data) return { error: friendlyError(ins.error, "Could not prepare the test number.") };
+    lead = ins.data;
+  } else {
+    await admin.from("leads").update({ consent_status: "granted" }).eq("id", lead.id).eq("consent_status", "unknown");
+  }
+
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://callwale.com";
+  const r = await placeLeadCall({ admin, orgId, projectId, campaignId: null, leadId: lead.id, phone, callerId: tel.caller_id, providerName: tel.provider, provider, site, secret: process.env.VOICE_WORKER_SECRET ?? "" });
+  await audit(s, r.ok ? "telephony.test_call" : "telephony.test_call_failed", "organization", orgId, { project_id: projectId, call_id: r.ok ? r.callId : r.callId ?? null, why: r.ok ? null : r.why });
+  if (!r.ok) {
+    const why: Record<string, string> = {
+      not_ready: "The project has no approved knowledge base yet, so there is nothing safe for the agent to say.",
+      call_row_refused: "A call to this number is already in progress.",
+      worker_unavailable: "The voice worker did not respond. Nothing was dialled.",
+      carrier_refused: "The carrier refused the call. Check the Auth ID, token and caller number.",
+    };
+    return { error: why[r.why] ?? `The call could not be started (${r.why}).` };
+  }
+  revalidatePath("/admin/telephony");
+  return { message: `Calling ${phone} now. Pick up in a few seconds. Afterwards the result is on the lead: ${site}/leads/${lead.id}` };
 }
 
 /**
