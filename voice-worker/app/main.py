@@ -57,7 +57,7 @@ async def vobiz_answer(request: Request, token: str = ""):
     """
     ok = sessions.valid(settings.worker_secret, token)
     host, proto = host_from_headers(request.headers)
-    logger.info("Vobiz /answer fetched: method={} token_valid={} host={} proto={}", request.method, ok, host, proto)
+    logger.info("Vobiz /answer fetched: method={} token_valid={} token_len={} host={} proto={}", request.method, ok, len(token), host, proto)
     if not ok:
         raise HTTPException(401, "bad or expired token")
     if not host:
