@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // /api/voice/events has no user session: the voice worker authenticates with an HMAC signature that the route verifies itself.
 // /api/dialer/tick (CRON_SECRET bearer) and /api/telephony/status (per-call HMAC key) are called by machines and verify their own secret.
 const SEO_PATHS = ["/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/icon.svg", "/opengraph-image", "/privacy", "/terms", "/acceptable-use", "/ai-calling", "/ai-voice-agents", "/real-estate", "/lead-qualification", "/appointment-booking"];
-const PUBLIC = ["/api/v1", "/", "/login", "/forgot-password", "/auth/callback", "/auth/confirm", "/api/voice/events", "/api/voice/session", "/api/dialer/tick", "/api/telephony/status"];
+const PUBLIC = ["/api/v1", "/", "/login", "/forgot-password", "/auth/callback", "/auth/confirm", "/api/voice/events", "/api/voice/session", "/api/dialer/tick", "/api/admin/vobiz-sync", "/api/telephony/status"];
 
 export async function proxy(request: NextRequest) {
   // The demo form is a server action that posts back to whichever public page it is on, so these paths allow any method.
