@@ -110,15 +110,23 @@ class SignedSessions:
         try:
             payload, mac = token.rsplit(".", 1)
             if not secret or not hmac.compare_digest(self._mac(secret, payload), mac):
+                from loguru import logger
+                logger.warning("Session token refused: signature mismatch (token_len={})", len(token))
                 return None
             data = json.loads(zlib.decompress(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))))
             now = time.time()
             if data["exp"] < now:
+                from loguru import logger
+                logger.warning("Session token refused: expired {}s ago", int(now - data["exp"]))
                 return None
             self._used = {k: v for k, v in self._used.items() if v > now}
             if mac in self._used:
+                from loguru import logger
+                logger.warning("Session token refused: already used on this instance")
                 return None
             self._used[mac] = data["exp"]
             return CallSession.model_validate(data["s"])
-        except Exception:
+        except Exception as e:  # say why, never the token itself
+            from loguru import logger
+            logger.warning("Session token refused: {}: {}", type(e).__name__, str(e)[:300])
             return None
