@@ -60,7 +60,7 @@ def test_confirmation_intro_is_fixed_and_names_only_the_project():
     line = intro_after_confirmation(language="en-IN", project="Sunrise Heights", customer_name="Mahesh Kumar")
     assert "Mahesh" in line and "Kumar" not in line and "Sunrise Heights" in line and "AI" not in line
     branded = intro_after_confirmation(language="en-IN", project="RevX Club", customer_name="Mahesh", brand="Vinayak")
-    assert "Riya from Vinayak" in branded and "RevX Club" in branded and "?" in branded and len(branded.split()) < 25
+    assert "from Vinayak" in branded and "RevX Club" in branded and "?" in branded and len(branded.split()) < 25
     assert opening_asks_identity("Mahesh") and not opening_asks_identity("Guest")
     for t in ["yes", "Yes, speaking", "haan ji", "हाँ बोलिए", "hello", "Yeah."]:
         assert is_affirmative(t), t
@@ -84,3 +84,16 @@ def test_backchannel_is_detected_but_real_answers_are_not():
         assert is_backchannel(t), t
     for t in ["hmm what is the price", "yes I want a 2 BHK", "monday second half", "not interested"]:
         assert not is_backchannel(t), t
+
+
+def test_company_is_spoken_without_legal_suffix_and_opening_names_riya_and_company():
+    from app.guard import is_filler, spoken_company
+    assert spoken_company("Aikya Realty Private Limited") == "Aikya Realty"
+    assert spoken_company("Vinayak Pvt. Ltd.") == "Vinayak"
+    line = opening_line(language="en-IN", company="X", project="Aikya Heights", customer_name="Piyush Mishra", brand="Aikya Realty Private Limited")
+    assert line == "Hello, this is Riya from Aikya Realty. Am I speaking with Piyush Mishra?"
+    assert "Aikya Heights" not in line
+    for t in ["hmm", "Hmm.", "uh", "हम्म"]:
+        assert is_filler(t), t
+    for t in ["haan", "okay", "yes", "hmm what price", "no"]:
+        assert not is_filler(t), t

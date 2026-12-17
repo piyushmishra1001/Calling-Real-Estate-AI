@@ -100,9 +100,18 @@ def opening_asks_identity(customer_name: str | None) -> bool:
     return bool(_clean_name(customer_name))
 
 
+_LEGAL_SUFFIX = re.compile(r"[\s,]+(?:private\s+limited|pvt\.?\s*ltd\.?|limited|ltd\.?|llp|inc\.?|opc)\s*$", re.I)
+
+
+def spoken_company(name: str | None) -> str:
+    """How a person would say the company out loud: no 'Private Limited' or 'Pvt. Ltd.' tail."""
+    n = " ".join((name or "").split())
+    return _LEGAL_SUFFIX.sub("", n).strip(" ,") or n
+
+
 def _from_clause(project: str, brand: str | None) -> tuple[str, str]:
     """(who Riya is calling from, what it is about). The company if there is one, then the product/project."""
-    b = (brand or "").strip()
+    b = spoken_company(brand)
     if b and b.casefold() != project.strip().casefold():
         return b, project
     return project, project
@@ -112,7 +121,10 @@ def opening_line(*, language: str, company: str, project: str, customer_name: st
     """First thing spoken. With a name: only the identity check. Without: a short introduction as Riya from the company."""
     name = _clean_name(customer_name)
     if name:
-        return f"नमस्ते, क्या मेरी बात {name} से हो रही है?" if language == "hi-IN" else f"Hello, am I speaking with {name}?"
+        co = spoken_company(brand) if (brand or "").strip() and spoken_company(brand).casefold() != project.strip().casefold() else ""
+        if language == "hi-IN":
+            return f"नमस्ते, मैं रिया बोल रही हूँ{', ' + co + ' से' if co else ''}। क्या मेरी बात {name} से हो रही है?"
+        return f"Hello, this is Riya{' from ' + co if co else ''}. Am I speaking with {name}?"
     who, about = _from_clause(project, brand)
     if language == "hi-IN":
         return f"नमस्ते, मैं रिया बोल रही हूँ, {who} से, {about} की इन्क्वायरी के बारे में। क्या अभी दो मिनट बात हो सकती है?"
@@ -127,8 +139,8 @@ def intro_after_confirmation(*, language: str, project: str, customer_name: str 
     if template.strip():  # the partner's own words; plain replacement, never format(), so stray braces cannot break the call
         return template.replace("{name}", first or "there").replace("{company}", who).replace("{project}", about).strip()
     if language == "hi-IN":
-        return f"धन्यवाद{' ' + first if first else ''}! मैं रिया, {who} से, आपकी {about} की इन्क्वायरी के बारे में। आप क्या ढूँढ रहे थे?"
-    return f"Thanks{' ' + first if first else ''}! I'm Riya from {who}, calling about your enquiry for {about}. What were you looking for?"
+        return f"धन्यवाद{' ' + first if first else ''}! मैं रिया, {who} से, आपकी {about} की इन्क्वायरी के बारे में बात करने के लिए कॉल कर रही हूँ। क्या अभी दो मिनट बात हो सकती है?"
+    return f"Thanks{' ' + first if first else ''}! I'm calling from {who} about your {about} enquiry. Is now a good time for a quick chat?"
 
 
 _AFFIRM = re.compile(
@@ -146,6 +158,15 @@ def is_affirmative(utterance: str) -> bool:
 _BACKCHANNEL = re.compile(
     r"^(?:(?:hm+|mm+|mhm+|uh+|um+|ha+|haan|han|ji|oh|ok|okay|achha|accha|acha|right|yes|yeah|yep|sure|theek hai|thik hai|"
     r"हम्?म*|हाँ|हां|जी|अच्छा|ठीक है|ओके|ओह)[\s,.!?।-]*){1,3}$", re.I)
+
+
+# Pure filler sounds. Unlike "haan"/"ok", these never answer a question, so they are dropped even when Riya has finished speaking.
+_FILLER = re.compile(r"^(?:(?:hm+|mm+|mhm+|uh+|um+|er+|ah+|oh+|huh|हम्?म*|ओह|अम्?म*)[\s,.!?।-]*)+$", re.I)
+
+
+def is_filler(utterance: str) -> bool:
+    s = utterance.strip()
+    return bool(s) and len(s) <= 20 and bool(_FILLER.match(s))
 
 
 def is_backchannel(utterance: str) -> bool:

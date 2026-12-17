@@ -37,7 +37,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import decide, intro_after_confirmation, is_affirmative, is_backchannel, opening_asks_identity, opening_line
+from .guard import decide, intro_after_confirmation, is_affirmative, is_backchannel, is_filler, opening_asks_identity, opening_line
 from .prompt import build_system_prompt
 from .session import CallSession
 from .tools import TOOL_SPECS, CallState, make_handlers
@@ -65,6 +65,8 @@ class SafetyGuard(FrameProcessor):
         if isinstance(frame, TranscriptionFrame) and frame.text.strip():
             if self._bot_speaking and not self._awaiting_confirm and is_backchannel(frame.text):
                 return  # "hmm" / "haa" while Riya is talking is listening, not a turn; she carries on
+            if not self._awaiting_confirm and is_filler(frame.text):
+                return  # a bare "hmm" / "uh" / background murmur is never an answer, so it never starts a new topic
             if not self._state.customer_spoke:
                 logger.info("First customer transcription received")
             self._state.customer_spoke = True
