@@ -32,6 +32,7 @@ const NAV: NavDef[] = [
   { href: "/billing", icon: "ri-wallet-3-line", label: "Billing", group: "Money", roles: ["partner_admin"], calling: true },
   { href: "/admin/wallets", icon: "ri-wallet-3-line", label: "Client wallets", group: "Platform", roles: ["super_admin"] },
   { href: "/admin/telephony", icon: "ri-phone-line", label: "Phone lines", group: "Platform", roles: ["super_admin"] },
+  { href: "/admin/costs", icon: "ri-money-rupee-circle-line", label: "Call costs", group: "Platform", roles: ["super_admin"] },
   { href: "/admin/partners", icon: "ri-community-line", label: "Partners", group: "Platform", primary: true, roles: ["super_admin"] },
   { href: "/admin/projects", icon: "ri-building-line", label: "Products & projects", group: "Platform", primary: true, roles: ["super_admin"] },
   { href: "/admin/calling", icon: "ri-customer-service-2-line", label: "AI calling", group: "Platform", primary: true, roles: ["super_admin"] },
