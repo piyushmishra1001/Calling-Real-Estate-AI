@@ -65,10 +65,19 @@ async def vobiz_answer(request: Request, token: str = ""):
     return Response(content=answer_xml(ws_url(host, token, proto)), media_type="text/xml")
 
 
+@app.websocket("/ws/vobiz/{token}")
+async def vobiz_ws(websocket: WebSocket, token: str):
+    await _telephony(websocket, token, "vobiz")
+
+
 @app.websocket("/ws")
 async def telephony_ws(websocket: WebSocket, token: str = "", carrier: str = ""):
+    await _telephony(websocket, token, carrier)
+
+
+async def _telephony(websocket: WebSocket, token: str, carrier: str):
     session = sessions.take(settings.worker_secret, token)
-    logger.info("Telephony websocket knocked: carrier={} session_found={}", carrier, session is not None)
+    logger.info("Telephony websocket knocked: carrier={} token_len={} session_found={} path={} query_keys={}", carrier, len(token), session is not None, websocket.url.path[:24], list(websocket.query_params.keys()))
     if session is None:
         await websocket.close(code=4401)
         return

@@ -12,19 +12,22 @@ MAX_CALL_SECONDS = 600
 
 
 def ws_url(host: str, token: str, proto: str = "wss") -> str:
-    """The audio WebSocket address Vobiz connects to. The signed per-call token rides in the query string."""
-    return f"{proto}://{host}/ws?token={token}&carrier=vobiz"
+    """The audio WebSocket address Vobiz connects to. The signed per-call token rides in the PATH, not a query string:
+    the first live call showed the connection arriving with no query parameters at all."""
+    return f"{proto}://{host}/ws/vobiz/{token}"
 
 
 def answer_xml(stream_url: str) -> str:
     """Tell Vobiz to open a two-way mu-law 8 kHz audio stream to our worker.
 
-    keepCallAlive is false: when our side closes the stream the call ends, so no call can be left running on a worker that has hung up.
+    keepCallAlive is true, as in Vobiz's and Plivo's documentation: the stream is then the only thing the call does, and the call stays up until our
+    side closes the stream (or the worker's own time limit closes it). With "false" Vobiz moves on, finds no more XML and hangs up one second after answering
+    (seen on the first live call: "End Of XML Instructions").
     """
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         "<Response>"
-        f'<Stream bidirectional="true" keepCallAlive="false" contentType="audio/x-mulaw;rate=8000">{escape(stream_url)}</Stream>'
+        f'<Stream bidirectional="true" keepCallAlive="true" contentType="audio/x-mulaw;rate=8000">{escape(stream_url)}</Stream>'
         "</Response>"
     )
 

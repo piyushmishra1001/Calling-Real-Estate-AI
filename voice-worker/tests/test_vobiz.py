@@ -19,9 +19,9 @@ def test_answer_xml_is_valid_and_streams_both_ways():
     xml = answer_xml(ws_url("worker.example.com", "tok.en", "wss"))
     stream = ET.fromstring(xml.split("\n", 1)[1]).find("Stream")
     assert stream.get("bidirectional") == "true"
-    assert stream.get("keepCallAlive") == "false"
+    assert stream.get("keepCallAlive") == "true"
     assert stream.get("contentType") == "audio/x-mulaw;rate=8000"
-    assert stream.text == "wss://worker.example.com/ws?token=tok.en&carrier=vobiz"
+    assert stream.text == "wss://worker.example.com/ws/vobiz/tok.en"
 
 
 def test_answer_xml_escapes_the_address():
@@ -57,7 +57,7 @@ def test_answer_endpoint_returns_stream_xml_for_a_good_token(client):
     for send in (c.get, c.post):
         r = send("/answer", params={"token": token}, headers={"x-forwarded-host": "w.example.com", "x-forwarded-proto": "https"})
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/xml")
-        assert "wss://w.example.com/ws?token=" in r.text and "carrier=vobiz" in r.text
+        assert "wss://w.example.com/ws/vobiz/" in r.text
     assert main.sessions.valid(SECRET, token)  # still usable by /ws
 
 
