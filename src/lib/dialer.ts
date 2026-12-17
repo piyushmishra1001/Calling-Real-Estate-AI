@@ -40,8 +40,11 @@ export async function placeLeadCall(i: PlaceLeadCallInput): Promise<PlaceLeadCal
     return { ok: false, why, callId: call.id };
   };
 
-  const reg = await registerWithWorker(prepared.session(call.id));
+  const session = prepared.session(call.id);
+  const reg = await registerWithWorker(session);
   if (!reg.ok) return fail("worker_unavailable");
+  // Vobiz cuts the stream address at ~1,000 characters, so its audio connection carries only the call id; the worker fetches this (once) over a signed request.
+  if (i.providerName === "vobiz") await admin.from("calls").update({ outcome: { worker_session: session } }).eq("id", call.id);
   const placed = await i.provider.placeCall({
     to: i.phone, callerId: i.callerId, callId: call.id, streamToken: reg.token, maxSeconds: MAX_CALL_SECONDS,
     statusUrl: `${i.site.replace(/\/$/, "")}/api/telephony/status?call=${call.id}&k=${statusKey(i.secret, call.id)}`,

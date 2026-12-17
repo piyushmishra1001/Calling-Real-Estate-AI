@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import hmac
 import secrets
@@ -62,7 +63,10 @@ async def vobiz_answer(request: Request, token: str = ""):
         raise HTTPException(401, "bad or expired token")
     if not host:
         raise HTTPException(400, "no host")
-    return Response(content=answer_xml(ws_url(host, token, proto)), media_type="text/xml")
+    call_id = sessions.call_id_of(settings.worker_secret, token)
+    if not call_id:
+        raise HTTPException(401, "bad or expired token")
+    return Response(content=answer_xml(ws_url(host, sessions.ref(settings.worker_secret, call_id), proto)), media_type="text/xml")
 
 
 @app.websocket("/ws/vobiz/{token}")
@@ -75,8 +79,32 @@ async def telephony_ws(websocket: WebSocket, token: str = "", carrier: str = "")
     await _telephony(websocket, token, carrier)
 
 
+async def _fetch_app_session(call_id: str) -> CallSession | None:
+    """Asks the app (signed) for the one-time session of this call. Used where the carrier cannot carry the full token."""
+    import time as _t
+    import httpx
+    from .events import sign
+    url = settings.app_events_url.rsplit("/", 1)[0] + "/session"
+    body = json.dumps({"call_id": call_id}).encode()
+    ts = str(int(_t.time()))
+    try:
+        async with httpx.AsyncClient(timeout=8) as c:
+            r = await c.post(url, content=body, headers={"content-type": "application/json", "x-timestamp": ts, "x-signature": sign(settings.worker_secret, ts, body)})
+        if r.status_code != 200:
+            logger.warning("App refused the session request: HTTP {}", r.status_code)
+            return None
+        return CallSession.model_validate(r.json())
+    except Exception as e:
+        logger.warning("Could not fetch the session from the app: {}: {}", type(e).__name__, str(e)[:200])
+        return None
+
+
 async def _telephony(websocket: WebSocket, token: str, carrier: str):
-    session = sessions.take(settings.worker_secret, token)
+    if carrier == "vobiz":
+        call_id = sessions.take_ref(settings.worker_secret, token)
+        session = await _fetch_app_session(call_id) if call_id else None
+    else:
+        session = sessions.take(settings.worker_secret, token)
     logger.info("Telephony websocket knocked: carrier={} token_len={} session_found={} path={} query_keys={}", carrier, len(token), session is not None, websocket.url.path[:24], list(websocket.query_params.keys()))
     if session is None:
         await websocket.close(code=4401)

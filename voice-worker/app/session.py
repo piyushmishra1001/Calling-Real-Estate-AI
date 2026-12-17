@@ -130,3 +130,35 @@ class SignedSessions:
             from loguru import logger
             logger.warning("Session token refused: {}: {}", type(e).__name__, str(e)[:300])
             return None
+
+    # Short references: Vobiz cuts the audio-stream address at about 1,000 characters, so the full session token cannot ride in it.
+    # The reference carries only the call id; the worker fetches the session from the app (signed) when the carrier connects.
+    def ref(self, secret: str, call_id: str) -> str:
+        exp = int(time.time() + self._ttl)
+        return f"{call_id}.{exp}.{self._mac(secret, f'ref:{call_id}.{exp}')}"
+
+    def call_id_of(self, secret: str, token: str) -> str | None:
+        """The call id inside a full session token, once its signature and expiry check out. Does not use the token up."""
+        try:
+            payload, mac = token.rsplit(".", 1)
+            if not secret or not hmac.compare_digest(self._mac(secret, payload), mac):
+                return None
+            data = json.loads(zlib.decompress(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))))
+            return str(data["s"]["call_id"]) if data["exp"] >= time.time() else None
+        except Exception:
+            return None
+
+    def take_ref(self, secret: str, token: str) -> str | None:
+        """Checks a short reference and uses it up (per instance). Returns the call id, or None."""
+        try:
+            call_id, exp, mac = token.rsplit(".", 2)
+            if not secret or not hmac.compare_digest(self._mac(secret, f"ref:{call_id}.{exp}"), mac) or int(exp) < time.time():
+                return None
+            now = time.time()
+            self._used = {k: v for k, v in self._used.items() if v > now}
+            if mac in self._used:
+                return None
+            self._used[mac] = float(exp)
+            return call_id
+        except Exception:
+            return None
