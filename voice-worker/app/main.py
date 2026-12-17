@@ -55,9 +55,11 @@ async def vobiz_answer(request: Request, token: str = ""):
 
     UNVERIFIED against a live Vobiz call. The token is checked here but not used up: /ws uses it.
     """
-    if not sessions.valid(settings.worker_secret, token):
-        raise HTTPException(401, "bad or expired token")
+    ok = sessions.valid(settings.worker_secret, token)
     host, proto = host_from_headers(request.headers)
+    logger.info("Vobiz /answer fetched: method={} token_valid={} host={} proto={}", request.method, ok, host, proto)
+    if not ok:
+        raise HTTPException(401, "bad or expired token")
     if not host:
         raise HTTPException(400, "no host")
     return Response(content=answer_xml(ws_url(host, token, proto)), media_type="text/xml")
@@ -66,6 +68,7 @@ async def vobiz_answer(request: Request, token: str = ""):
 @app.websocket("/ws")
 async def telephony_ws(websocket: WebSocket, token: str = "", carrier: str = ""):
     session = sessions.take(settings.worker_secret, token)
+    logger.info("Telephony websocket knocked: carrier={} session_found={}", carrier, session is not None)
     if session is None:
         await websocket.close(code=4401)
         return

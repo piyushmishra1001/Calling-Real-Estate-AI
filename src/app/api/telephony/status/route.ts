@@ -22,6 +22,9 @@ export async function POST(req: Request) {
   const payload = (req.headers.get("content-type") ?? "").includes("json")
     ? flat(((await req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>)
     : flat(Object.fromEntries((await req.formData().catch(() => new FormData())).entries()));
+  // Keep only the non-personal fields that explain how the call ended, so a surprising carrier report can be diagnosed.
+  const carrierFields = Object.fromEntries(Object.entries(payload).filter(([k]) => /status|duration|cause|reason|hangup|state|end|answer|direction/i.test(k)).map(([k, v]) => [k, v.slice(0, 80)]));
+  console.info(`[telephony] status callback provider=${call.provider} keys=${Object.keys(payload).join(",")} fields=${JSON.stringify(carrierFields)}`);
   const { result, durationSeconds } = parseCarrierStatus(call.provider, payload);
   const prior = (call.outcome ?? {}) as Record<string, unknown>;
   if (prior.duration_source === "carrier_cdr") return NextResponse.json({ ok: true, repeat: true });
@@ -30,7 +33,7 @@ export async function POST(req: Request) {
   const status = answered ? "completed" : result === "no_answer" ? "no_response" : result;
   const { error } = await admin.from("calls").update({
     status, connected: answered, duration_seconds: durationSeconds, ended_at: call.ended_at ?? new Date().toISOString(),
-    outcome: { ...prior, duration_source: "carrier_cdr", carrier_result: result },
+    outcome: { ...prior, duration_source: "carrier_cdr", carrier_result: result, carrier_fields: carrierFields },
   }).eq("id", callId);
   if (error) return NextResponse.json({ error: "could not save" }, { status: 500 });
 
