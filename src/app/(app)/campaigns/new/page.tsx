@@ -21,7 +21,7 @@ export default async function NewCampaignPage() {
               <div><label className={label}>Calling window start</label><input type="time" name="window_start" defaultValue="10:00" className={input} /></div>
               <div><label className={label}>Calling window end</label><input type="time" name="window_end" defaultValue="19:00" className={input} /></div>
             </div>
-            <p className="text-xs text-slate-500">Windows must fall within 09:00–21:00 IST.</p>
+            <p className="text-xs text-slate-500">Times are IST.</p>
             <div className="grid grid-cols-2 gap-3">
               <div><label className={label}>Retries per lead (0–3)</label><input type="number" name="max_retries" min={0} max={3} defaultValue={1} className={input} /></div>
               <div><label className={label}>Concurrent calls (1–20)</label><input type="number" name="concurrency" min={1} max={20} defaultValue={1} className={input} /></div>

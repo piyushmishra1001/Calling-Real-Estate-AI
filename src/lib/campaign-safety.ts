@@ -28,8 +28,6 @@ export function leadEligibility(lead: CallableLead, optedOutPhones: Set<string>,
   return { eligible: true };
 }
 
-/** Indian commercial-calling hours are 09:00-21:00; a campaign window may never exceed that. */
-export const LEGAL_WINDOW = { start: "09:00", end: "21:00" } as const;
 
 const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -39,9 +37,6 @@ const toMinutes = (hhmm: string) => {
 export function validateWindow(start: string, end: string): string | null {
   if (!/^\d{2}:\d{2}/.test(start) || !/^\d{2}:\d{2}/.test(end)) return "Calling window must be HH:MM";
   if (toMinutes(start) >= toMinutes(end)) return "Calling window start must be before end";
-  if (toMinutes(start) < toMinutes(LEGAL_WINDOW.start) || toMinutes(end) > toMinutes(LEGAL_WINDOW.end)) {
-    return `Calling window must fall within ${LEGAL_WINDOW.start}-${LEGAL_WINDOW.end} IST`;
-  }
   return null;
 }
 

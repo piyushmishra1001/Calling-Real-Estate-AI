@@ -88,10 +88,10 @@ describe("campaign safety", () => {
     expect(leadEligibility(lead({ status: "do_not_contact" }), new Set())).toMatchObject({ eligible: false });
     expect(leadEligibility(lead({ phone: "98" }), new Set())).toMatchObject({ reason: "invalid_phone" });
   });
-  it("enforces the 09:00-21:00 calling window", () => {
+  it("accepts any calling window the client sets", () => {
     expect(validateWindow("10:00", "19:00")).toBeNull();
-    expect(validateWindow("08:00", "19:00")).toMatch(/within/);
-    expect(validateWindow("10:00", "22:00")).toMatch(/within/);
+    expect(validateWindow("08:00", "19:00")).toBeNull();
+    expect(validateWindow("00:00", "23:59")).toBeNull();
     expect(validateWindow("19:00", "10:00")).toMatch(/before/);
     // 10:00 UTC = 15:30 IST
     expect(isWithinWindow(new Date("2026-12-01T10:00:00Z"), "10:00", "19:00")).toBe(true);

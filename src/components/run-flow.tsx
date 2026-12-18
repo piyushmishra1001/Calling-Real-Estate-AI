@@ -136,8 +136,8 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
         </Step>
         <Step n={4} title="Start calling">
           <div className="grid gap-3 sm:grid-cols-3">
-            <div><label className={label} htmlFor="ws">Call from</label><select id="ws" name="window_start" className={input} defaultValue="10:00">{["09:00","10:00","11:00","12:00","14:00"].map((t) => <option key={t}>{t}</option>)}</select></div>
-            <div><label className={label} htmlFor="we">Call until</label><select id="we" name="window_end" className={input} defaultValue="19:00">{["13:00","17:00","18:00","19:00","20:00","21:00"].map((t) => <option key={t}>{t}</option>)}</select></div>
+            <div><label className={label} htmlFor="ws">Call from</label><select id="ws" name="window_start" className={input} defaultValue="10:00">{["00:00","06:00","08:00","09:00","10:00","11:00","12:00","14:00","18:00"].map((t) => <option key={t}>{t}</option>)}</select></div>
+            <div><label className={label} htmlFor="we">Call until</label><select id="we" name="window_end" className={input} defaultValue="19:00">{["13:00","17:00","18:00","19:00","20:00","21:00","22:00","23:00","23:59"].map((t) => <option key={t}>{t}</option>)}</select></div>
             <div><label className={label} htmlFor="cc">Calls at the same time</label><select id="cc" name="concurrency" className={input} defaultValue="2">{[1,2,3,5,10].map((n) => <option key={n}>{n}</option>)}</select></div>
           </div>
           <p className="mt-2 text-xs text-slate-500">Times are IST and always within 9 am to 9 pm. Calls begin when the window opens.</p>

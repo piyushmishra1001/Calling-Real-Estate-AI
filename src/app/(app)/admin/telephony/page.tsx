@@ -47,7 +47,7 @@ export default async function TelephonyPage() {
               {l?.kyc_status === "verified" && (
                 <div className="mt-4 border-t pt-4">
                   <div className="mb-2 text-sm font-semibold">Test this phone line</div>
-                  <p className="mb-3 text-xs text-slate-500">Rings one number through this line right now, with the project&apos;s agent. Billed like a real call. Allowed 9 AM to 9 PM IST only.</p>
+                  <p className="mb-3 text-xs text-slate-500">Rings one number through this line right now, with the project&apos;s agent. Billed like a real call.</p>
                   {testable(o.id).length === 0 ? <Notice tone="amber">No project with an approved knowledge base is assigned to this client yet.</Notice> : (
                     <ActionForm action={testPhoneLine} submit="Call this number now" className="grid gap-2 sm:grid-cols-3">
                       <input type="hidden" name="org_id" value={o.id} />

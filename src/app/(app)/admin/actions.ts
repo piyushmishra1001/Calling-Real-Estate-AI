@@ -10,7 +10,6 @@ import { PLAN_PRESETS } from "@/lib/plans";
 import { validIndustry, propertyCategory, hasApprovedPropertyFacts, hasApprovedFaqs, hasKnowledgeValue } from "@/lib/product-industries";
 import { friendlyError } from "@/lib/friendly-error";
 import { encryptJson } from "@/lib/telephony/crypto";
-import { isWithinWindow } from "@/lib/campaign-safety";
 import { placeLeadCall, providerFromRow } from "@/lib/dialer";
 import { MAX_TOPUP_PAISE, paiseToInr, rupeesToPaise } from "@/lib/wallet";
 
@@ -394,7 +393,7 @@ function normalisePhone(raw: string): string {
 
 /**
  * "Test this phone line": rings one number through the real carrier path, with no lead, campaign or timer to set up first.
- * Still honours the safety rules that protect real people: verified line, platform pause switch, wallet gate, opt-outs, 09:00-21:00 IST,
+ * Still honours the safety rules that protect real people: verified line, platform pause switch, wallet gate, opt-outs,
  * an explicit "this is my own number / they agreed" tick, and a small daily cap.
  */
 export async function testPhoneLine(_: AdminState, form: FormData): Promise<AdminState> {
@@ -406,7 +405,6 @@ export async function testPhoneLine(_: AdminState, form: FormData): Promise<Admi
   if (!projectId) return { error: "Choose the project whose agent should speak." };
   if (!phone) return { error: "Enter a full mobile number, like 98765 43210 or +91 98765 43210." };
   if (form.get("own_number") !== "on") return { error: "Tick the box to confirm this is your own number, or that the person agreed to a test call." };
-  if (!isWithinWindow(new Date(), "09:00", "21:00")) return { error: "Calls are only allowed between 9 AM and 9 PM IST, including test calls." };
 
   const admin = createAdminClient();
   const [{ data: tel }, { data: assigned }, { data: gate }, { data: opt }] = await Promise.all([
