@@ -43,6 +43,7 @@ export default async function ProjectsPage() {
                 </dl>
                 {session.role === "partner_admin" && (
                   <div><p className="mt-3 text-sm">{kb ? <Link href={`/projects/${p.id}/brochure`} className="font-medium text-[var(--brand)] underline">Update knowledge (PDF)</Link> : <><span className="text-amber-700">Riya needs to learn this project. </span><Link href={`/projects/${p.id}/brochure`} className="font-medium text-[var(--brand)] underline">Upload PDF to train agent</Link></>}</p>
+                  <p className="mt-2 text-sm"><Link href={`/projects/${p.id}/edit`} className="font-medium text-[var(--brand)] underline">Edit company name &amp; details</Link></p>
                   <p className="mt-2 text-sm"><Link href={`/projects/${p.id}/training`} className="font-medium text-[var(--brand)] underline">Train how Riya talks</Link></p></div>
                 )}
                 {session.callingEnabled && !kb && session.role === "partner_employee" && <p className="mt-3 text-xs text-amber-700">Riya cannot call for this project yet. Your admin needs to upload its product document.</p>}

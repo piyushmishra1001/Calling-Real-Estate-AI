@@ -97,3 +97,9 @@ def test_company_is_spoken_without_legal_suffix_and_opening_names_riya_and_compa
         assert is_filler(t), t
     for t in ["haan", "okay", "yes", "hmm what price", "no"]:
         assert not is_filler(t), t
+
+
+def test_units_are_spoken_in_full():
+    from app.prompt import spoken_units
+    assert spoken_units("1250 Sq. Ft carpet, 900 sq ft, 800sqft") == "1250 square feet carpet, 900 square feet, 800square feet"
+    assert "square metres" in spoken_units("120 Sq. Mt.")
