@@ -47,7 +47,7 @@ from .speech_cache import Clip, Voice, tts_pace
 from .tools import TOOL_SPECS, CallState, make_handlers
 
 SAMPLE_RATE = 8000  # phone audio
-PREPARE_SAMPLE_RATE = 16000  # pre-made clips; the output transport resamples to the call's rate
+PREPARE_SAMPLE_RATE = 24000  # pre-made clips; must equal the live speech rate (24000), or the output resampler errors when a call switches between a clip and live speech
 
 
 def tts_model_and_speaker(session: CallSession, settings: Settings) -> tuple[str, str]:

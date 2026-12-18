@@ -96,3 +96,9 @@ async def test_vobiz_stop_event_ends_the_call():
     await asyncio.sleep(0.01)
     assert await s.deserialize(json.dumps({"event": "stop", "streamId": "st"})) is None
     assert hit == [True] and s.last_inbound > before
+
+
+def test_ready_made_clips_use_the_live_speech_rate():
+    """A call that switches between a clip and live speech errors in the resampler if the rates differ (it dropped a live call)."""
+    from app.bot import PREPARE_SAMPLE_RATE
+    assert PREPARE_SAMPLE_RATE == 24000
