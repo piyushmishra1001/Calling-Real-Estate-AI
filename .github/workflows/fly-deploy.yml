@@ -1,0 +1,19 @@
+# Deploys the voice worker (the service that handles live phone calls) to Fly.io whenever its code changes on main.
+# Needs one repository secret: FLY_API_TOKEN (create it with `fly tokens create deploy -a crari-voice-worker`).
+name: Deploy voice worker to Fly
+on:
+  push:
+    branches: [main]
+    paths: ["voice-worker/**", ".github/workflows/fly-deploy.yml"]
+  workflow_dispatch:
+concurrency: fly-voice-worker
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only
+        working-directory: voice-worker
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
