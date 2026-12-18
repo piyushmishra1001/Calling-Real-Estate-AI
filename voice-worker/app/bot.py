@@ -18,7 +18,7 @@ from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
-from pipecat.frames.frames import BotStartedSpeakingFrame, BotStoppedSpeakingFrame, EndFrame, ErrorFrame, Frame, OutputAudioRawFrame, TranscriptionFrame, TTSSpeakFrame
+from pipecat.frames.frames import TTSUpdateSettingsFrame, BotStartedSpeakingFrame, BotStoppedSpeakingFrame, EndFrame, ErrorFrame, Frame, OutputAudioRawFrame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
@@ -46,6 +46,7 @@ from . import speech_cache
 from .speech_cache import Clip, Voice, tts_pace
 from .tools import TOOL_SPECS, CallState, make_handlers
 
+_TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "kn-IN": Language.KN_IN}
 SAMPLE_RATE = 8000  # phone audio
 PREPARE_SAMPLE_RATE = 24000  # pre-made clips; must equal the live speech rate (24000), or the output resampler errors when a call switches between a clip and live speech
 
@@ -141,10 +142,16 @@ class SafetyGuard(FrameProcessor):
                 return  # the call is already closing; ignore anything else the customer says
             detected = getattr(frame, "language", None)
             code = str(getattr(detected, "value", detected) or "").lower()
-            if code.startswith("hi") or any("\u0900" <= c <= "\u097f" for c in frame.text):
+            before = self._language
+            if code.startswith("kn") or any("\u0c80" <= c <= "\u0cff" for c in frame.text):
+                self._language = "kn-IN"
+            elif code.startswith("hi") or any("\u0900" <= c <= "\u097f" for c in frame.text):
                 self._language = "hi-IN"
             elif code.startswith("en"):
                 self._language = "en-IN"
+            if self._language != before and self._language in _TTS_LANGUAGES:
+                # Speak the customer's language: Kannada text read with an English voice setting sounds wrong.
+                await self.push_frame(TTSUpdateSettingsFrame(delta=SarvamTTSService.Settings(language=_TTS_LANGUAGES[self._language])))
             d = decide(frame.text, language=self._language, company=self._s.project_name)
             if d is not None:
                 base = {"call_id": self._s.call_id, "org_id": self._s.org_id, "lead_id": self._s.lead_id, "project_id": self._s.project_id}
