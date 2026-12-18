@@ -249,9 +249,10 @@ def _serializer(transport_type: str, call_data: Any):
         return PlivoFrameSerializer(stream_id=call_data["stream_id"], call_id=call_data["call_id"])
     if transport_type == "vobiz":
         # auto_hang_up is off: the stream is opened with keepCallAlive="true" and is the only XML element, so closing it ends the call (see vobiz.py).
-        return _hangup_aware_vobiz()(
+        cls = _hangup_aware_vobiz()
+        return cls(
             stream_id=call_data["stream_id"], call_id=call_data.get("call_id"),
-            params=VobizFrameSerializer.InputParams(encoding=call_data["encoding"], vobiz_sample_rate=call_data["sample_rate"], auto_hang_up=False))
+            params=cls.InputParams(encoding=call_data["encoding"], vobiz_sample_rate=call_data["sample_rate"], auto_hang_up=False))
     if transport_type == "browser":
         from .browser import BrowserSerializer
         return BrowserSerializer()
