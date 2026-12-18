@@ -19,6 +19,22 @@ from .vobiz import MAX_CALL_SECONDS as VOBIZ_MAX_SECONDS, answer_xml, host_from_
 
 settings = Settings.from_env()
 sessions = SignedSessions(settings.session_ttl_seconds)
+# Sessions this machine registered, by call id, so a Vobiz pickup does not wait on a round-trip to the app.
+_registered: dict[str, tuple[float, CallSession]] = {}
+
+
+def _remember(session: CallSession) -> None:
+    import time as _t
+    now = _t.monotonic()
+    for k in [k for k, (exp, _) in _registered.items() if exp < now]:
+        _registered.pop(k, None)
+    _registered[session.call_id] = (now + settings.session_ttl_seconds + 300, session)
+
+
+def _recall(call_id: str) -> CallSession | None:
+    import time as _t
+    item = _registered.pop(call_id, None)
+    return item[1] if item and item[0] > _t.monotonic() else None
 app = FastAPI(title="LeadPilot voice worker")
 
 
@@ -47,6 +63,12 @@ async def register_call(request: Request):
     if session.kb_status != "approved":
         raise HTTPException(409, "knowledge base not approved")
     token = sessions.issue(settings.worker_secret, session)
+    _remember(session)
+    try:  # start making the opening audio now, while the phone rings; never blocks or fails registration
+        from .bot import prepare_call_audio
+        prepare_call_audio(session, settings)
+    except Exception as e:
+        logger.warning("Could not start preparing the opening: {}: {}", type(e).__name__, str(e)[:200])
     return {"token": token, "ws_path": f"/ws?token={token}"}
 
 
@@ -102,7 +124,12 @@ async def _fetch_app_session(call_id: str) -> CallSession | None:
 async def _telephony(websocket: WebSocket, token: str, carrier: str):
     if carrier == "vobiz":
         call_id = sessions.take_ref(settings.worker_secret, token)
-        session = await _fetch_app_session(call_id) if call_id else None
+        session = _recall(call_id) if call_id else None
+        if session is not None:
+            # Already here from registration: start talking now, and clear the app's one-time copy in the background.
+            asyncio.get_running_loop().create_task(_fetch_app_session(call_id))
+        elif call_id:
+            session = await _fetch_app_session(call_id)
     else:
         session = sessions.take(settings.worker_secret, token)
     logger.info("Telephony websocket knocked: carrier={} token_len={} session_found={} path={} query_keys={}", carrier, len(token), session is not None, websocket.url.path[:24], list(websocket.query_params.keys()))
