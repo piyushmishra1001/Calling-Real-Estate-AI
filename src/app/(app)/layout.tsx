@@ -20,6 +20,7 @@ const NAV: NavDef[] = [
   { href: "/visits", icon: "ri-map-pin-time-line", label: "Site visits", group: "Work", primary: true, roles: STAFF },
   { href: "/tasks", icon: "ri-phone-line", label: "Follow-ups", group: "Work", primary: true, roles: STAFF },
   { href: "/approvals", icon: "ri-checkbox-circle-line", label: "Waiting on you", group: "Work", roles: ["super_admin", ...STAFF] },
+  { href: "/analytics", icon: "ri-bar-chart-2-line", label: "Analytics", group: "Work", primary: true, roles: ["super_admin", ...STAFF] },
   { href: "/insights", icon: "ri-lightbulb-flash-line", label: "Insights", group: "Work", roles: STAFF },
   { href: "/projects", icon: "ri-building-line", label: "Products & projects", group: "Set up", roles: STAFF },
   { href: "/run", icon: "ri-rocket-2-line", label: "Start calling", group: "Work", roles: ["partner_admin"], calling: true, primary: true },

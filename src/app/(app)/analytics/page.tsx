@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { Badge, Card, Notice, PageHeader, Stat, btn, btnGhost, input } from "@/components/ui";
+import { OUTCOMES, RANGES, daily, groupBy, kpis, parseFilters, dateWindow, type Group } from "@/lib/call-analytics";
+import { loadRows } from "@/lib/call-analytics-data";
+
+const PAGE = 50;
+const inr = (n: number | null, d = 2) => (n === null ? "—" : `₹${n.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })}`);
+const pc = (n: number | null) => (n === null ? "—" : `${(n * 100).toFixed(1)}%`);
+const mins = (s: number) => (s >= 3600 ? `${(s / 3600).toFixed(1)} h` : `${(s / 60).toFixed(1)} min`);
+const dur = (s: number | null) => (s === null ? "—" : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`);
+const ist = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
+const sel = `${input} py-1.5 text-sm`;
+
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const s = await requireRole("super_admin", "partner_admin", "partner_employee");
+  const sp = await searchParams;
+  const f = parseFilters(sp);
+  const admin = s.role === "super_admin";
+  const supabase = await createClient();
+  const [{ rows, truncated, error }, { data: projects }, { data: orgs }, { data: campaigns }] = await Promise.all([
+    loadRows(f, admin),
+    supabase.from("projects").select("id, name").order("name"),
+    admin ? supabase.from("organizations").select("id, name").order("name") : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    supabase.from("campaigns").select("id, name").order("created_at", { ascending: false }).limit(200),
+  ]);
+  if (error) return <Notice tone="red">Could not load calls: {error}</Notice>;
+
+  const pn = new Map((projects ?? []).map((p) => [p.id, p.name])), on = new Map((orgs ?? []).map((o) => [o.id, o.name]));
+  const k = kpis(rows, admin);
+  const trend = daily(rows, dateWindow(f).from);
+  const maxDay = Math.max(1, ...trend.map((d) => d.dials));
+  const byProject = groupBy(rows, (r) => r.projectId ?? "—", admin);
+  const byOutcome = groupBy(rows, (r) => r.outcome, admin);
+  const byOrg = admin ? groupBy(rows, (r) => r.orgId, true) : [];
+  const byHour = groupBy(rows.filter((r) => r.provider !== "browser_test"), (r) => String(r.hour).padStart(2, "0"), false).sort((a, b) => a.key.localeCompare(b.key));
+  const maxHour = Math.max(1, ...byHour.map((h) => h.answered));
+  const page = Math.min(f.page, Math.max(1, Math.ceil(rows.length / PAGE)));
+  const shown = rows.slice((page - 1) * PAGE, page * PAGE);
+  const qs = (over: Record<string, string>) => new URLSearchParams(Object.entries({ ...sp, ...over }).filter(([, v]) => v) as [string, string][]).toString();
+  const exportQs = new URLSearchParams(Object.entries(sp).filter(([key, v]) => v && key !== "page") as [string, string][]).toString();
+
+  const table = (title: string, groups: Group[], name: (key: string) => string) => (
+    <Card title={title}>
+      <div className="overflow-x-auto px-4 pb-4 sm:px-5"><table className="w-full min-w-[420px] text-left text-sm">
+        <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">&nbsp;</th><th className="pr-3 text-right">Calls</th><th className="pr-3 text-right">Answered</th><th className="pr-3 text-right">Talks</th><th className="pr-3 text-right">Interested</th>{admin && <th className="text-right">Spend</th>}</tr></thead>
+        <tbody>{groups.map((g) => <tr key={g.key} className="border-b last:border-0"><td className="py-2 pr-3">{name(g.key)}</td><td className="pr-3 text-right">{g.dials}</td><td className="pr-3 text-right">{g.dials ? `${Math.round((g.answered / g.dials) * 100)}%` : "—"}</td><td className="pr-3 text-right">{g.conversations}</td><td className="pr-3 text-right">{g.interested + g.callbacks}</td>{admin && <td className="text-right">{inr(g.spend)}</td>}</tr>)}
+          {groups.length === 0 && <tr><td colSpan={6} className="py-4 text-center text-slate-500">No calls.</td></tr>}</tbody></table></div>
+    </Card>
+  );
+
+  return (
+    <>
+      <PageHeader title="Analytics" subtitle={admin ? "Every client's calling performance and cost. Filter by client, project, result and date." : "How your calling is performing. Filter by project, result and date."} actions={<a href={`/api/analytics/export?${exportQs}`} className={btnGhost}>Export CSV</a>} />
+      <form method="get" className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4 lg:grid-cols-6">
+        <label className="text-xs text-slate-500">Date<select name="range" defaultValue={f.range} className={sel}>{Object.entries(RANGES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="text-xs text-slate-500">From (custom)<input type="date" name="from" defaultValue={f.from} className={sel} /></label>
+        <label className="text-xs text-slate-500">To (custom)<input type="date" name="to" defaultValue={f.to} className={sel} /></label>
+        {admin && <label className="text-xs text-slate-500">Client<select name="org" defaultValue={f.org} className={sel}><option value="">All clients</option>{(orgs ?? []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
+        <label className="text-xs text-slate-500">Project<select name="project" defaultValue={f.project} className={sel}><option value="">All projects</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label className="text-xs text-slate-500">Calling round<select name="campaign" defaultValue={f.campaign} className={sel}><option value="">All rounds</option>{(campaigns ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="text-xs text-slate-500">Result<select name="outcome" defaultValue={f.outcome} className={sel}><option value="">Any result</option>{Object.entries(OUTCOMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}<option value="not_answered">Not answered</option></select></label>
+        <label className="text-xs text-slate-500">Answered<select name="answered" defaultValue={f.answered} className={sel}><option value="">Any</option><option value="yes">Answered</option><option value="no">Not answered</option></select></label>
+        <div className="flex items-end gap-2"><button className={btn}>Apply</button><Link href="/analytics" className={btnGhost}>Reset</Link></div>
+      </form>
+      {truncated && <div className="mb-3"><Notice tone="amber">Showing the latest 5,000 calls for these filters. Narrow the dates for exact totals.</Notice></div>}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Calls placed" value={k.dials} hint={`${k.answered} answered`} />
+        <Stat label="Answer rate" value={pc(k.answerRate)} hint="Answered ÷ calls placed" />
+        <Stat label="Conversations" value={k.conversations} hint={`${mins(k.talkSeconds)} talk time · avg ${dur(k.avgTalk)}`} />
+        <Stat label="Interested or callback" value={k.interested + k.callbacks} hint={`${pc(k.conversion)} of conversations · ${k.optOuts} opted out`} />
+      </div>
+      {admin && <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Total spend" value={inr(k.spend)} hint="Estimated, excludes GST" />
+        <Stat label="Cost per conversation" value={inr(k.perConversation)} />
+        <Stat label="Cost per talk minute" value={inr(k.perTalkMinute)} />
+        <Stat label="Wasted on non-conversations" value={inr(k.wasted)} />
+      </div>}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card title="Calls per day">
+          <div className="px-4 pb-4 sm:px-5">
+            <div className="flex h-36 items-end gap-1" role="img" aria-label="Calls per day">
+              {trend.map((d) => <div key={d.day} className="group relative flex h-full flex-1 flex-col justify-end" title={`${d.day}: ${d.dials} calls, ${d.answered} answered`}>
+                <div className="rounded-t bg-slate-200" style={{ height: `${(d.dials / maxDay) * 100}%` }}><div className="w-full rounded-t bg-[var(--brand)]" style={{ height: d.dials ? `${(d.answered / d.dials) * 100}%` : 0 }} /></div></div>)}
+            </div>
+            <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{trend[0]?.day}</span><span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-[var(--brand)]" />answered <span className="ml-2 mr-1 inline-block h-2 w-2 rounded-sm bg-slate-200" />placed</span><span>{trend[trend.length - 1]?.day}</span></div>
+          </div>
+        </Card>
+        <Card title="Best time to call (answered by hour, IST)">
+          <div className="px-4 pb-4 sm:px-5">
+            <div className="flex h-36 items-end gap-1">{byHour.map((h) => <div key={h.key} className="flex h-full flex-1 flex-col justify-end" title={`${h.key}:00 — ${h.answered} answered of ${h.dials}`}><div className="rounded-t bg-emerald-500" style={{ height: `${(h.answered / maxHour) * 100}%` }} /></div>)}</div>
+            <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{byHour[0]?.key}:00</span><span>{byHour[byHour.length - 1]?.key}:00</span></div>
+          </div>
+        </Card>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {table("By project", byProject, (key) => pn.get(key) ?? "—")}
+        {table("By result", byOutcome, (key) => OUTCOMES[key] ?? (key === "not_answered" ? "Not answered" : key))}
+      </div>
+      {admin && <div className="mt-4">{table("By client", byOrg, (key) => on.get(key) ?? "—")}</div>}
+      <div className="mt-4">
+        <Card title={`Calls (${rows.length})`}>
+          <div className="overflow-x-auto px-4 pb-4 sm:px-5">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">When (IST)</th>{admin && <th className="pr-3">Client</th>}<th className="pr-3">Project</th><th className="pr-3">Result</th><th className="pr-3 text-right">Talk</th>{admin && <th className="text-right">Cost</th>}</tr></thead>
+              <tbody>{shown.map((r) => <tr key={r.id} className="border-b last:border-0"><td className="py-2 pr-3 whitespace-nowrap">{ist(r.at)}</td>{admin && <td className="pr-3">{on.get(r.orgId) ?? "—"}</td>}<td className="pr-3">{pn.get(r.projectId ?? "") ?? "—"}</td>
+                <td className="pr-3"><Badge tone={r.outcome === "interested" || r.outcome === "callback_requested" ? "green" : r.answered ? "amber" : "slate"}>{OUTCOMES[r.outcome] ?? "Not answered"}</Badge></td><td className="pr-3 text-right">{r.talk}s</td>{admin && <td className="text-right">{inr(r.cost)}</td>}</tr>)}
+                {rows.length === 0 && <tr><td colSpan={6} className="py-6 text-center text-slate-500">No calls match these filters.</td></tr>}</tbody>
+            </table>
+            {rows.length > PAGE && <div className="mt-3 flex items-center justify-between text-sm">
+              {page > 1 ? <Link href={`/analytics?${qs({ page: String(page - 1) })}`} className={btnGhost}>Previous</Link> : <span />}
+              <span className="text-slate-500">Page {page} of {Math.ceil(rows.length / PAGE)}</span>
+              {page * PAGE < rows.length ? <Link href={`/analytics?${qs({ page: String(page + 1) })}`} className={btnGhost}>Next</Link> : <span />}
+            </div>}
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+}
