@@ -16,6 +16,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
     supabase.from("projects").select("id, name, developer, location, category, configurations, possession, site_visit_address, status").order("name"),
     supabase.from("project_kb_versions").select("project_id, version, facts, faqs"), // RLS: approved versions only
   ]);
+  const tally = async (table: string) => { const m = new Map<string, number>(); for (const r of (await supabase.from(table).select("project_id").limit(20000)).data ?? []) m.set(r.project_id, (m.get(r.project_id) ?? 0) + 1); return m; };
+  const [leadN, campN, callN] = await Promise.all([tally("leads"), tally("campaigns"), tally("calls")]);
   const kbByProject = new Map((kbs ?? []).map((k) => [k.project_id, k]));
   return (
     <>
@@ -35,7 +37,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             const kb = kbByProject.get(p.id);
             const generic = p.category?.startsWith("industry:");
             return (
-              <Card key={p.id} title={p.name} action={<div className="flex items-center gap-2">{session.callingEnabled ? (kb ? <Badge tone="green">Riya is ready</Badge> : <Badge tone="amber">Riya needs the facts</Badge>) : null}{session.role === "partner_admin" && <DeleteButton action={deleteProject} id={p.id} label="Delete project" confirm={`Delete ${p.name}? This cannot be undone. A project that already has leads, calling rounds or calls cannot be deleted.`} />}</div>}>
+              <Card key={p.id} title={p.name} action={<div className="flex items-center gap-2">{session.callingEnabled ? (kb ? <Badge tone="green">Riya is ready</Badge> : <Badge tone="amber">Riya needs the facts</Badge>) : null}{session.role === "partner_admin" && <DeleteButton action={deleteProject} id={p.id} label="Delete project" confirm={callN.get(p.id) ? `${p.name} has ${callN.get(p.id)} call records, so it cannot be deleted (call history is kept for billing). Press OK to try anyway and see why.` : `Delete ${p.name}? This permanently deletes the project${leadN.get(p.id) ? `, its ${leadN.get(p.id)} lead${leadN.get(p.id) === 1 ? "" : "s"}` : ""}${campN.get(p.id) ? ` and its ${campN.get(p.id)} calling round${campN.get(p.id) === 1 ? "" : "s"}` : ""}. This cannot be undone.`} />}</div>}>
                 <dl className="space-y-1 text-sm text-slate-700">
                   <div><dt className="inline text-slate-500">Client / brand: </dt><dd className="inline">{p.developer ?? "—"}</dd></div>
                   <div><dt className="inline text-slate-500">Location: </dt><dd className="inline">{p.location ?? "—"}</dd></div>
