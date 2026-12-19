@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { IndustryProductFields } from "@/components/industry-product-fields";
 import { industryOf, industryLabel } from "@/lib/product-industries";
 import { ActionForm } from "@/components/simple-form";
-import { addProject, deleteProject } from "./actions";
+import { addProject, deleteProject, setProjectAgent } from "./actions";
 import { DeleteButton } from "@/components/delete-button";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
@@ -18,6 +18,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   ]);
   const tally = async (table: string) => { const m = new Map<string, number>(); for (const r of (await supabase.from(table).select("project_id").limit(20000)).data ?? []) m.set(r.project_id, (m.get(r.project_id) ?? 0) + 1); return m; };
   const [leadN, campN, callN] = await Promise.all([tally("leads"), tally("campaigns"), tally("calls")]);
+  const agentByProject = new Map(((await supabase.from("agent_training").select("project_id, agent")).data ?? []).map((a) => [a.project_id, a.agent as string]));
   const kbByProject = new Map((kbs ?? []).map((k) => [k.project_id, k]));
   return (
     <>
@@ -46,6 +47,16 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                   <div><dt className="inline text-slate-500">Possession: </dt><dd className="inline">{p.possession ?? "—"}</dd></div>
                   <div><dt className="inline text-slate-500">Where visitors go: </dt><dd className="inline">{p.site_visit_address ?? "—"}</dd></div></>}
                 </dl>
+                {session.role === "partner_admin" && (
+                  <form action={setProjectAgent} className="mt-3 flex items-center gap-2 text-sm">
+                    <input type="hidden" name="id" value={p.id} />
+                    <label htmlFor={`agent-${p.id}`} className="text-slate-500">Calling agent:</label>
+                    <select id={`agent-${p.id}`} name="agent" defaultValue={agentByProject.get(p.id) ?? "riya"} className="rounded-lg border border-[var(--border-subtle)] bg-white px-2 py-1">
+                      <option value="riya">Riya (woman)</option><option value="meera">Meera (woman)</option><option value="arjun">Arjun (man)</option>
+                    </select>
+                    <button type="submit" className="rounded-lg border border-[var(--border-subtle)] px-3 py-1 font-medium text-[var(--brand)] hover:bg-slate-50">Change</button>
+                  </form>
+                )}
                 {session.role === "partner_admin" && (
                   <div><p className="mt-3 text-sm">{kb ? <Link href={`/projects/${p.id}/brochure`} className="font-medium text-[var(--brand)] underline">Update knowledge (PDF)</Link> : <><span className="text-amber-700">Riya needs to learn this project. </span><Link href={`/projects/${p.id}/brochure`} className="font-medium text-[var(--brand)] underline">Upload PDF to train agent</Link></>}</p>
                   <p className="mt-2 text-sm"><Link href={`/projects/${p.id}/edit`} className="font-medium text-[var(--brand)] underline">Edit company name &amp; details</Link></p>

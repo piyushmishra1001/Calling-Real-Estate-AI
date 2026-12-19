@@ -79,3 +79,19 @@ export async function deleteProject(form: FormData) {
   revalidatePath("/leads/new");
   back(`${project.name} deleted.`);
 }
+
+/** Switch which voice (Riya, Meera or Arjun) speaks for one project. Only the agent changes; other training stays as it is. */
+export async function setProjectAgent(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const projectId = String(form.get("id") ?? "");
+  const agent = String(form.get("agent") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(projectId) || !["riya", "meera", "arjun"].includes(agent)) redirect("/projects");
+  const supabase = await createClient();
+  const { data: project } = await supabase.from("projects").select("id, name").eq("id", projectId).maybeSingle(); // RLS: own organisation only
+  if (!project) redirect("/projects");
+  const { error } = await supabase.from("agent_training").upsert({ org_id: s.orgId!, project_id: projectId, agent, updated_by: s.userId, updated_at: new Date().toISOString() }, { onConflict: "org_id,project_id" });
+  if (error) redirect(`/projects?notice=${encodeURIComponent("Could not change the agent. Please try again.")}`);
+  await audit(s, "agent.change", "project", projectId, { agent });
+  revalidatePath("/projects");
+  redirect(`/projects?notice=${encodeURIComponent(`${project.name} will now use ${agent[0].toUpperCase()}${agent.slice(1)} on its next call.`)}`);
+}

@@ -50,6 +50,11 @@ def test_opening_introduces_riya_from_project_without_announcing_ai():
         assert "Y" in line and "AI" not in line
 
 
+def test_named_opening_is_just_a_short_identity_check():
+    line = opening_line(language="en-IN", company="X", project="Y", customer_name="Mahesh Kumar")
+    assert line == "Hello! Is it Mahesh?" and len(line) < 25
+
+
 def test_asked_directly_riya_admits_she_is_an_ai():
     d = decide("are you a robot?", language="en-IN", company="Sunrise")
     assert d and "AI" in d.say and "Sunrise" in d.say
@@ -91,7 +96,7 @@ def test_company_is_spoken_without_legal_suffix_and_opening_names_riya_and_compa
     assert spoken_company("Aikya Realty Private Limited") == "Aikya Realty"
     assert spoken_company("Vinayak Pvt. Ltd.") == "Vinayak"
     line = opening_line(language="en-IN", company="X", project="Aikya Heights", customer_name="Piyush Mishra", brand="Aikya Realty Private Limited")
-    assert line == "Hello, this is Riya from Aikya Realty. Am I speaking with Piyush Mishra?"
+    assert line == "Hello! Is it Piyush?"
     assert "Aikya Heights" not in line
     for t in ["hmm", "Hmm.", "uh", "हम्म"]:
         assert is_filler(t), t

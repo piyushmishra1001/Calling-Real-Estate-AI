@@ -77,11 +77,9 @@ def intro_text(session: CallSession, language: str) -> str:
 
 
 def prepare_call_audio(session: CallSession, settings: Settings) -> None:
-    """Called when the app registers a call, before the phone rings: make the opening (and the line after "yes") now."""
-    lines = {"opening": opening_text(session)}
-    if opening_asks_identity(session.customer_name):
-        lines["intro"] = intro_text(session, session.language)
-    speech_cache.per_call.prepare(session.call_id, lines, call_voice(session, settings), settings.sarvam_api_key)
+    """Called when the app registers a call, before the phone rings: make only the short opening now.
+    It is about 20 characters, so a call nobody answers wastes almost nothing. The line after "yes" is made once the call is answered."""
+    speech_cache.per_call.prepare(session.call_id, {"opening": opening_text(session)}, call_voice(session, settings), settings.sarvam_api_key)
 
 
 def clip_frame(clip: Clip) -> OutputAudioRawFrame:
@@ -177,7 +175,7 @@ class SafetyGuard(FrameProcessor):
                     # Made while the phone rang, when possible, so it plays the instant the customer says "yes".
                     line = intro_text(self._s, self._language)
                     if self._speech:
-                        clip = await speech_cache.per_call.take(self._s.call_id, "intro", line)
+                        clip = await speech_cache.per_call.take(self._s.call_id, "intro", line, wait=1.0)
                         await self.push_frame(self._speech.frame(line, language=self._language, clip=clip))
                     else:
                         await self.push_frame(TTSSpeakFrame(line))
@@ -427,6 +425,9 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
                                                 wait=float(os.environ.get("OPENING_WAIT_SECS", "1.5")))
         if clip is None:
             logger.info("Opening not ready in advance; speaking it live")
+        if opening_asks_identity(session.customer_name):
+            # Answered, so make the line for "yes" now, while the opening is still being spoken and the customer is replying.
+            speech_cache.per_call.add(session.call_id, "intro", intro_text(session, session.language), call_voice(session, settings), settings.sarvam_api_key)
         await task.queue_frames([speech.frame(line, clip=clip)])
 
     @task.event_handler("on_idle_timeout")

@@ -164,6 +164,17 @@ class PerCallCache:
         self._items[call_id] = (now + self._ttl, {name: loop.create_task(synthesize(text, voice, api_key, call_id=call_id))
                                                   for name, text in lines.items() if text.strip()})
 
+    def add(self, call_id: str, name: str, text: str, voice: Voice, api_key: str) -> None:
+        """Start one more line for a call already registered (made once the phone is answered, so unanswered calls never pay for it)."""
+        entry = self._items.get(call_id)
+        if not text.strip() or (entry and name in entry[1]):
+            return
+        task = asyncio.get_running_loop().create_task(synthesize(text, voice, api_key, call_id=call_id))
+        if entry:
+            entry[1][name] = task
+        else:
+            self._items[call_id] = (time.monotonic() + self._ttl, {name: task})
+
     async def take(self, call_id: str, name: str, text: str, wait: float = 0.0) -> Clip | None:
         """The prepared clip, if it finished and is for exactly this text. Waits up to `wait` seconds if still running."""
         entry = self._items.get(call_id)

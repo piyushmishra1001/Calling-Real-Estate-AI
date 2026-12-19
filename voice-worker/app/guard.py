@@ -121,10 +121,10 @@ def opening_line(*, language: str, company: str, project: str, customer_name: st
     """First thing spoken. With a name: only the identity check. Without: a short introduction as Riya from the company."""
     name = _clean_name(customer_name)
     if name:
-        co = spoken_company(brand) if (brand or "").strip() and spoken_company(brand).casefold() != project.strip().casefold() else ""
+        first = name.split(" ")[0]  # as short as it gets: every spoken character is paid for, and a short line is also quickest to start
         if language == "hi-IN":
-            return f"नमस्ते, मैं रिया बोल रही हूँ{', ' + co + ' से' if co else ''}। क्या मेरी बात {name} से हो रही है?"
-        return f"Hello, this is Riya{' from ' + co if co else ''}. Am I speaking with {name}?"
+            return f"नमस्ते! क्या मेरी बात {first} जी से हो रही है?"
+        return f"Hello! Is it {first}?"
     who, about = _from_clause(project, brand)
     if language == "hi-IN":
         return f"नमस्ते, मैं रिया बोल रही हूँ, {who} से, {about} की इन्क्वायरी के बारे में। क्या अभी दो मिनट बात हो सकती है?"
@@ -140,7 +140,7 @@ def intro_after_confirmation(*, language: str, project: str, customer_name: str 
         return template.replace("{name}", first or "there").replace("{company}", who).replace("{project}", about).strip()
     if language == "hi-IN":
         return f"धन्यवाद{' ' + first if first else ''}! मैं रिया, {who} से, आपकी {about} की इन्क्वायरी के बारे में बात करने के लिए कॉल कर रही हूँ। क्या अभी दो मिनट बात हो सकती है?"
-    return f"Thanks{' ' + first if first else ''}! I'm calling from {who} about your {about} enquiry. Is now a good time for a quick chat?"
+    return f"Thanks{' ' + first if first else ''}! I'm Riya from {who}, calling about your {about} enquiry. Is now a good time for a quick chat?"
 
 
 _AFFIRM = re.compile(

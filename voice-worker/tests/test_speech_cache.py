@@ -63,6 +63,9 @@ async def test_opening_is_made_while_ringing_and_matches_exact_text(fake_sarvam,
     assert clip is not None and clip.text == line
     assert "Asha" in line and fake_sarvam.count(line) == 1
     assert await sc.per_call.take(session.call_id, "opening", "some other line", wait=1) is None  # never plays the wrong words
+    # The line for "yes" is made only once the call is answered, so an unanswered call never pays for it.
+    assert await sc.per_call.take(session.call_id, "intro", bot.intro_text(session, "en-IN"), wait=0) is None
+    sc.per_call.add(session.call_id, "intro", bot.intro_text(session, "en-IN"), bot.call_voice(session, SETTINGS), "k")
     assert await sc.per_call.take(session.call_id, "intro", bot.intro_text(session, "en-IN"), wait=1) is not None
 
 
