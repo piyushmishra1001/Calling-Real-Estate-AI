@@ -43,7 +43,9 @@ export type Row = {
 export function toRow(c: AnalyticsCall, withCost: boolean): Row {
   const l = ledgerRow(c);
   const o = (c.outcome ?? {}) as Record<string, unknown>;
-  const answered = c.connected && c.provider !== "browser_test";
+  // Voicemail, network messages and silent lines count as not answered: nobody was there to talk to.
+  const machine = ["voicemail", "no_speech"].includes(String(o.end_reason ?? ""));
+  const answered = c.connected && c.provider !== "browser_test" && !machine;
   const ist = new Date(new Date(c.started_at).getTime() + IST);
   return {
     id: c.id, at: c.started_at, day: ist.toISOString().slice(0, 10), hour: ist.getUTCHours(), orgId: c.org_id, projectId: c.project_id, campaignId: c.campaign_id, leadId: c.lead_id ?? null,

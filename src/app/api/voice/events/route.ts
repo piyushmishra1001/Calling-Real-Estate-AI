@@ -89,7 +89,9 @@ export async function POST(req: Request) {
       const { error: saveError } = await admin.from("calls").update(patch).eq("id", call.id);
       if (saveError) return NextResponse.json({error:"call record could not be saved"},{status:500});
       // Real calls are charged only once the carrier has confirmed the duration; practice calls are charged on the worker's measured time. The wallet function never charges twice.
-      await admin.rpc("wallet_charge_call", { p_call: call.id });
+      // Voicemail, a network message or a silent line is never billed to the client; if the carrier's report already charged it, give it back.
+      if (["voicemail", "no_speech"].includes(String(ev.end_reason ?? ""))) await admin.rpc("wallet_refund_call", { p_call: call.id });
+      else await admin.rpc("wallet_charge_call", { p_call: call.id });
       if (practice) break;
       await emitWebhook(call.org_id, "call.completed", { call_id: call.id, lead_id: lead.id, project_id: call.project_id, outcome: ev.outcome, duration_seconds: ev.duration_seconds, connected: spoke });
       await admin.from("lead_activities").insert({ org_id: call.org_id, lead_id: lead.id, kind: "ai_call", payload: { outcome: ev.outcome, duration_seconds: ev.duration_seconds } });

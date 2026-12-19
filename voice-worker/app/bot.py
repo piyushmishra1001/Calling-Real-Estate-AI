@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import decide, intro_after_confirmation, is_affirmative, is_backchannel, is_filler, opening_asks_identity, opening_line
+from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_backchannel, is_filler, opening_asks_identity, opening_line
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -113,8 +113,9 @@ class Speech:
 class SafetyGuard(FrameProcessor):
     """Sits between speech-to-text and the model. Opt-outs and friends never reach the model."""
 
-    def __init__(self, session: CallSession, state: CallState, events: EventClient, speak_and_end, speech: Speech | None = None):
+    def __init__(self, session: CallSession, state: CallState, events: EventClient, speak_and_end, speech: Speech | None = None, hangup=None):
         super().__init__()
+        self._hangup = hangup
         self._speech = speech
         self._s, self._state, self._events, self._speak_and_end = session, state, events, speak_and_end
         self._ended = False
@@ -138,6 +139,13 @@ class SafetyGuard(FrameProcessor):
             self._state.customer_spoke = True
             if self._ended:
                 return  # the call is already closing; ignore anything else the customer says
+            if self._hangup and is_machine(frame.text):
+                # Voicemail, "switched off" message or a phone menu: hang up in silence. Nothing more is spoken, so nothing more is paid for.
+                self._ended = True
+                self._state.end_reason = "voicemail"
+                logger.info("Machine greeting detected; ending the call")
+                await self._hangup()
+                return
             detected = getattr(frame, "language", None)
             code = str(getattr(detected, "value", detected) or "").lower()
             before = self._language
@@ -373,7 +381,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             ),
         ),
     )
-    guard = SafetyGuard(session, state, events, speak_and_end, speech)
+    guard = SafetyGuard(session, state, events, speak_and_end, speech, hangup)
 
     async def speak(text: str):
         await holder["task"].queue_frames([speech.frame(text, fixed=True)])
@@ -430,6 +438,15 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             speech_cache.per_call.add(session.call_id, "intro", intro_text(session, session.language), call_voice(session, settings), settings.sarvam_api_key)
         await task.queue_frames([speech.frame(line, clip=clip)])
 
+        async def _no_speech_watch():
+            # A person answers within seconds ("hello?"). Nothing after this long means a dead line, a muted phone or a machine that never spoke.
+            await asyncio.sleep(float(os.environ.get("NO_SPEECH_SECS", "15")))
+            if not state.customer_spoke and not state.end_reason:
+                state.end_reason = "no_speech"
+                logger.info("No customer speech after the opening; ending the call")
+                await hangup()
+        watchdog["n"] = asyncio.get_running_loop().create_task(_no_speech_watch())
+
     @task.event_handler("on_idle_timeout")
     async def _idle(_task):
         # Nobody has spoken for the whole window (voicemail, a left-open tab): stop paying for silence.
@@ -443,8 +460,9 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     try:
         await PipelineRunner(handle_sigint=False).run(task)
     finally:
-        if "t" in watchdog:
-            watchdog["t"].cancel()
+        for _k in ("t", "n"):
+            if _k in watchdog:
+                watchdog[_k].cancel()
         speech_cache.per_call.drop(session.call_id)
         connected_seconds = int(time.monotonic() - started["at"]) if started["at"] else 0
         prepared_chars = speech_cache.pop_billed(session.call_id)

@@ -108,3 +108,13 @@ def test_units_are_spoken_in_full():
     from app.prompt import spoken_units
     assert spoken_units("1250 Sq. Ft carpet, 900 sq ft, 800sqft") == "1250 square feet carpet, 900 square feet, 800square feet"
     assert "square metres" in spoken_units("120 Sq. Mt.")
+
+
+def test_voicemail_and_network_messages_are_machines_but_real_people_are_not():
+    from app.guard import is_machine
+    for t in ["Please leave a message after the tone", "The person you are calling is not available", "The number you have dialled is switched off",
+              "Your call has been forwarded to voicemail", "press 1 for sales", "आपके द्वारा डायल किया गया नंबर अभी उपलब्ध नहीं है", "kripya beep ke baad sandesh chhod dijiye",
+              "The subscriber is currently out of coverage"]:
+        assert is_machine(t), t
+    for t in ["Hello?", "yes speaking", "I'm not available right now, call me later", "haan boliye", "can you call me tomorrow", "I am busy", "mujhe do bedroom chahiye"]:
+        assert not is_machine(t), t

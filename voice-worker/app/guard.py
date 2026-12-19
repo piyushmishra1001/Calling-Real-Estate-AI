@@ -172,3 +172,20 @@ def is_filler(utterance: str) -> bool:
 def is_backchannel(utterance: str) -> bool:
     s = utterance.strip()
     return bool(s) and len(s) <= 24 and bool(_BACKCHANNEL.match(s))
+
+
+# Voicemail greetings, "switched off / out of coverage" messages and phone menus. Deliberately specific: a real person saying
+# "I'm not available right now" must never be mistaken for a machine, so bare "not available" is NOT here.
+_MACHINE = re.compile(
+    r"(leave (?:me |us |your )?(?:a )?(?:message|voice ?mail)|after the (?:tone|beep)|at the (?:tone|beep)|voice ?mail|record your message|"
+    r"the (?:person|number|subscriber|customer) you (?:are|have|were) (?:calling|called|dialled|dialed|trying|looking)|number you (?:have )?(?:dialled|dialed)|"
+    r"(?:is|are) (?:currently |presently |temporarily )?(?:switched off|out of (?:network|coverage|service)|not reachable|unreachable|not in service)|"
+    r"(?:cannot|can't|can not|unable to|not able to) (?:take|answer|pick up|come to the phone)|your call (?:has been|is being|is) forwarded|"
+    r"press (?:one|1|two|2|three|3|star|hash|\*|#)\b|"
+    r"आपके द्वारा डायल किया गया|जिस व्यक्ति से आप संपर्क|स्विच ऑफ|स्विच्ड ऑफ|पहुँच से बाहर|पहुंच से बाहर|उपलब्ध नहीं है|बीप के बाद|टोन के बाद|संदेश छोड़|"
+    r"aap jis vyakti|aapke dwara dial|switch(?:ed)? off|pahunch se bahar|beep ke baad|sandesh chhod|abhi uplabdh nahi hai)", re.I)
+
+
+def is_machine(utterance: str) -> bool:
+    """True for a voicemail greeting, a network message or a phone menu: nobody to sell to, so the call should end at once."""
+    return bool(_MACHINE.search(" ".join(utterance.split())))

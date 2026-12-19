@@ -7,11 +7,11 @@ beforeEach(async () => {
   await ctx.admin("update org_entitlements set monthly_minute_limit = 1000, daily_call_limit = 50");
 });
 
-const newCall = async (opts: { provider?: string | null; connected?: boolean; secs?: number; source?: string } = {}) => {
+const newCall = async (opts: { provider?: string | null; connected?: boolean; secs?: number; source?: string; endReason?: string } = {}) => {
   const r = await ctx.admin(
     `insert into calls (org_id, lead_id, project_id, provider, connected, duration_seconds, outcome, status, ended_at)
      values ($1, $2, $3, $4, $5, $6, $7::jsonb, 'completed', now()) returning id`,
-    [ID.orgA, ID.leadA1, ID.proj1, opts.provider === undefined ? "exotel" : opts.provider, opts.connected ?? true, opts.secs ?? 90, JSON.stringify({ duration_source: opts.source ?? "carrier_cdr" })],
+    [ID.orgA, ID.leadA1, ID.proj1, opts.provider === undefined ? "exotel" : opts.provider, opts.connected ?? true, opts.secs ?? 90, JSON.stringify({ duration_source: opts.source ?? "carrier_cdr", ...(opts.endReason ? { end_reason: opts.endReason } : {}) })],
   );
   return r.rows[0].id as string;
 };
@@ -49,6 +49,19 @@ describe("prepaid wallet", () => {
     expect(Number((await ctx.admin("select wallet_charge_call($1) as a", [id])).rows[0].a)).toBeGreaterThan(0);
     expect(Number((await ctx.admin("select wallet_charge_call($1) as a", [id])).rows[0].a)).toBe(0);
     expect(await balance()).toBeLessThan(10000);
+  });
+
+  it("never bills voicemail or silent lines, and refunds one that was charged before the worker reported", async () => {
+    await ctx.admin("select wallet_set_price($1, 300, 0)", [ID.orgA]);
+    await ctx.admin("select wallet_credit($1, 10000, 'topup', null, null)", [ID.orgA]);
+    const vm = await newCall({ secs: 40, endReason: "voicemail" });
+    expect(Number((await ctx.admin("select wallet_charge_call($1) as a", [vm])).rows[0].a)).toBe(0);
+    const late = await newCall({ secs: 60 });
+    expect(Number((await ctx.admin("select wallet_charge_call($1) as a", [late])).rows[0].a)).toBe(300);
+    expect(await balance()).toBe(9700);
+    expect(Number((await ctx.admin("select wallet_refund_call($1) as a", [late])).rows[0].a)).toBe(300);
+    expect(Number((await ctx.admin("select wallet_refund_call($1) as a", [late])).rows[0].a)).toBe(0); // only once
+    expect(await balance()).toBe(10000);
   });
 
   it("never charges unanswered, under-15-second or worker-clock-only real calls", async () => {
