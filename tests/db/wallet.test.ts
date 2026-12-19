@@ -42,10 +42,19 @@ describe("prepaid wallet", () => {
     expect(ledger.rows).toHaveLength(2);
   });
 
-  it("never charges practice calls, unanswered, under-15-second or worker-clock-only calls", async () => {
+  it("charges a practice call per second like a real call, but only once", async () => {
     await ctx.admin("select wallet_set_price($1, 300, 0)", [ID.orgA]);
     await ctx.admin("select wallet_credit($1, 10000, 'topup', null, null)", [ID.orgA]);
-    for (const c of [{ provider: "browser_test" }, { connected: false }, { secs: 14 }, { source: "worker_clock" }, { provider: null }]) {
+    const id = await newCall({ provider: "browser_test", source: "browser_test" });
+    expect(Number((await ctx.admin("select wallet_charge_call($1) as a", [id])).rows[0].a)).toBeGreaterThan(0);
+    expect(Number((await ctx.admin("select wallet_charge_call($1) as a", [id])).rows[0].a)).toBe(0);
+    expect(await balance()).toBeLessThan(10000);
+  });
+
+  it("never charges unanswered, under-15-second or worker-clock-only real calls", async () => {
+    await ctx.admin("select wallet_set_price($1, 300, 0)", [ID.orgA]);
+    await ctx.admin("select wallet_credit($1, 10000, 'topup', null, null)", [ID.orgA]);
+    for (const c of [{ connected: false }, { provider: "browser_test", secs: 14 }, { secs: 14 }, { source: "worker_clock" }, { provider: null }]) {
       const id = await newCall(c);
       expect(Number((await ctx.admin("select wallet_charge_call($1) as a", [id])).rows[0].a)).toBe(0);
     }
