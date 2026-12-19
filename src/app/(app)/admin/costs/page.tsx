@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge, Card, Notice, PageHeader, Stat } from "@/components/ui";
 import { ledgerRow, rangeStart, summarise, VOBIZ_RATES, type LedgerCall } from "@/lib/cost-ledger";
 
@@ -14,7 +15,8 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
   const r = range in RANGES ? range : "today";
   const supabase = await createClient();
 
-  let q = supabase.from("calls").select("id, org_id, provider, status, connected, started_at, duration_seconds, outcome").order("started_at", { ascending: false }).limit(1000);
+  // Row-level security gives the Super Admin no call rows (privacy by design), so the platform owner reads with the server-side client.
+  let q = createAdminClient().from("calls").select("id, org_id, provider, status, connected, started_at, duration_seconds, outcome").order("started_at", { ascending: false }).limit(1000);
   const from = rangeStart(r);
   if (from) q = q.gte("started_at", from);
   const [{ data: calls, error }, { data: orgs }] = await Promise.all([q, supabase.from("organizations").select("id, name")]);

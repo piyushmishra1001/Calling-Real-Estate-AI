@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge, Card, Notice, PageHeader, Stat, btn, btnGhost, input } from "@/components/ui";
-import { OUTCOMES, RANGES, daily, groupBy, kpis, parseFilters, dateWindow, type Group } from "@/lib/call-analytics";
+import { OUTCOMES, RANGES, TEST_PROJECT, daily, groupBy, kpis, parseFilters, dateWindow, type Group } from "@/lib/call-analytics";
 import { loadRows } from "@/lib/call-analytics-data";
 
 const PAGE = 50;
@@ -27,17 +28,20 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   ]);
   if (error) return <Notice tone="red">Could not load calls: {error}</Notice>;
 
-  const pn = new Map((projects ?? []).map((p) => [p.id, p.name])), on = new Map((orgs ?? []).map((o) => [o.id, o.name]));
+  const pn = new Map<string, string>([[TEST_PROJECT, "Test calls"], ...(projects ?? []).map((p) => [p.id, p.name] as [string, string])]), on = new Map((orgs ?? []).map((o) => [o.id, o.name]));
   const k = kpis(rows, admin);
   const trend = daily(rows, dateWindow(f).from);
   const maxDay = Math.max(1, ...trend.map((d) => d.dials));
-  const byProject = groupBy(rows, (r) => r.projectId ?? "—", admin);
+  const byProject = groupBy(rows, (r) => (r.isTest ? TEST_PROJECT : r.projectId ?? "—"), admin);
   const byOutcome = groupBy(rows, (r) => r.outcome, admin);
   const byOrg = admin ? groupBy(rows, (r) => r.orgId, true) : [];
   const byHour = groupBy(rows.filter((r) => r.provider !== "browser_test"), (r) => String(r.hour).padStart(2, "0"), false).sort((a, b) => a.key.localeCompare(b.key));
   const maxHour = Math.max(1, ...byHour.map((h) => h.answered));
   const page = Math.min(f.page, Math.max(1, Math.ceil(rows.length / PAGE)));
   const shown = rows.slice((page - 1) * PAGE, page * PAGE);
+  const leadIds = [...new Set(shown.map((r) => r.leadId).filter(Boolean) as string[])];
+  const { data: leadRows } = leadIds.length ? await (admin ? createAdminClient() : supabase).from("leads").select("id, name").in("id", leadIds) : { data: [] as { id: string; name: string }[] };
+  const ln = new Map((leadRows ?? []).map((l) => [l.id, l.name]));
   const qs = (over: Record<string, string>) => new URLSearchParams(Object.entries({ ...sp, ...over }).filter(([, v]) => v) as [string, string][]).toString();
   const exportQs = new URLSearchParams(Object.entries(sp).filter(([key, v]) => v && key !== "page") as [string, string][]).toString();
 
@@ -58,7 +62,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <label className="text-xs text-slate-500">From (custom)<input type="date" name="from" defaultValue={f.from} className={sel} /></label>
         <label className="text-xs text-slate-500">To (custom)<input type="date" name="to" defaultValue={f.to} className={sel} /></label>
         {admin && <label className="text-xs text-slate-500">Client<select name="org" defaultValue={f.org} className={sel}><option value="">All clients</option>{(orgs ?? []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
-        <label className="text-xs text-slate-500">Project<select name="project" defaultValue={f.project} className={sel}><option value="">All projects</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label className="text-xs text-slate-500">Project<select name="project" defaultValue={f.project} className={sel}><option value="">All projects</option><option value={TEST_PROJECT}>Test calls</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label className="text-xs text-slate-500">Calling round<select name="campaign" defaultValue={f.campaign} className={sel}><option value="">All rounds</option>{(campaigns ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label className="text-xs text-slate-500">Result<select name="outcome" defaultValue={f.outcome} className={sel}><option value="">Any result</option>{Object.entries(OUTCOMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}<option value="not_answered">Not answered</option></select></label>
         <label className="text-xs text-slate-500">Answered<select name="answered" defaultValue={f.answered} className={sel}><option value="">Any</option><option value="yes">Answered</option><option value="no">Not answered</option></select></label>
@@ -103,10 +107,10 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <Card title={`Calls (${rows.length})`}>
           <div className="overflow-x-auto px-4 pb-4 sm:px-5">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">When (IST)</th>{admin && <th className="pr-3">Client</th>}<th className="pr-3">Project</th><th className="pr-3">Result</th><th className="pr-3 text-right">Talk</th>{admin && <th className="text-right">Cost</th>}</tr></thead>
-              <tbody>{shown.map((r) => <tr key={r.id} className="border-b last:border-0"><td className="py-2 pr-3 whitespace-nowrap">{ist(r.at)}</td>{admin && <td className="pr-3">{on.get(r.orgId) ?? "—"}</td>}<td className="pr-3">{pn.get(r.projectId ?? "") ?? "—"}</td>
+              <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">When (IST)</th>{admin && <th className="pr-3">Client</th>}<th className="pr-3">Project</th><th className="pr-3">Lead</th><th className="pr-3">Result</th><th className="pr-3 text-right">Talk</th>{admin && <th className="text-right">Cost</th>}</tr></thead>
+              <tbody>{shown.map((r) => <tr key={r.id} className="border-b last:border-0"><td className="py-2 pr-3 whitespace-nowrap">{ist(r.at)}</td>{admin && <td className="pr-3">{on.get(r.orgId) ?? "—"}</td>}<td className="pr-3">{r.isTest ? <>Test calls{r.projectId && pn.get(r.projectId) ? <span className="text-slate-500"> · {pn.get(r.projectId)}</span> : null}</> : pn.get(r.projectId ?? "") ?? "—"}</td><td className="pr-3">{r.leadId ? <Link href={`/leads/${r.leadId}`} className="text-[var(--brand)] underline">{ln.get(r.leadId) ?? "View"}</Link> : "—"}</td>
                 <td className="pr-3"><Badge tone={r.outcome === "interested" || r.outcome === "callback_requested" ? "green" : r.answered ? "amber" : "slate"}>{OUTCOMES[r.outcome] ?? "Not answered"}</Badge></td><td className="pr-3 text-right">{r.talk}s</td>{admin && <td className="text-right">{inr(r.cost)}</td>}</tr>)}
-                {rows.length === 0 && <tr><td colSpan={6} className="py-6 text-center text-slate-500">No calls match these filters.</td></tr>}</tbody>
+                {rows.length === 0 && <tr><td colSpan={7} className="py-6 text-center text-slate-500">No calls match these filters.</td></tr>}</tbody>
             </table>
             {rows.length > PAGE && <div className="mt-3 flex items-center justify-between text-sm">
               {page > 1 ? <Link href={`/analytics?${qs({ page: String(page - 1) })}`} className={btnGhost}>Previous</Link> : <span />}

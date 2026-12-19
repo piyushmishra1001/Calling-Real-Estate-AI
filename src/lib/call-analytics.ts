@@ -9,6 +9,7 @@ export type AnalyticsCall = LedgerCall & { project_id: string | null; campaign_i
 
 export type Filters = { range: string; from: string; to: string; org: string; project: string; campaign: string; outcome: string; answered: string; page: number };
 
+export const TEST_PROJECT = "__test";
 export const RANGES: Record<string, string> = { today: "Today", yesterday: "Yesterday", "7d": "Last 7 days", "30d": "Last 30 days", custom: "Custom" };
 export const OUTCOMES: Record<string, string> = {
   interested: "Interested", callback_requested: "Callback requested", connected: "Talked, no result", not_interested: "Not interested",
@@ -35,7 +36,7 @@ export function dateWindow(f: Filters, now = Date.now()): { from: string; to: st
 }
 
 export type Row = {
-  id: string; at: string; day: string; hour: number; orgId: string; projectId: string | null; campaignId: string | null; provider: string;
+  id: string; at: string; day: string; hour: number; orgId: string; projectId: string | null; campaignId: string | null; leadId: string | null; isTest: boolean; provider: string;
   status: string; answered: boolean; talk: number; outcome: string; conversation: boolean; cost: number | null; aiCost: number | null; telCost: number | null;
 };
 
@@ -45,7 +46,9 @@ export function toRow(c: AnalyticsCall, withCost: boolean): Row {
   const answered = c.connected && c.provider !== "browser_test";
   const ist = new Date(new Date(c.started_at).getTime() + IST);
   return {
-    id: c.id, at: c.started_at, day: ist.toISOString().slice(0, 10), hour: ist.getUTCHours(), orgId: c.org_id, projectId: c.project_id, campaignId: c.campaign_id,
+    id: c.id, at: c.started_at, day: ist.toISOString().slice(0, 10), hour: ist.getUTCHours(), orgId: c.org_id, projectId: c.project_id, campaignId: c.campaign_id, leadId: c.lead_id ?? null,
+    // A call that is not part of a calling round is a test (phone-line test or practice call): kept together as one "Test calls" project.
+    isTest: c.provider === "browser_test" || c.campaign_id == null,
     provider: c.provider, status: c.status, answered, talk: l.talkSeconds,
     outcome: answered ? String(o.outcome ?? "connected") : "not_answered", conversation: l.conversation,
     cost: withCost ? l.total : null, aiCost: withCost ? l.ai : null, telCost: withCost ? l.telephony : null,

@@ -31,3 +31,11 @@ describe("call analytics", () => {
     expect(csvEscape('=HYPERLINK("x")')).toMatch(/^"'=/); expect(csvEscape("a,b")).toBe('"a,b"'); expect(csvEscape(5)).toBe("5");
   });
 });
+
+describe("test calls", () => {
+  it("treats calls outside a calling round as test calls", () => {
+    expect(toRow(call({ campaign_id: null }), false).isTest).toBe(true);
+    expect(toRow(call({ campaign_id: "c1" }), false).isTest).toBe(false);
+    expect(toRow(call({ campaign_id: "c1", provider: "browser_test" }), false).isTest).toBe(true);
+  });
+});
