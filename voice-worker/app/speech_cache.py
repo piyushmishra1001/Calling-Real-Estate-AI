@@ -64,7 +64,24 @@ def decode_wav(data: bytes, text: str) -> Clip | None:
         return None
 
 
-async def synthesize(text: str, voice: Voice, api_key: str, *, timeout: float = 8.0) -> Clip | None:
+_billed: dict[str, tuple[float, int]] = {}
+
+
+def note_billed(call_id: str | None, chars: int) -> None:
+    """Characters Sarvam billed for ready-made lines of this call. They bypass the live speech pipeline, so the usage meter never saw them."""
+    if not call_id:
+        return
+    now = time.monotonic()
+    for k in [k for k, (t, _) in _billed.items() if now - t > 3600]:
+        _billed.pop(k, None)
+    _billed[call_id] = (now, _billed.get(call_id, (now, 0))[1] + chars)
+
+
+def pop_billed(call_id: str) -> int:
+    return _billed.pop(call_id, (0.0, 0))[1]
+
+
+async def synthesize(text: str, voice: Voice, api_key: str, *, timeout: float = 8.0, call_id: str | None = None) -> Clip | None:
     """One Sarvam REST call. Returns None on any failure; the caller then speaks the line live instead."""
     if not text.strip() or not api_key:
         return None
@@ -79,6 +96,7 @@ async def synthesize(text: str, voice: Voice, api_key: str, *, timeout: float = 
         if r.status_code != 200:
             logger.warning("Pre-synthesis refused by Sarvam: HTTP {} {}", r.status_code, r.text[:200])
             return None
+        note_billed(call_id, len(text))  # Sarvam bills the request, played or not
         clip = decode_wav(base64.b64decode(r.json()["audios"][0]), text)
         if clip:
             logger.info("Pre-synthesised {} chars in {:.2f}s", len(text), time.monotonic() - started)
@@ -109,7 +127,7 @@ class SharedCache:
         while len(self._items) > self._max:
             self._items.popitem(last=False)
 
-    def warm(self, text: str, voice: Voice, api_key: str) -> None:
+    def warm(self, text: str, voice: Voice, api_key: str, call_id: str | None = None) -> None:
         """Start synthesising in the background if not cached yet. This call's first use still goes live."""
         k = voice.key(text)
         if k in self._items or k in self._pending or not text.strip():
@@ -117,7 +135,7 @@ class SharedCache:
 
         async def run():
             try:
-                clip = await synthesize(text, voice, api_key)
+                clip = await synthesize(text, voice, api_key, call_id=call_id)
                 if clip:
                     self.put(clip, voice)
             finally:
@@ -143,7 +161,7 @@ class PerCallCache:
         now = time.monotonic()
         self._items = {k: v for k, v in self._items.items() if v[0] > now}
         loop = asyncio.get_running_loop()
-        self._items[call_id] = (now + self._ttl, {name: loop.create_task(synthesize(text, voice, api_key))
+        self._items[call_id] = (now + self._ttl, {name: loop.create_task(synthesize(text, voice, api_key, call_id=call_id))
                                                   for name, text in lines.items() if text.strip()})
 
     async def take(self, call_id: str, name: str, text: str, wait: float = 0.0) -> Clip | None:

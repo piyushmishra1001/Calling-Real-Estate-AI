@@ -28,7 +28,7 @@ def wav(rate=16000, ms=100) -> bytes:
 def fake_sarvam(monkeypatch):
     calls = []
 
-    async def synth(text, voice, api_key, timeout=8.0):
+    async def synth(text, voice, api_key, timeout=8.0, call_id=None):
         calls.append(text)
         return sc.decode_wav(wav(), text)
 
@@ -102,3 +102,11 @@ def test_ready_made_clips_use_the_live_speech_rate():
     """A call that switches between a clip and live speech errors in the resampler if the rates differ (it dropped a live call)."""
     from app.bot import PREPARE_SAMPLE_RATE
     assert PREPARE_SAMPLE_RATE == 24000
+
+
+def test_ready_made_lines_are_counted_as_billed_characters():
+    from app import speech_cache as sc
+    sc.note_billed("call-x", 70)
+    sc.note_billed("call-x", 115)
+    assert sc.pop_billed("call-x") == 185
+    assert sc.pop_billed("call-x") == 0

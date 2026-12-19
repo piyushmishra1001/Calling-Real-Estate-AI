@@ -108,7 +108,7 @@ class Speech:
             self._context.add_message({"role": "assistant", "content": text})
             return clip_frame(clip)
         if fixed:
-            speech_cache.shared.warm(text, voice, self._settings.sarvam_api_key)
+            speech_cache.shared.warm(text, voice, self._settings.sarvam_api_key, self._s.call_id)
         return TTSSpeakFrame(text)
 
 
@@ -446,6 +446,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             watchdog["t"].cancel()
         speech_cache.per_call.drop(session.call_id)
         connected_seconds = int(time.monotonic() - started["at"]) if started["at"] else 0
+        prepared_chars = speech_cache.pop_billed(session.call_id)
+        usage.tts_chars += prepared_chars  # ready-made lines are billed by Sarvam but never pass through the live speech meter
         report = {
             "call_id": session.call_id, "org_id": session.org_id, "lead_id": session.lead_id, "project_id": session.project_id,
             "type": "call_ended",
@@ -458,7 +460,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             "visit_requested": state.visit_requested,
             "callback_requested": state.callback_requested if isinstance(state.callback_requested, dict) else None,
             "transcript": build_transcript(context.get_messages()),
-            "usage": {**summarise(usage, connected_seconds, tts_model=model), "prepared_lines_played": speech.cached_lines},
+            "usage": {**summarise(usage, connected_seconds, tts_model=model), "prepared_lines_played": speech.cached_lines, "prepared_tts_chars": prepared_chars},
         }
         if not await events.send(report):
             logger.error("call_ended event was not acknowledged by the app for call {}", session.call_id)
