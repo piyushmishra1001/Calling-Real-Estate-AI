@@ -51,3 +51,28 @@ export async function addProject(_: ProjectState, form: FormData): Promise<Proje
   if (industry === "real_estate" || !info) redirect(`/projects/${project.id}/brochure`);
   return { message: `${name} added.` };
 }
+
+/**
+ * A Partner Admin deletes one of their own projects. Only an empty project can go: if it already has leads, calling rounds,
+ * calls or visits, deleting it would orphan that history, so we refuse and say what is attached. The page asks to confirm first.
+ */
+export async function deleteProject(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const id = String(form.get("id") ?? "");
+  const supabase = await createClient();
+  const { data: project } = await supabase.from("projects").select("id, name").eq("id", id).maybeSingle(); // RLS: own organisation only
+  if (!project) redirect("/projects");
+  const admin = createAdminClient();
+  const count = async (table: string) => (await admin.from(table).select("id", { count: "exact", head: true }).eq("project_id", project.id)).count ?? 0;
+  const [leads, campaigns, calls, visits] = await Promise.all([count("leads"), count("campaigns"), count("calls"), count("site_visits")]);
+  if (leads + campaigns + calls + visits > 0) {
+    const parts = [leads && `${leads} lead${leads === 1 ? "" : "s"}`, campaigns && `${campaigns} calling round${campaigns === 1 ? "" : "s"}`, calls && `${calls} call${calls === 1 ? "" : "s"}`, visits && `${visits} visit${visits === 1 ? "" : "s"}`].filter(Boolean).join(", ");
+    redirect(`/projects?notice=${encodeURIComponent(`${project.name} can’t be deleted yet: it still has ${parts}. Delete or move those first, or just edit the project instead.`)}`);
+  }
+  const { error } = await admin.from("projects").delete().eq("id", project.id);
+  if (error) redirect(`/projects?notice=${encodeURIComponent(`Could not delete ${project.name}. Please try again.`)}`);
+  await audit(s, "project.delete", "project", project.id, { name: project.name });
+  revalidatePath("/projects");
+  revalidatePath("/leads/new");
+  redirect(`/projects?notice=${encodeURIComponent(`${project.name} deleted.`)}`);
+}

@@ -3,11 +3,13 @@ import { requireRole } from "@/lib/auth";
 import { IndustryProductFields } from "@/components/industry-product-fields";
 import { industryOf, industryLabel } from "@/lib/product-industries";
 import { ActionForm } from "@/components/simple-form";
-import { addProject } from "./actions";
+import { addProject, deleteProject } from "./actions";
+import { DeleteButton } from "@/components/delete-button";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 
-export default async function ProjectsPage() {
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+  const { notice } = await searchParams;
   const session = await requireRole("partner_admin", "partner_employee");
   const supabase = await createClient();
   const [{ data: projects }, { data: kbs }] = await Promise.all([
@@ -18,6 +20,7 @@ export default async function ProjectsPage() {
   return (
     <>
       <PageHeader title="Products & projects" subtitle="Manage each client’s products, services and property projects separately." />
+      {notice && <p role="status" className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{notice.slice(0, 300)}</p>}
       {session.role === "partner_admin" && (
         <div className="mb-6">
           <Card title="Add a product, service or project">
@@ -32,7 +35,7 @@ export default async function ProjectsPage() {
             const kb = kbByProject.get(p.id);
             const generic = p.category?.startsWith("industry:");
             return (
-              <Card key={p.id} title={p.name} action={session.callingEnabled ? (kb ? <Badge tone="green">Riya is ready</Badge> : <Badge tone="amber">Riya needs the facts</Badge>) : undefined}>
+              <Card key={p.id} title={p.name} action={<div className="flex items-center gap-2">{session.callingEnabled ? (kb ? <Badge tone="green">Riya is ready</Badge> : <Badge tone="amber">Riya needs the facts</Badge>) : null}{session.role === "partner_admin" && <DeleteButton action={deleteProject} id={p.id} label="Delete project" confirm={`Delete ${p.name}? This cannot be undone. A project that already has leads, calling rounds or calls cannot be deleted.`} />}</div>}>
                 <dl className="space-y-1 text-sm text-slate-700">
                   <div><dt className="inline text-slate-500">Client / brand: </dt><dd className="inline">{p.developer ?? "—"}</dd></div>
                   <div><dt className="inline text-slate-500">Location: </dt><dd className="inline">{p.location ?? "—"}</dd></div>
