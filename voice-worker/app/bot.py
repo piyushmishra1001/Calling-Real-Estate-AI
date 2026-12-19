@@ -56,6 +56,9 @@ def tts_model_and_speaker(session: CallSession, settings: Settings) -> tuple[str
     model = os.environ.get("SARVAM_TTS_MODEL", "bulbul:v4-flash")
     if model == "bulbul:v3":
         return model, (settings.tts_voice if persona.key == "riya" else persona.voice)
+    if model == "bulbul:v2":
+        # Cost test only (half the v3 price per character). v2 has its own speaker names; Sarvam may refuse the model, so it is opt-in.
+        return model, {"riya": "anushka", "arjun": "abhilash", "meera": "manisha"}[persona.key]
     # Map current v3 speakers to their documented v4 counterparts; language tags do not restrict output language.
     return "bulbul:v4-flash", {"riya": "ritu_hi_customer", "arjun": "rahul_hi_conversational", "meera": "priya_hi_recovery"}[persona.key]
 
