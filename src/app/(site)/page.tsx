@@ -12,6 +12,8 @@ import { BookDemo } from "@/components/site/DemoProvider";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Mark } from "@/components/site/Mark";
 import { BRAND, CONTACT_EMAIL, DESCRIPTION, INSTAGRAM_URL, SITE_URL, THREADS_URL } from "@/components/site/config";
+// Other ways people write the brand. Helps Google match "call wale" to this site.
+const ALT_NAMES = ["CallWale", "Call Wale", "Call Wale AI", "callwale.com"];
 import { pageMetadata } from "@/components/site/metadata";
 import { FAQ } from "@/components/site/content";
 
@@ -54,8 +56,8 @@ export default function Home() {
   return (
     <>
       <JsonLd data={[
-        { "@context": "https://schema.org", "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL, logo: `${SITE_URL}/icon-512.png`, email: CONTACT_EMAIL, areaServed: "IN", description: DESCRIPTION, sameAs: [INSTAGRAM_URL, THREADS_URL] },
-        { "@context": "https://schema.org", "@type": "WebSite", name: BRAND, url: SITE_URL, publisher: { "@id": `${SITE_URL}/#organization` }, inLanguage: "en-IN" },
+        { "@context": "https://schema.org", "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: BRAND, alternateName: ALT_NAMES, url: SITE_URL, logo: `${SITE_URL}/icon-512.png`, email: CONTACT_EMAIL, areaServed: "IN", description: DESCRIPTION, sameAs: [INSTAGRAM_URL, THREADS_URL] },
+        { "@context": "https://schema.org", "@type": "WebSite", name: BRAND, alternateName: ALT_NAMES, url: SITE_URL, publisher: { "@id": `${SITE_URL}/#organization` }, inLanguage: "en-IN" },
         { "@context": "https://schema.org", "@type": "SoftwareApplication", name: `${BRAND} voice agents`, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: DESCRIPTION, url: SITE_URL, inLanguage: ["en-IN", "hi-IN"] },
         { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       ]} />
@@ -64,7 +66,7 @@ export default function Home() {
         <div className="hero-copy">
           <p className="status-pill"><span className="status-dot" /> AI voice agents for Indian businesses</p>
           <h1>Call every lead while they are <em>still interested.</em></h1>
-          <p className="lead">Riya, Arjun and Meera are AI voice agents that phone your new enquiries in Hindi and English, answer from facts you have approved, and hand warm leads to your team with the conversation attached.</p>
+          <p className="lead">CallWale AI&rsquo;s voice agents, Riya, Arjun and Meera, phone your new enquiries in Hindi and English, answer from facts you have approved, and hand warm leads to your team with the conversation attached.</p>
           <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><a className="btn btn-line btn-lg" href="#how">See how it works</a></div>
           <ul className="ticks"><li>Hindi and English</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
         </div>
