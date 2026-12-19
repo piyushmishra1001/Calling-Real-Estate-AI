@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { Card, Empty, Notice, PageHeader, Stat } from "@/components/ui";
 import { inr, num, pct } from "@/lib/format";
+import { paiseToInr } from "@/lib/wallet";
 import { GRACE_SECONDS, SHORT_CALL_ALERT_SHARE, priceFloor, summariseUsage } from "@/lib/usage";
 
 function monthRange(m?: string) {
@@ -33,15 +34,30 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
     .limit(20000);
   if (error || (count !== null && count > (data?.length ?? 0))) return <Notice tone="red">We could not load usage right now. Please refresh in a minute.</Notice>;
   const u = summariseUsage(data ?? []);
+  const isAdmin = session.role === "super_admin";
+  // A client sees what it is billed (its own wallet charges), never our provider costs.
+  const billed = { total: 0, practiceTotal: 0, seconds: 0, practiceSeconds: 0, rate: 0, calls: 0 };
+  if (!isAdmin) {
+    const [{ data: charges }, { data: w }] = await Promise.all([
+      supabase.from("wallet_ledger").select("amount_paise, note, call_id").eq("org_id", session.orgId!).eq("kind", "call_charge").gte("created_at", r.start.toISOString()).lt("created_at", r.end.toISOString()).limit(20000),
+      supabase.from("org_wallet").select("price_per_min_paise").eq("org_id", session.orgId!).maybeSingle(),
+    ]);
+    billed.rate = Number(w?.price_per_min_paise ?? 0);
+    for (const c of charges ?? []) {
+      const paise = -Number(c.amount_paise), sec = Number(/(\d+)s at/.exec(c.note ?? "")?.[1] ?? 0), practice = (c.note ?? "").startsWith("Practice");
+      billed.total += paise; billed.seconds += sec; billed.calls += 1;
+      if (practice) { billed.practiceTotal += paise; billed.practiceSeconds += sec; }
+    }
+  }
   const floor = priceFloor(u.costPerBillableMinute, 0.5);
   return (
     <>
       <PageHeader
         title="Usage and billing"
-        subtitle={`${r.label}. Practice calls are excluded from customer billing. Only carrier-verified calls of ${GRACE_SECONDS} seconds or more are counted as billable.`}
+        subtitle={isAdmin ? `${r.label}. Our costs, across all clients. Only answered calls of ${GRACE_SECONDS} seconds or more are billed to clients; practice calls are billed too.` : `${r.label}. You are billed per second at your rate for answered calls of ${GRACE_SECONDS} seconds or more, including practice calls.`}
         actions={<div className="flex gap-3 text-sm"><a className="underline" href={`/usage?m=${r.prev}`}>Earlier month</a><a className="underline" href={`/usage?m=${r.next}`}>Later month</a></div>}
       />
-      <div className="mb-4 grid grid-cols-2 gap-3"><Stat label="Practice sessions" value={num(u.testCalls)} hint={`${u.testMinutes.toFixed(1)} recorded minutes · not billable`}/><Stat label="Awaiting carrier verification" value={num(u.unverifiedConnected)} hint="Not included in billable minutes"/></div>
+      <div className="mb-4 grid grid-cols-2 gap-3"><Stat label="Practice sessions" value={num(u.testCalls)} hint={isAdmin ? `${u.testMinutes.toFixed(1)} recorded minutes · billed to the client` : `${(billed.practiceSeconds / 60).toFixed(1)} billed minutes of practice`}/>{isAdmin ? <Stat label="Awaiting carrier verification" value={num(u.unverifiedConnected)} hint="Not billed until the carrier confirms the duration"/> : <Stat label="Your rate" value={billed.rate ? `${paiseToInr(billed.rate)} / min` : "Not set"} hint={billed.rate ? "charged per second" : "your account manager sets this"} />}</div>
       {u.attempted === 0 ? <Card><Empty>No commercial calls in {r.label}.</Empty></Card> : (
         <>
           {u.shortCallAlert && (
@@ -55,16 +71,27 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
             <Stat label="Billable calls" value={num(u.billable)} hint={`${u.billableMinutes.toFixed(1)} minutes`} />
             <Stat label="Free calls" value={num(u.free)} hint={`${pct(u.free, u.connected)} of answered, ${u.freeMinutes.toFixed(1)} min`} />
           </div>
-          <Card title="Recorded commercial costs (not reconciled)">
+          {isAdmin ? (
+          <Card title="Our recorded costs (not reconciled)">
             <div className="grid gap-3 sm:grid-cols-3">
               <Stat label="Total cost" value={inr(u.totalCost)} />
               <Stat label="Cost per billable minute" value={u.costPerBillableMinute == null ? "—" : inr(u.costPerBillableMinute)} hint="includes the free calls you absorbed" />
               <Stat label="Price for a 50% margin" value={floor == null ? "—" : inr(floor)} hint="per billable minute, at least" />
             </div>
             <p className="mt-3 text-xs text-slate-500">
-              These are recorded costs, not reconciled provider invoices. Do not use this page to invoice customers until carrier usage and costs are verified.
+              These are recorded costs, not reconciled provider invoices. Only you see this. Clients see what they are billed.
             </p>
           </Card>
+          ) : (
+          <Card title="What you were billed">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Stat label="Billed this month" value={paiseToInr(billed.total)} hint={`${num(billed.calls)} billed call${billed.calls === 1 ? "" : "s"}, taken from your balance`} />
+              <Stat label="Billed minutes" value={(billed.seconds / 60).toFixed(1)} hint={`${(billed.practiceSeconds / 60).toFixed(1)} min practice · ${paiseToInr(billed.practiceTotal)}`} />
+              <Stat label="Your rate" value={billed.rate ? `${paiseToInr(billed.rate)} / min` : "Not set"} hint="per second of answered calls (15 s or more)" />
+            </div>
+            <p className="mt-3 text-xs text-slate-500">Every charge is listed on the Billing page with your running balance.</p>
+          </Card>
+          )}
         </>
       )}
     </>

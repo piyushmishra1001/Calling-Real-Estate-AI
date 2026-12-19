@@ -292,6 +292,9 @@ export async function startTestCall(form: FormData) {
   const prepared = await prepareCallSession(supabase, admin, id, language);
   if (!prepared.ok) return back(prepared.error);
   const { lead } = prepared;
+  // Practice calls are billed like real ones, so the wallet must cover at least a minute first.
+  const { data: wallet } = await admin.from("org_wallet").select("balance_paise, price_per_min_paise, enforced").eq("org_id", lead.org_id).maybeSingle();
+  if (wallet?.enforced && Number(wallet.balance_paise) < Number(wallet.price_per_min_paise)) back("Your calling balance is too low for a practice call. Please recharge.");
   const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id, provider: "browser_test", status: "initiated" }).select("id").single();
   if (callErr || !call) back("Could not record the call. Try again.");
   const session = prepared.session(call!.id);

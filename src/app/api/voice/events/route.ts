@@ -88,9 +88,9 @@ export async function POST(req: Request) {
         : { ...costColumns, status: spoke ? "completed" : "no_response", connected: spoke, ended_at: new Date().toISOString(), duration_seconds: ev.duration_seconds, transcript: ev.transcript, outcome: outcomeJson };
       const { error: saveError } = await admin.from("calls").update(patch).eq("id", call.id);
       if (saveError) return NextResponse.json({error:"call record could not be saved"},{status:500});
-      if (practice) break;
-      // Charges only once the carrier has confirmed the duration; the wallet function ignores worker-clock-only calls and never charges twice.
+      // Real calls are charged only once the carrier has confirmed the duration; practice calls are charged on the worker's measured time. The wallet function never charges twice.
       await admin.rpc("wallet_charge_call", { p_call: call.id });
+      if (practice) break;
       await emitWebhook(call.org_id, "call.completed", { call_id: call.id, lead_id: lead.id, project_id: call.project_id, outcome: ev.outcome, duration_seconds: ev.duration_seconds, connected: spoke });
       await admin.from("lead_activities").insert({ org_id: call.org_id, lead_id: lead.id, kind: "ai_call", payload: { outcome: ev.outcome, duration_seconds: ev.duration_seconds } });
       const next = leadStatusForCallEnd(ev);

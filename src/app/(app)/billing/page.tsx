@@ -35,7 +35,7 @@ export default async function BillingPage() {
 
   return (
     <>
-      <PageHeader title="Billing" subtitle="Prepaid talktime. You pay per second of answered calls (15 seconds or more) at your rate. Practice calls in the browser are free." />
+      <PageHeader title="Billing" subtitle="Prepaid talktime. You pay per second of answered calls (15 seconds or more) at your rate. Practice calls in the browser are billed the same way." />
       {w?.enforced && bal < price && <div className="mb-4"><Notice tone="red">Your talktime is used up, so AI calling is paused. Add credits to continue.</Notice></div>}
       {lowNow && <div className="mb-4"><Notice tone="amber">Your balance is running low. Add credits so calling is not interrupted.</Notice></div>}
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
