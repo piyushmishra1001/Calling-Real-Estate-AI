@@ -17,14 +17,14 @@ _PATTERNS: list[tuple[Intent, list[str]]] = [
     ("opt_out", [
         r"(do not|don'?t|dont|never|stop|no more)\s+(call|calling|phone|contact|disturb)",
         r"remove (my|this) (number|name)",
-        r"(call|phone|contact)\s+(mat|na)\s*(karo|kijiye|kare)?",
-        r"(mat|na)\s+(call|phone)\s*(karo|kijiye)?",
+        r"\b(call|phone|contact)\s+(mat|na)\b\s*(karo|kijiye|kare)?",
+        r"\b(mat|na)\s+(call|phone)\b\s*(karo|kijiye)?",
         r"band\s+karo",
         r"(dobara|phir se|again)\s+(call|phone)?\s*(nahi|nahin|mat|not)",
         r"\bdnd\b",
         r"take me off",
-        r"(कॉल|फोन|फ़ोन|संपर्क)\s*(मत|न)\s*(करो|कीजिए|करें)?",
-        r"(मत|न)\s*(कॉल|फोन|फ़ोन)",
+        r"(कॉल|फोन|फ़ोन|संपर्क)\s*(?<![\u0900-\u097f])(मत|न)(?![\u0900-\u097f])\s*(करो|कीजिए|करें)?",
+        r"(?<![\u0900-\u097f])(मत|न)(?![\u0900-\u097f])\s*(कॉल|फोन|फ़ोन)",
         r"बंद\s*करो",
         r"परेशान\s*(मत|न)",
         r"दोबारा.*(नहीं|मत)",
@@ -147,6 +147,15 @@ _AFFIRM = re.compile(
     r"^(?:(?:yes|yeah|yep|yup|ya|haan|han|ha+|haa+|ji|jee|speaking|this is (?:he|she|him|her)|it'?s me|that'?s me|correct|right|sure|"
     r"bol raha|bol rahi|bolo|boliye|boliye ji|go ahead|hello|hi|hanji|haan ji|हाँ|हां|जी|बोलिए|बोलिये|बोल रहा|बोल रही|हेलो|हैलो|जी हाँ|जी हां|सही)(?=[\s,.!?।-]|$)[\s,.!?।-]*)+"
     r"(?:\s*(?:speaking|bol raha hoon|bol rahi hoon|बोल रहा हूँ|बोल रही हूँ))?[\s,.!?।-]*$", re.I)
+
+
+_GREETING = re.compile(r"^(?:(?:hello|hallo|hi|hey|helo|हेलो|हैलो|हलो|हाय|नमस्ते)[\s,.!?।-]*)+$", re.I)
+
+
+def is_greeting_only(utterance: str) -> bool:
+    """A bare "hello?" on pickup is the customer greeting the phone, not confirming who they are."""
+    s = utterance.strip()
+    return bool(s) and len(s) <= 20 and bool(_GREETING.match(s))
 
 
 def is_affirmative(utterance: str) -> bool:

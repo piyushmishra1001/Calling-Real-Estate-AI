@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_backchannel, is_filler, opening_asks_identity, opening_line
+from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_backchannel, is_filler, opening_asks_identity, opening_line
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -127,6 +127,7 @@ class SafetyGuard(FrameProcessor):
         self._ended = False
         self._language = session.language
         self._bot_speaking = False
+        self._reasks = 0
         self._awaiting_confirm = opening_asks_identity(session.customer_name)  # the opening asked "am I speaking with X?"
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
@@ -183,6 +184,11 @@ class SafetyGuard(FrameProcessor):
                     say = personalise(d.say, get_persona(self._s.agent))
                     await self.push_frame(self._speech.frame(say, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(say))
                 return  # never forwarded to the model
+            if self._awaiting_confirm and self._reasks < 1 and is_greeting_only(frame.text):
+                self._reasks += 1  # once only: they said "hello", so ask who they are again, briefly
+                again = personalise(opening_line(language=self._language, company=self._s.company_name, project=self._s.project_name, customer_name=self._s.customer_name, industry=self._s.industry, brand=self._s.client_brand), get_persona(self._s.agent))
+                await self.push_frame(self._speech.frame(again, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(again))
+                return
             if self._awaiting_confirm:
                 self._awaiting_confirm = False
                 if is_affirmative(frame.text):
