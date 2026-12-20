@@ -8,7 +8,8 @@ import { getSession, type Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../(auth)/actions";
 import { Notice, btnGhost } from "@/components/ui";
-import { MobileNav, Nav } from "@/components/nav";
+import { MobileNav, Nav, TopBar } from "@/components/nav";
+import { Mark } from "@/components/site/Mark";
 import { DEFAULT_BRAND_NAME, readableOn, safeBrandColor, safeLogoUrl } from "@/lib/branding";
 
 type NavDef = { href: string; label: string; icon: string; roles: Role[]; group: string; primary?: boolean; calling?: boolean };
@@ -75,7 +76,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={brand.logo} alt={brand.name ?? session.orgName ?? DEFAULT_BRAND_NAME} className="h-8 w-auto max-w-[160px] object-contain" />
   ) : (
-    <span className="font-[family-name:var(--v-display)] text-xl font-semibold tracking-tight text-[var(--brand)]">{brand.name ?? DEFAULT_BRAND_NAME}</span>
+    <span className="flex items-center gap-2.5">
+      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--brand)] text-[var(--brand-ink,#fff)] [&_svg]:h-[18px] [&_svg]:w-[18px] [&_.brandmark]:flex"><Mark /></span>
+      <span className="font-[family-name:var(--v-display)] text-[21px] font-semibold tracking-tight text-[var(--text-title)]">{brand.name ?? DEFAULT_BRAND_NAME}</span>
+    </span>
   );
 
   return (
@@ -87,8 +91,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div className="min-w-0">{brandMark}{session.orgName && brand.name ? <div className="truncate text-xs text-[var(--text-body)]">{session.orgName}</div> : null}</div>
         {items.length <= 1 && <form action={signOut}><button className="min-h-11 px-2 text-sm font-medium text-[var(--text-body)]">Sign out</button></form>}
       </header>
-      <aside className="hidden bg-[var(--v-surface)] md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:overflow-y-auto md:border-r md:border-[var(--border-subtle)]">
-        <div className="px-5 py-6">
+      <aside className="hidden bg-[var(--v-surface)] md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:overflow-y-auto md:border-r md:border-[var(--border-subtle)]">
+        <div className="px-6 pb-6 pt-5">
           {brandMark}
           <div className="mt-0.5 truncate text-xs text-[var(--text-body)]">{brand.name || brand.logo ? (brand.name ? session.orgName : null) : session.orgName ?? "Platform"}</div>
         </div>
@@ -106,13 +110,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <form action={signOut} className="mt-3"><button className={btnGhost + " w-full"}>Sign out</button></form>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-10 md:py-9"><div className="mx-auto w-full max-w-[1100px]">
+      <div className="flex min-w-0 flex-1 flex-col">
+      <TopBar items={items} orgName={session.orgName ?? null} who={who} />
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-10 md:pb-12 md:pt-9"><div className="mx-auto w-full max-w-[1200px]">
         {settings?.calling_kill_switch && (
           <div className="mb-4"><Notice tone="amber">AI calling is paused for everyone right now. No calls will be placed until it is switched back on.</Notice></div>
         )}
         {children}
         {!brand.hide && session.role !== "super_admin" && brand.enabled && <p className="mt-10 text-xs text-[var(--text-body)]">Powered by {DEFAULT_BRAND_NAME}</p>}
       </div></main>
+      </div>
       <MobileNav items={items} signOutAction={signOut} who={who} role={ROLE_LABEL[session.role]} />
     </div>
   );

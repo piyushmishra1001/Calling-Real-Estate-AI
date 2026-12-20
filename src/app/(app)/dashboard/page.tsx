@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -41,7 +42,7 @@ async function DoNext() {
 export default async function DashboardPage() {
   const s = await requireRole("super_admin", "partner_admin", "partner_employee");
   if (s.role === "super_admin") return <SuperAdminDashboard />;
-  if (s.role === "partner_admin") return <PartnerDashboard orgId={s.orgId!} calling={s.callingEnabled} />;
+  if (s.role === "partner_admin") return <PartnerDashboard orgId={s.orgId!} calling={s.callingEnabled} name={s.fullName} />;
   return <EmployeeDashboard userId={s.userId} />;
 }
 
@@ -61,6 +62,57 @@ async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" |
         </div>
       )}
     </Card></div>
+  );
+}
+
+/** The three numbers and the short list people open the app for: who to call back, which visits need a time, what is waiting on a yes. */
+async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admin" | "partner_employee"; name: string | null; callbacksOpen: number }) {
+  const supabase = await createClient();
+  const now = new Date(new Date().getTime() + 5.5 * 3600000);
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 5.5 * 3600000).toISOString();
+  const [tasks, visits, answered, approvals] = await Promise.all([
+    supabase.from("callback_tasks").select("id, due_at, leads(id, name)").eq("status", "open").order("due_at", { ascending: true }).limit(4),
+    supabase.from("site_visits").select("id, status, preferred_at, leads(id, name)", { count: "exact" }).in("status", ["requested", "pending_confirmation"]).order("created_at", { ascending: true }).limit(3),
+    supabase.from("calls").select("id", { count: "exact", head: true }).eq("connected", true).gte("started_at", monthStart),
+    loadApprovals(supabase, role),
+  ]);
+  const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
+  type Row = { key: string; icon: string; title: string; detail?: string; href: string; chip: ReactNode };
+  const rows: Row[] = [];
+  for (const t of tasks.data ?? []) {
+    const l = one(t.leads as { id: string; name: string } | { id: string; name: string }[] | null);
+    if (l) rows.push({ key: `t${t.id}`, icon: "ri-phone-line", title: `Call back ${l.name}`, href: `/leads/${l.id}`, chip: <Badge tone="amber">{dt(t.due_at)}</Badge> });
+  }
+  for (const v of visits.data ?? []) {
+    const l = one(v.leads as { id: string; name: string } | { id: string; name: string }[] | null);
+    if (l) rows.push({ key: `v${v.id}`, icon: "ri-map-pin-time-line", title: `Confirm visit for ${l.name}`, detail: v.preferred_at ? `asked for ${dt(v.preferred_at)}` : undefined, href: "/visits", chip: <Badge tone="blue">Needs a time</Badge> });
+  }
+  for (const a of approvals.slice(0, 3)) rows.push({ key: `a${a.id}`, icon: "ri-checkbox-circle-line", title: a.kind === "Project facts" ? "Approve facts" : a.kind === "Site visit" ? "Confirm visit" : "Invitation sent", detail: a.title, href: a.href, chip: <Badge>{waitingLabel(a.group, role) === "Your team" ? "Waiting on you" : `Waiting on ${waitingLabel(a.group, role)}`}</Badge> });
+  const first = (name ?? "").trim().split(/\s+/)[0];
+  return (
+    <>
+      <PageHeader title={first ? `Good to see you, ${first}` : "Good to see you"} subtitle="Here is what needs you today." />
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat icon="ri-phone-line" label="Callbacks to make" value={num(callbacksOpen)} hint="Due today" />
+        <Stat icon="ri-map-pin-time-line" label="Visits to confirm" value={num(visits.count ?? 0)} hint="Pick a time to confirm" />
+        <Stat icon="ri-phone-fill" label="Calls answered" value={num(answered.count ?? 0)} hint="This month" />
+      </div>
+      <Card title="Today">
+        {rows.length === 0 ? <Empty>You are all caught up.</Empty> : (
+          <ul className="-my-2 divide-y divide-[var(--border-subtle)]">
+            {rows.map((r) => (
+              <li key={r.key}>
+                <Link href={r.href} className="flex items-center gap-3 py-3 text-sm hover:opacity-80">
+                  <i className={`${r.icon} text-[18px] text-[var(--brand)]`} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate"><span className="font-semibold text-[var(--text-title)]">{r.title}</span>{r.detail && <span className="text-[var(--text-body)]"> · {r.detail}</span>}</span>
+                  {r.chip}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
   );
 }
 
@@ -129,7 +181,7 @@ async function SuperAdminDashboard() {
   );
 }
 
-async function PartnerDashboard({ orgId, calling }: { orgId: string; calling: boolean }) {
+async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calling: boolean; name: string | null }) {
   const supabase = await createClient();
   const [{ data: st, error }, { data: employees }, { data: campaigns }, { data: leadRows }] = await Promise.all([
     supabase.rpc("partner_stats", { p_org: orgId }),
@@ -153,8 +205,8 @@ async function PartnerDashboard({ orgId, calling }: { orgId: string; calling: bo
 
   return (
     <>
-      <PageHeader title="Good to see you" subtitle="Here is what needs you today." />
-      <ApprovalsCard role="partner_admin" />
+      <TodaySection role="partner_admin" name={name} callbacksOpen={Number(st.callbacks_open)} />
+      <div className="mt-6" />
       {level === 100 && <div className="mb-4"><Notice tone="amber">You have used all of this month&apos;s AI minutes, so AI calling is paused. Ask CallWale to add more minutes.</Notice></div>}
       {level === 85 && <div className="mb-4"><Notice tone="amber">85% of this month&apos;s AI minutes are used.</Notice></div>}
       {level === 70 && <div className="mb-4"><Notice tone="blue">70% of this month&apos;s AI minutes are used.</Notice></div>}

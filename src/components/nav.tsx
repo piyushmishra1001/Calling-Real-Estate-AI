@@ -21,12 +21,13 @@ function groups(items: NavItem[]) {
 /** Desktop sidebar: links in plain groups. Prefetch is off so opening the app does not trigger a request per page. */
 export function Nav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const gs = groups(items);
   return (
-    <nav className="hidden flex-col gap-5 px-3 pb-4 md:flex" aria-label="Main">
-      {groups(items).map((g) => (
+    <nav className="hidden flex-col gap-4 px-3 pb-4 md:flex" aria-label="Main">
+      {gs.map((g) => (
         <div key={g.name}>
-          {groups(items).length > 1 && <div className="px-3 pb-1.5 text-xs font-medium text-[var(--text-muted)]">{g.name}</div>}
-          <div className="flex flex-col gap-0.5">
+          {gs.length > 1 && <div className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">{g.name}</div>}
+          <div className="flex flex-col">
             {g.items.map((l) => {
               const active = isActive(pathname, l.href);
               return (
@@ -36,11 +37,11 @@ export function Nav({ items }: { items: NavItem[] }) {
                   prefetch={false}
                   aria-current={active ? "page" : undefined}
                   className={
-                    "flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors " +
-                    (active ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "text-[var(--text-body)] hover:bg-[var(--v-sunken)] hover:text-[var(--text-title)]")
+                    "flex h-[30px] items-center gap-2.5 rounded-lg px-3 text-[14px] font-medium transition-colors " +
+                    (active ? "bg-[var(--brand-soft)] text-[var(--text-title)]" : "text-[var(--text-body)] hover:bg-[var(--v-sunken)] hover:text-[var(--text-title)]")
                   }
                 >
-                  <i className={`${l.icon} text-[18px] ${active ? "text-[var(--brand)]" : "text-[var(--text-muted)]"}`} aria-hidden="true" />
+                  <i className={`${l.icon} text-[17px] ${active ? "text-[var(--brand)]" : "text-[var(--text-muted)]"}`} aria-hidden="true" />
                   {l.label}
                 </Link>
               );
@@ -49,6 +50,26 @@ export function Nav({ items }: { items: NavItem[] }) {
         </div>
       ))}
     </nav>
+  );
+}
+
+/** Slim bar above every desktop page: where you are, whose workspace it is, and who you are. */
+export function TopBar({ items, orgName, who }: { items: NavItem[]; orgName: string | null; who: string }) {
+  const pathname = usePathname();
+  const hit = [...items].sort((a, b) => b.href.length - a.href.length).find((i) => isActive(pathname, i.href));
+  const crumb = hit ? (hit.group === "Work" || hit.group === "Platform" ? null : hit.group) : null;
+  const initials = who.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?";
+  return (
+    <div className="sticky top-0 z-10 hidden h-[60px] items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--v-surface)] px-10 md:flex">
+      <div className="min-w-0 truncate text-sm text-[var(--text-body)]">
+        {crumb && <span>{crumb} <span className="mx-1 text-[var(--text-muted)]">/</span> </span>}
+        <span className={crumb ? "" : "font-medium text-[var(--text-title)]"}>{hit?.label ?? ""}</span>
+      </div>
+      <div className="flex items-center gap-3">
+        {orgName && <span className="max-w-[220px] truncate text-sm text-[var(--text-body)]">{orgName}</span>}
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand)] text-xs font-semibold text-[var(--brand-ink,#fff)]" aria-hidden="true">{initials}</span>
+      </div>
+    </div>
   );
 }
 

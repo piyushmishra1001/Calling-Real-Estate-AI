@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const BTN = "inline-flex min-h-11 items-center sm:min-h-10 justify-center gap-2 whitespace-nowrap rounded-[10px] border px-4 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed";
+const BTN = "inline-flex min-h-11 items-center sm:min-h-10 justify-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed";
 export const btn =
   BTN + " border-transparent bg-[var(--brand)] text-[var(--brand-ink,#fff)] hover:bg-[var(--brand-hover)] disabled:bg-[var(--bg-soft-200)] disabled:text-[var(--text-disabled)] disabled:shadow-none";
 export const btnGhost =
@@ -8,15 +8,15 @@ export const btnGhost =
 export const btnDanger =
   BTN + " border-transparent bg-[var(--state-error-base)] text-white shadow-[var(--shadow-button-primary)] hover:bg-[var(--red-900)] disabled:opacity-50";
 export const input =
-  "block min-h-11 w-full sm:min-h-10 rounded-[10px] border border-[var(--border-default)] bg-white px-3 text-base text-[var(--text-title)] shadow-[var(--shadow-xs)] sm:text-sm placeholder:text-[var(--text-soft-400)] focus:border-[var(--brand-accent)] focus:outline-none focus:shadow-[var(--ring-primary)]";
+  "block min-h-11 w-full sm:min-h-10 rounded-lg border border-[var(--border-default)] bg-white px-3 text-base text-[var(--text-title)] shadow-[var(--shadow-xs)] sm:text-sm placeholder:text-[var(--text-soft-400)] focus:border-[var(--brand-accent)] focus:outline-none focus:shadow-[var(--ring-primary)]";
 export const label = "mb-1.5 block text-sm font-medium text-[var(--text-title)]";
 
 export function Card({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)]">
+    <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)]">
       {(title || action) && (
         <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-          <h2 className="text-base font-semibold text-[var(--text-title)]">{title}</h2>
+          <h2 className="text-[15px] font-semibold text-[var(--text-title)]">{title}</h2>
           {action}
         </header>
       )}
@@ -25,12 +25,12 @@ export function Card({ title, children, action }: { title?: string; children: Re
   );
 }
 
-export function Stat({ label: l, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+export function Stat({ label: l, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: string }) {
   return (
-    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4 sm:p-5">
-      <div className="text-sm text-[var(--text-body)]">{l}</div>
-      <div className="figure mt-1 font-[family-name:var(--v-display)] text-[28px] font-semibold leading-9 tracking-tight text-[var(--text-title)]">{value}</div>
-      {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4 shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)] sm:p-5">
+      <div className="flex items-center gap-2 text-[13px] text-[var(--text-body)]">{icon && <i className={`${icon} text-[16px] text-[var(--brand)]`} aria-hidden="true" />}{l}</div>
+      <div className="figure mt-3 font-[family-name:var(--v-display)] text-[34px] font-semibold leading-10 tracking-tight text-[var(--text-title)]">{value}</div>
+      {hint && <div className="mt-1 text-[13px] text-[var(--text-body)]">{hint}</div>}
     </div>
   );
 }
@@ -44,7 +44,7 @@ const TONES: Record<string, string> = {
 };
 
 export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?: keyof typeof TONES }) {
-  return <span className={`inline-flex h-[22px] items-center rounded-full px-2 text-xs font-medium ring-1 ring-inset ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ring-1 ring-inset ring-transparent ${TONES[tone]}`}>{children}</span>;
 }
 
 export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | "green" | "blue"; children: ReactNode }) {
@@ -53,10 +53,10 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | 
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-7">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="font-[family-name:var(--v-display)] text-[26px] font-semibold leading-8 tracking-tight text-[var(--text-title)] sm:text-[30px] sm:leading-9">{title}</h1>
-        {subtitle && <p className="mt-1 max-w-[60ch] text-sm text-[var(--text-body)]">{subtitle}</p>}
+        <h1 className="font-[family-name:var(--v-display)] text-[28px] font-semibold leading-9 tracking-tight text-[var(--text-title)] sm:text-[36px] sm:leading-[44px]">{title}</h1>
+        {subtitle && <p className="mt-1.5 max-w-[60ch] text-[15px] text-[var(--text-body)]">{subtitle}</p>}
       </div>
       {actions}
     </div>
