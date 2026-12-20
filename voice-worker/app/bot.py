@@ -43,7 +43,7 @@ from .guard import is_machine, decide, intro_after_confirmation, is_affirmative,
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
-from . import navana_tts
+from . import navana_tts, spoken_names
 from .speech_cache import Clip, Voice, tts_pace
 from .tools import TOOL_SPECS, CallState, make_handlers
 
@@ -68,7 +68,9 @@ def tts_model_and_speaker(session: CallSession, settings: Settings) -> tuple[str
 
 def call_voice(session: CallSession, settings: Settings, language: str | None = None) -> Voice:
     model, speaker = tts_model_and_speaker(session, settings)
-    return Voice(model=model, speaker=speaker, language=language or session.language, pace=tts_pace(), sample_rate=PREPARE_SAMPLE_RATE)
+    names = (spoken_names.first_name(session.customer_name),) if (model == navana_tts.NAVANA_MODEL and spoken_names.enabled()) else ()
+    return Voice(model=model, speaker=speaker, language=language or session.language, pace=tts_pace(), sample_rate=PREPARE_SAMPLE_RATE,
+                 names=tuple(n for n in names if n))
 
 
 def opening_text(session: CallSession) -> str:
@@ -375,7 +377,9 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     model, voice = tts_model_and_speaker(session, settings)
     if model == navana_tts.NAVANA_MODEL:
         tts = navana_tts.NavanaTTSService(api_key=os.environ["NAVANA_API_KEY"], settings=navana_tts.NavanaTTSService.Settings(
-            voice=voice, language=languages[session.language], speed=navana_tts.speed_override()))
+            voice=voice, language=languages[session.language], speed=navana_tts.speed_override()),
+            names=tuple(n for n in (spoken_names.first_name(session.customer_name),) if n) if spoken_names.enabled() else (),
+            names_key=settings.sarvam_api_key)
     else:
         tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
         model=model, voice=voice, language=languages[session.language],
@@ -407,12 +411,12 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     aggregators = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
-            vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.25, stop_secs=0.5, min_volume=0.5)),
+            vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.25, stop_secs=float(os.environ.get("VAD_STOP_SECS", "0.35")), min_volume=0.5)),
             # Fixed, predictable turn-taking instead of the default ML turn model, which waited 2-3 s after a short "hmm".
             # A customer needs 3+ words to interrupt Riya, so one "hmm" or a cough no longer cuts her off.
             user_turn_strategies=UserTurnStrategies(
                 start=[MinWordsUserTurnStartStrategy(min_words=3, use_interim=False)],
-                stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.65)],
+                stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=float(os.environ.get("USER_SPEECH_TIMEOUT", "0.45")))],
             ),
         ),
     )

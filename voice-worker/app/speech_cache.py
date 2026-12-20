@@ -42,9 +42,10 @@ class Voice:
     language: str       # "en-IN", "hi-IN", ...
     pace: float
     sample_rate: int    # the rate requested from Sarvam; the transport resamples if Sarvam returns another
+    names: tuple = ()   # names to say in Devanagari (Navana only); part of the key so a line is never reused for another name
 
     def key(self, text: str) -> tuple:
-        return (self.model, self.speaker, self.language, round(self.pace, 2), self.sample_rate, text)
+        return (self.model, self.speaker, self.language, round(self.pace, 2), self.sample_rate, self.names, text)
 
 
 @dataclass(frozen=True)
@@ -214,7 +215,12 @@ async def _synthesize_navana(text: str, voice: Voice, *, call_id: str | None = N
 
     started = time.monotonic()
     try:
-        pcm = await navana_tts.synthesize_pcm(text, voice=voice.speaker, language=voice.language, api_key=os.environ["NAVANA_API_KEY"],
+        if voice.names:
+            from . import spoken_names
+            text_spoken = await spoken_names.localise(text, voice.names, os.environ.get("SARVAM_API_KEY", ""))
+        else:
+            text_spoken = text
+        pcm = await navana_tts.synthesize_pcm(text_spoken, voice=voice.speaker, language=voice.language, api_key=os.environ["NAVANA_API_KEY"],
                                               speed=navana_tts.speed_override(), rate=voice.sample_rate)
     except Exception as e:  # never the key, only the failure type
         logger.warning("Navana pre-synthesis failed: {}: {}", type(e).__name__, str(e)[:200])

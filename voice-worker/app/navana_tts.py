@@ -204,12 +204,13 @@ class NavanaTTSService(TTSService):
     Settings = NavanaTTSSettings
     _settings: Settings
 
-    def __init__(self, *, api_key: str, settings: Settings | None = None, sample_rate: int | None = SAMPLE_RATE, **kwargs):
+    def __init__(self, *, api_key: str, settings: Settings | None = None, sample_rate: int | None = SAMPLE_RATE, names: tuple = (), names_key: str = "", **kwargs):
         default = self.Settings(model=NAVANA_MODEL, voice="bhavana", language="hi", speed=None)
         if settings is not None:
             default.apply_update(settings)
         super().__init__(sample_rate=sample_rate, push_start_frame=True, push_stop_frames=True, settings=default, **kwargs)
         self._api_key = api_key
+        self._names, self._names_key = names, names_key
 
     def can_generate_metrics(self) -> bool:
         return True
@@ -223,6 +224,9 @@ class NavanaTTSService(TTSService):
         speed = assert_given(self._settings.speed)
         try:
             await self.start_tts_usage_metrics(text)  # billed on characters sent
+            if self._names:
+                from . import spoken_names
+                text = await spoken_names.localise(text, self._names, self._names_key)
             first = True
             async for chunk in stream_pcm(text, voice=voice, language=language, api_key=self._api_key, speed=speed, rate=self.sample_rate):
                 if first:
