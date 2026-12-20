@@ -86,6 +86,9 @@ def prepare_call_audio(session: CallSession, settings: Settings) -> None:
     """Called when the app registers a call, before the phone rings: make only the short opening now.
     It is about 20 characters, so a call nobody answers wastes almost nothing. The line after "yes" is made once the call is answered."""
     speech_cache.per_call.prepare(session.call_id, {"opening": opening_text(session)}, call_voice(session, settings), settings.sarvam_api_key)
+    if navana_tts.navana_enabled():
+        v = call_voice(session, settings)
+        navana_tts.prewarm(voice=v.speaker, language=v.language, api_key=os.environ["NAVANA_API_KEY"], speed=navana_tts.speed_override(), rate=v.sample_rate)
 
 
 def clip_frame(clip: Clip) -> OutputAudioRawFrame:

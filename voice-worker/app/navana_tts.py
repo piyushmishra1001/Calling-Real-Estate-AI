@@ -9,8 +9,10 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
+from typing import Any
 
 from loguru import logger
 from pipecat.frames.frames import ErrorFrame, Frame, TTSAudioRawFrame
@@ -54,34 +56,136 @@ def lang_code(language) -> str:
     return code if code in SUPPORTED else "hi"
 
 
-async def stream_pcm(text: str, *, voice: str, language: str, api_key: str, speed: float | None = None,
-                     rate: int = SAMPLE_RATE, timeout: float = 15.0) -> AsyncGenerator[bytes, None]:
-    """Yield raw PCM chunks for one line. Raises RuntimeError on a Navana error frame or a timeout."""
-    from websockets.asyncio.client import connect
+_spares: dict[tuple, tuple[Any, float]] = {}  # one connection per voice/language/speed, already greeted, waiting for the next line
+_spare_tasks: set[asyncio.Task] = set()
+SPARE_MAX_AGE = 90.0  # Navana closes an idle connection after 180 s; stay well inside that
 
+
+def _hello(voice: str, language: str, api_key: str, speed: float | None, rate: int) -> dict:
     hello = {"type": "hello", "lang": lang_code(language), "voice": voice, "output_format": f"{rate}:pcm16", "auth_token": api_key}
     if speed is not None:
         hello["speed"] = speed
+    return hello
+
+
+def _spare_key(hello: dict) -> tuple:
+    return (hello["lang"], hello["voice"], hello.get("speed"), hello["output_format"], hash(hello["auth_token"]))
+
+
+async def _open(hello: dict, rate: int):
+    """Connect, say hello and wait for ready. Returns the open connection."""
+    from websockets.asyncio.client import connect
+
+    ws = await connect(NAVANA_TTS_URL, max_size=None)
+    try:
+        await ws.send(json.dumps(hello))
+        ready = json.loads(await ws.recv())
+        if ready.get("type") == "error":
+            raise RuntimeError(f"Navana refused the session: {ready.get('code')}: {str(ready.get('message'))[:120]}")
+        if ready.get("sample_rate") not in (None, rate) or ready.get("encoding") not in (None, "pcm16"):
+            raise RuntimeError(f"Navana audio format {ready.get('sample_rate')}:{ready.get('encoding')} is not {rate}:pcm16")
+    except BaseException:
+        await ws.close()
+        raise
+    return ws
+
+
+def _is_open(ws) -> bool:
+    try:
+        from websockets.protocol import State
+        return ws.state is State.OPEN
+    except Exception:
+        return False
+
+
+async def _fill_spare(hello: dict, rate: int) -> None:
+    key = _spare_key(hello)
+    if key in _spares:
+        return
+    try:
+        ws = await asyncio.wait_for(_open(hello, rate), timeout=15)
+    except Exception as e:  # a missing spare only costs the next line its connect time
+        logger.info("Navana spare connection not made: {}", type(e).__name__)
+        return
+    old = _spares.pop(key, None)
+    _spares[key] = (ws, time.monotonic())
+    if old:
+        await old[0].close()
+
+
+def prewarm(*, voice: str, language: str, api_key: str, speed: float | None = None, rate: int = SAMPLE_RATE) -> None:
+    """Open the connection for the next line now (while the phone rings, or while the last line plays)."""
+    try:
+        task = asyncio.get_running_loop().create_task(_fill_spare(_hello(voice, language, api_key, speed, rate), rate))
+    except RuntimeError:
+        return
+    _spare_tasks.add(task)
+    task.add_done_callback(_spare_tasks.discard)
+
+
+async def _connection(hello: dict, rate: int):
+    ent = _spares.pop(_spare_key(hello), None)
+    if ent and time.monotonic() - ent[1] < SPARE_MAX_AGE and _is_open(ent[0]):
+        return ent[0], True
+    if ent:
+        await ent[0].close()
+    return await _open(hello, rate), False
+
+
+async def stream_pcm(text: str, *, voice: str, language: str, api_key: str, speed: float | None = None,
+                     rate: int = SAMPLE_RATE, timeout: float = 15.0) -> AsyncGenerator[bytes, None]:
+    """Yield raw PCM chunks for one line. Raises RuntimeError on a Navana error frame or a timeout."""
+    hello = _hello(voice, language, api_key, speed, rate)
+    began = time.monotonic()
+    got_audio = False
     async with asyncio.timeout(timeout):
-        async with connect(NAVANA_TTS_URL, max_size=None) as ws:
-            await ws.send(json.dumps(hello))
-            ready = json.loads(await ws.recv())
-            if ready.get("type") == "error":
-                raise RuntimeError(f"Navana refused the session: {ready.get('code')}: {str(ready.get('message'))[:120]}")
-            if ready.get("sample_rate") not in (None, rate) or ready.get("encoding") not in (None, "pcm16"):
-                raise RuntimeError(f"Navana audio format {ready.get('sample_rate')}:{ready.get('encoding')} is not {rate}:pcm16")
-            await ws.send(json.dumps({"type": "text", "seq": 0, "target_text": text}))
-            await ws.send(json.dumps({"type": "end"}))
+        for attempt in range(2):
+            ws, spare = await _connection(hello, rate)
+            connected = time.monotonic() - began
+            try:
+                await ws.send(json.dumps({"type": "text", "seq": 0, "target_text": text}))
+                await ws.send(json.dumps({"type": "end"}))
+            except Exception:
+                await ws.close()
+                if spare and attempt == 0:
+                    continue  # the waiting connection had gone stale: make a fresh one
+                raise
+            break
+        prewarm(voice=voice, language=language, api_key=api_key, speed=speed, rate=rate)  # the next line finds a connection already open
+        first_at = last_at = None
+        max_gap = 0.0
+        total = 0
+        carry = b""
+        try:
             async for message in ws:
                 if isinstance(message, (bytes, bytearray)):
-                    if message:
-                        yield bytes(message)
+                    if not message:
+                        continue
+                    now = time.monotonic()
+                    if first_at is None:
+                        first_at = now
+                    elif last_at is not None:
+                        max_gap = max(max_gap, now - last_at)
+                    last_at = now
+                    data = carry + bytes(message)
+                    cut = len(data) - (len(data) % 2)  # 16-bit samples: an odd byte count would shift every later sample and crackle
+                    carry = data[cut:]
+                    if cut:
+                        total += cut
+                        got_audio = True
+                        yield data[:cut]
                     continue
                 frame = json.loads(message)
                 if frame.get("type") == "error":
                     raise RuntimeError(f"Navana error {frame.get('code')}: {str(frame.get('message'))[:120]}")
                 if frame.get("type") == "done":
-                    return
+                    break
+        finally:
+            await ws.close()
+        done = time.monotonic() - began
+        logger.info("Navana line {} chars: connect {:.2f}s ({}), first audio {:.2f}s, finished {:.2f}s, audio {:.2f}s, longest pause between chunks {:.2f}s",
+                    len(text), connected, "waiting connection" if spare else "new connection",
+                    (first_at - began) if first_at else -1.0, done, total / 2 / rate, max_gap)
 
 
 async def synthesize_pcm(text: str, *, voice: str, language: str, api_key: str, speed: float | None = None, rate: int = SAMPLE_RATE) -> bytes:
