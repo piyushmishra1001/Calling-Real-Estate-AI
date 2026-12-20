@@ -83,6 +83,8 @@ def pop_billed(call_id: str) -> int:
 
 async def synthesize(text: str, voice: Voice, api_key: str, *, timeout: float = 8.0, call_id: str | None = None) -> Clip | None:
     """One Sarvam REST call. Returns None on any failure; the caller then speaks the line live instead."""
+    if voice.model == "navana":
+        return await _synthesize_navana(text, voice, call_id=call_id) if text.strip() else None
     if not text.strip() or not api_key:
         return None
     import httpx
@@ -204,3 +206,21 @@ class PerCallCache:
 
 shared = SharedCache()
 per_call = PerCallCache()
+
+
+async def _synthesize_navana(text: str, voice: Voice, *, call_id: str | None = None) -> Clip | None:
+    """Pre-made line from Navana (24 kHz PCM). Returns None on any failure; the caller then speaks the line live."""
+    from . import navana_tts
+
+    started = time.monotonic()
+    try:
+        pcm = await navana_tts.synthesize_pcm(text, voice=voice.speaker, language=voice.language, api_key=os.environ["NAVANA_API_KEY"],
+                                              speed=navana_tts.speed_override(), rate=voice.sample_rate)
+    except Exception as e:  # never the key, only the failure type
+        logger.warning("Navana pre-synthesis failed: {}: {}", type(e).__name__, str(e)[:200])
+        return None
+    if not pcm:
+        return None
+    note_billed(call_id, len(text))  # Navana bills the characters sent, played or not
+    logger.info("Pre-synthesised {} chars with Navana in {:.2f}s", len(text), time.monotonic() - started)
+    return Clip(pcm=pcm, sample_rate=voice.sample_rate, text=text)

@@ -43,6 +43,7 @@ from .guard import is_machine, decide, intro_after_confirmation, is_affirmative,
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
+from . import navana_tts
 from .speech_cache import Clip, Voice, tts_pace
 from .tools import TOOL_SPECS, CallState, make_handlers
 
@@ -53,6 +54,8 @@ PREPARE_SAMPLE_RATE = 24000  # pre-made clips; must equal the live speech rate (
 
 def tts_model_and_speaker(session: CallSession, settings: Settings) -> tuple[str, str]:
     persona = get_persona(session.agent)
+    if navana_tts.navana_enabled():
+        return navana_tts.NAVANA_MODEL, navana_tts.voice_for(persona.key)
     model = os.environ.get("SARVAM_TTS_MODEL", "bulbul:v4-flash")
     if model == "bulbul:v3":
         return model, (settings.tts_voice if persona.key == "riya" else persona.voice)
@@ -160,7 +163,8 @@ class SafetyGuard(FrameProcessor):
                 self._language = "en-IN"
             if self._language != before and self._language in _TTS_LANGUAGES:
                 # Speak the customer's language: Kannada text read with an English voice setting sounds wrong.
-                await self.push_frame(TTSUpdateSettingsFrame(delta=SarvamTTSService.Settings(language=_TTS_LANGUAGES[self._language])))
+                tts_cls = navana_tts.NavanaTTSService if navana_tts.navana_enabled() else SarvamTTSService
+                await self.push_frame(TTSUpdateSettingsFrame(delta=tts_cls.Settings(language=_TTS_LANGUAGES[self._language])))
             d = decide(frame.text, language=self._language, company=self._s.project_name)
             if d is not None:
                 base = {"call_id": self._s.call_id, "org_id": self._s.org_id, "lead_id": self._s.lead_id, "project_id": self._s.project_id}
@@ -345,7 +349,11 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         stt = SarvamRealtimeSTTService(api_key=settings.sarvam_api_key, should_interrupt=False,
             settings=SarvamRealtimeSTTService.Settings(model="saaras:v4", language=stt_lang, mode="transcribe", stream_type="balanced"))
     model, voice = tts_model_and_speaker(session, settings)
-    tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
+    if model == navana_tts.NAVANA_MODEL:
+        tts = navana_tts.NavanaTTSService(api_key=os.environ["NAVANA_API_KEY"], settings=navana_tts.NavanaTTSService.Settings(
+            voice=voice, language=languages[session.language], speed=navana_tts.speed_override()))
+    else:
+        tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
         model=model, voice=voice, language=languages[session.language],
         pace=tts_pace(), temperature=0.7, min_buffer_size=30, max_chunk_length=int(os.environ.get("TTS_MAX_CHUNK_CHARS", "120"))))
     llm = _build_llm(settings)
