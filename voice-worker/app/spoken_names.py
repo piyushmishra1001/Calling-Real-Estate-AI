@@ -14,7 +14,8 @@ _cache: dict[str, str | None] = {}
 
 
 def enabled() -> bool:
-    return os.environ.get("HINDI_SPOKEN_NAMES", "1") != "0"
+    # Off by default: Navana refuses Devanagari text on an English connection ("lang_corrected") and the call died.
+    return os.environ.get("HINDI_SPOKEN_NAMES", "0") == "1"
 
 
 def first_name(full: str | None) -> str:
