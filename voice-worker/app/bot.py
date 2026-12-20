@@ -419,9 +419,9 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         user_params=LLMUserAggregatorParams(
             vad_analyzer=SileroVADAnalyzer(params=VADParams(confidence=0.75, start_secs=0.25, stop_secs=float(os.environ.get("VAD_STOP_SECS", "0.35")), min_volume=0.5)),
             # Fixed, predictable turn-taking instead of the default ML turn model, which waited 2-3 s after a short "hmm".
-            # A customer needs 3+ words to interrupt Riya, so one "hmm" or a cough no longer cuts her off.
+            # A customer needs 4+ words to interrupt Riya, so one "hmm" or a cough no longer cuts her off.
             user_turn_strategies=UserTurnStrategies(
-                start=[MinWordsUserTurnStartStrategy(min_words=3, use_interim=False)],
+                start=[MinWordsUserTurnStartStrategy(min_words=int(os.environ.get("INTERRUPT_MIN_WORDS", "4")), use_interim=False)],
                 stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=float(os.environ.get("USER_SPEECH_TIMEOUT", "0.45")))],
             ),
         ),

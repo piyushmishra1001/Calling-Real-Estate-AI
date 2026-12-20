@@ -61,3 +61,15 @@ def test_summary_uses_published_rates_and_says_so():
 def test_unknown_rate_stays_unknown():
     s = summarise(Usage(tts_chars=500), 60, env_rate=lambda n: None)
     assert s["tts_cost_inr"] is None and s["ai_cost_inr"] is None
+
+
+async def test_two_sentences_at_most_and_a_question_ends_the_turn():
+    b = Sink(1000)
+    for t in ["Oh nice.", " We have 2 BHK.", " It is in Byculla.", " Want to visit?"]:
+        await _run(b, t)
+    assert "".join(b.out) == "Oh nice. We have 2 BHK."
+    b = Sink(1000)
+    await b.process_frame(LLMFullResponseStartFrame(), None)
+    for t in ["Got it.", " Do you want a visit?", " We also have gardens."]:
+        await _run(b, t)
+    assert "".join(b.out) == "Got it. Do you want a visit?"
