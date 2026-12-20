@@ -394,7 +394,7 @@ function normalisePhone(raw: string): string {
 /**
  * "Test this phone line": rings one number through the real carrier path, with no lead, campaign or timer to set up first.
  * Still honours the safety rules that protect real people: verified line, platform pause switch, wallet gate, opt-outs,
- * an explicit "this is my own number / they agreed" tick, and a small daily cap.
+ * and an explicit "this is my own number / they agreed" tick. No per-day cap: only a super admin can run this.
  */
 export async function testPhoneLine(_: AdminState, form: FormData): Promise<AdminState> {
   const s = await requireRole("super_admin");
@@ -418,10 +418,6 @@ export async function testPhoneLine(_: AdminState, form: FormData): Promise<Admi
   const g = (gate ?? { allowed: false, reason: "unknown" }) as { allowed: boolean; reason: string };
   if (!g.allowed) return { error: g.reason === "kill_switch" ? "AI calling is paused for everyone right now (the platform switch is off)." : `Calling is blocked: ${g.reason}.` };
   if (opt) return { error: "This number has opted out, so it cannot be called." };
-
-  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const { count } = await admin.from("calls").select("id", { count: "exact", head: true }).eq("org_id", orgId).is("campaign_id", null).neq("provider", "browser_test").gte("started_at", since);
-  if ((count ?? 0) >= 10) return { error: "Ten test calls in the last 24 hours is the limit. Try again later." };
 
   let provider = null;
   try { provider = providerFromRow(tel); } catch { /* wrong key or damaged credentials */ }
