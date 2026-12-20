@@ -152,7 +152,7 @@ _AFFIRM = re.compile(
 _GREETING = re.compile(r"^(?:(?:hello|hallo|hi|hey|helo|हेलो|हैलो|हलो|हाय|नमस्ते)[\s,.!?।-]*)+$", re.I)
 
 
-_REPEAT = re.compile(r"\b(sorry|pardon|what|excuse me|come again|say (?:that )?again|repeat|kya|फिर से|दोबारा बोल|सॉरी|क्या)\b|^(?:huh|hm\?|haan\?)[\s?]*$", re.I)
+_REPEAT = re.compile(r"\b(sorry|pardon|what|excuse me|come again|say (?:that )?again|repeat|kya|फिर से|दोबारा बोल|सॉरी|क्या)\b|(?:फिर से|दोबारा बोल|सॉरी|क्या)|^(?:huh|hm\?|haan\?)[\s?]*$", re.I)
 
 
 def is_repeat_request(utterance: str) -> bool:
