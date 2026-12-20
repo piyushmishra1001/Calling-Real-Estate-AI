@@ -361,12 +361,12 @@ export async function saveTelephony(_: AdminState, form: FormData): Promise<Admi
   if (!/^\+?[0-9]{8,15}$/.test(callerId)) return { error: "Enter the caller number (the KYC-verified number or ExoPhone) with digits only." };
   const kyc = ["pending", "verified", "rejected"].includes(f("kyc_status")) ? f("kyc_status") : "pending";
   const mode = f("mode") === "byot" ? "byot" : "platform";
-  const provider = f("provider") === "vobiz" ? "vobiz" : "exotel";
+  const provider = f("provider") === "vobiz" ? "vobiz" : f("provider") === "plivo" ? "plivo" : "exotel";
   const row: Record<string, unknown> = { org_id: orgId, provider, mode, caller_id: callerId, kyc_status: kyc, updated_at: new Date().toISOString() };
   // Credentials are optional on later edits: leave them blank to keep what is saved. Entered here only, stored encrypted, never shown again.
   try {
-    if (provider === "vobiz" && f("vobiz_token")) {
-      if (!f("vobiz_auth_id") || !f("worker_url")) return { error: "To change Vobiz credentials fill the Auth ID, Auth token and the voice worker address together." };
+    if ((provider === "vobiz" || provider === "plivo") && f("vobiz_token")) {
+      if (!f("vobiz_auth_id") || !f("worker_url")) return { error: "To change the carrier credentials fill the Auth ID, Auth token and the voice worker address together." };
       try { new URL(f("worker_url")); } catch { return { error: "The voice worker address must be a full URL, like https://worker.example.com." }; }
       row.credentials_enc = encryptJson({ authId: f("vobiz_auth_id"), authToken: f("vobiz_token"), workerUrl: f("worker_url") });
     } else if (provider === "exotel" && f("api_token")) {

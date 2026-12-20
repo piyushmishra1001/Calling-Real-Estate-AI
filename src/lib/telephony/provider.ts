@@ -5,7 +5,7 @@ export type PlaceCallResult = { ok: true; providerCallId: string } | { ok: false
 export type CallResult = "answered" | "rejected" | "no_answer" | "busy" | "failed";
 
 export interface TelephonyProvider {
-  readonly name: "exotel" | "vobiz";
+  readonly name: "exotel" | "vobiz" | "plivo";
   placeCall(i: PlaceCallInput): Promise<PlaceCallResult>;
 }
 
@@ -83,6 +83,45 @@ export class VobizProvider implements TelephonyProvider {
   }
 }
 
+export type PlivoCreds = { authId: string; authToken: string; workerUrl: string };
+
+/**
+ * Plivo outbound call: POST /v1/Account/{authId}/Call/ (basic auth) makes Plivo dial the customer, then fetch answer_url from our worker,
+ * which replies with the same <Stream> document Vobiz gets, pointing at the worker's /ws/plivo WebSocket (carrier=plivo in the answer URL).
+ * Request shape follows Plivo's public "make a call" and audio-streaming docs. UNVERIFIED against a live Plivo account: confirm with the
+ * first real test call. Numbers go as digits with the country code. time_limit makes Plivo itself end the call after maxSeconds.
+ * Credentials never leave the server: stored encrypted, used only here.
+ */
+export class PlivoProvider implements TelephonyProvider {
+  readonly name = "plivo" as const;
+  constructor(private creds: PlivoCreds, private fetchImpl: typeof fetch = fetch) {}
+
+  async placeCall(i: PlaceCallInput): Promise<PlaceCallResult> {
+    let answer: URL;
+    try { answer = new URL("/answer", this.creds.workerUrl); } catch { return { ok: false, error: "The worker address for this line is not a valid URL." }; }
+    answer.searchParams.set("token", i.streamToken);
+    answer.searchParams.set("carrier", "plivo");
+    const url = `https://api.plivo.com/v1/Account/${encodeURIComponent(this.creds.authId)}/Call/`;
+    try {
+      const res = await this.fetchImpl(url, {
+        method: "POST", signal: AbortSignal.timeout(15_000),
+        headers: { authorization: `Basic ${Buffer.from(`${this.creds.authId}:${this.creds.authToken}`).toString("base64")}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          from: digitsOnly(i.callerId), to: digitsOnly(i.to),
+          answer_url: answer.toString(), answer_method: "POST",
+          hangup_url: i.statusUrl, hangup_method: "POST",
+          time_limit: i.maxSeconds, ring_timeout: 40,
+        }),
+      });
+      if (!res.ok) return { ok: false, error: `Plivo refused the call (${res.status}).` };
+      const j = (await res.json().catch(() => ({}))) as { request_uuid?: string };
+      return j.request_uuid ? { ok: true, providerCallId: j.request_uuid } : { ok: false, error: "Plivo did not return a call id." };
+    } catch {
+      return { ok: false, error: "Could not reach Plivo." };
+    }
+  }
+}
+
 /**
  * Vobiz's final report for a call, as a flat record (form or JSON; keys matched ignoring case and underscores).
  * UNVERIFIED field names: follows the Plivo-style hangup callback. Duration only counts when the call really connected.
@@ -101,7 +140,8 @@ export function parseVobizStatus(raw: Record<string, string>): { result: CallRes
 
 /** Picks the right status parser for the carrier that placed the call. */
 export function parseCarrierStatus(provider: string, payload: Record<string, string>) {
-  return provider === "vobiz" ? parseVobizStatus(payload) : parseExotelStatus(payload);
+  // Plivo's hangup callback uses the same field names as Vobiz (CallStatus, Duration, BillDuration, HangupCause).
+  return provider === "vobiz" || provider === "plivo" ? parseVobizStatus(payload) : parseExotelStatus(payload);
 }
 
 /** Turns the carrier's final status report into one of our five results. Duration only counts when the call really connected. */

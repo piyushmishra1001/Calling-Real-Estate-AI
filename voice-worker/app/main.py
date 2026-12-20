@@ -73,7 +73,7 @@ async def register_call(request: Request):
 
 
 @app.api_route("/answer", methods=["GET", "POST"])
-async def vobiz_answer(request: Request, token: str = ""):
+async def vobiz_answer(request: Request, token: str = "", carrier: str = "vobiz"):
     """Vobiz fetches this when the customer picks up. We answer with the audio-stream document that points back at /ws.
 
     UNVERIFIED against a live Vobiz call. The token is checked here but not used up: /ws uses it.
@@ -88,12 +88,18 @@ async def vobiz_answer(request: Request, token: str = ""):
     call_id = sessions.call_id_of(settings.worker_secret, token)
     if not call_id:
         raise HTTPException(401, "bad or expired token")
-    return Response(content=answer_xml(ws_url(host, sessions.ref(settings.worker_secret, call_id), proto)), media_type="text/xml")
+    carrier = "plivo" if carrier == "plivo" else "vobiz"  # Plivo and Vobiz share one answer document; only the stream path differs
+    return Response(content=answer_xml(ws_url(host, sessions.ref(settings.worker_secret, call_id), proto, carrier)), media_type="text/xml")
 
 
 @app.websocket("/ws/vobiz/{token}")
 async def vobiz_ws(websocket: WebSocket, token: str):
     await _telephony(websocket, token, "vobiz")
+
+
+@app.websocket("/ws/plivo/{token}")
+async def plivo_ws(websocket: WebSocket, token: str):
+    await _telephony(websocket, token, "plivo")
 
 
 @app.websocket("/ws")
@@ -122,7 +128,7 @@ async def _fetch_app_session(call_id: str) -> CallSession | None:
 
 
 async def _telephony(websocket: WebSocket, token: str, carrier: str):
-    if carrier == "vobiz":
+    if carrier in ("vobiz", "plivo"):
         call_id = sessions.take_ref(settings.worker_secret, token)
         session = _recall(call_id) if call_id else None
         if session is not None:
@@ -158,6 +164,12 @@ async def _telephony(websocket: WebSocket, token: str, carrier: str):
         return
     from pipecat.runner.utils import parse_telephony_websocket
     transport_type, call_data = await parse_telephony_websocket(websocket)
+    if carrier == "plivo":
+        try:  # same hard cap as Vobiz: closing the stream ends the call
+            await asyncio.wait_for(run_call(websocket, transport_type, call_data, session, settings), timeout=VOBIZ_MAX_SECONDS)
+        except asyncio.TimeoutError:
+            logger.info("Plivo call ended at the {} second limit", VOBIZ_MAX_SECONDS)
+        return
     await run_call(websocket, transport_type, call_data, session, settings)
 
 

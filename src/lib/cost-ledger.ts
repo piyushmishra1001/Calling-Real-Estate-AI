@@ -18,6 +18,7 @@ export type LedgerRow = {
   talkSeconds: number; billedBlocks: number; ai: number; telephony: number; total: number; conversation: boolean; hasUsage: boolean;
 };
 
+export const PLIVO_RATES = { perMinute: 0.38 }; // published India outbound rate, 30-second pulses (unconfirmed with Plivo in writing)
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 export function ledgerRow(c: LedgerCall): LedgerRow {
@@ -41,6 +42,12 @@ export function ledgerRow(c: LedgerCall): LedgerRow {
     } else if (["busy", "no_answer", "rejected", "failed"].includes(c.status) && fields.CallStatus) {
       telephony = VOBIZ_RATES.unanswered;
     }
+  }
+  if (c.provider === "plivo" && c.connected) {
+    // ESTIMATE until Plivo's own record is synced: Plivo's India page lists Rs 0.38/min billed in 30-second pulses, audio streaming included.
+    const billed = num(fields.BillDuration) || num(fields.Duration) || talk;
+    blocks = Math.ceil(billed / 30);
+    telephony = blocks * (PLIVO_RATES.perMinute / 2);
   }
   const hasUsage = usage !== null;
   return {

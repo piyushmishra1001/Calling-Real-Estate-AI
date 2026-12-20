@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isWithinWindow, leadEligibility, type CallableLead } from "@/lib/campaign-safety";
 import { decryptJson } from "@/lib/telephony/crypto";
-import { ExotelProvider, VobizProvider, statusKey, type ExotelCreds, type TelephonyProvider, type VobizCreds } from "@/lib/telephony/provider";
+import { ExotelProvider, PlivoProvider, VobizProvider, statusKey, type ExotelCreds, type PlivoCreds, type TelephonyProvider, type VobizCreds } from "@/lib/telephony/provider";
 import { prepareCallSession } from "@/lib/voice/session-builder";
 import { registerWithWorker } from "@/lib/voice/worker-client";
 
@@ -14,6 +14,7 @@ function providerFor(row: { provider: string; credentials_enc: string | null }):
   if (!row.credentials_enc) return null;
   if (row.provider === "exotel") return new ExotelProvider(decryptJson<ExotelCreds>(row.credentials_enc));
   if (row.provider === "vobiz") return new VobizProvider(decryptJson<VobizCreds>(row.credentials_enc));
+  if (row.provider === "plivo") return new PlivoProvider(decryptJson<PlivoCreds>(row.credentials_enc));
   return null;
 }
 
@@ -44,7 +45,7 @@ export async function placeLeadCall(i: PlaceLeadCallInput): Promise<PlaceLeadCal
   const reg = await registerWithWorker(session);
   if (!reg.ok) return fail("worker_unavailable");
   // Vobiz cuts the stream address at ~1,000 characters, so its audio connection carries only the call id; the worker fetches this (once) over a signed request.
-  if (i.providerName === "vobiz") await admin.from("calls").update({ outcome: { worker_session: session } }).eq("id", call.id);
+  if (i.providerName === "vobiz" || i.providerName === "plivo") await admin.from("calls").update({ outcome: { worker_session: session } }).eq("id", call.id);
   const placed = await i.provider.placeCall({
     to: i.phone, callerId: i.callerId, callId: call.id, streamToken: reg.token, maxSeconds: MAX_CALL_SECONDS,
     statusUrl: `${i.site.replace(/\/$/, "")}/api/telephony/status?call=${call.id}&k=${statusKey(i.secret, call.id)}`,

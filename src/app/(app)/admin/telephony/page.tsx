@@ -27,10 +27,10 @@ export default async function TelephonyPage() {
           const l = by.get(o.id);
           return (
             <Card key={o.id} title={o.name}>
-              <div className="mb-3 flex gap-2 text-sm"><Badge tone={l?.kyc_status === "verified" ? "green" : l ? "amber" : "slate"}>{l ? `KYC ${l.kyc_status}` : "No line yet"}</Badge>{l && <span>{l.provider === "vobiz" ? "Vobiz" : "Exotel"} · {l.caller_id} · {l.mode === "byot" ? "client\u2019s own account" : "CallWale account"}</span>}</div>
+              <div className="mb-3 flex gap-2 text-sm"><Badge tone={l?.kyc_status === "verified" ? "green" : l ? "amber" : "slate"}>{l ? `KYC ${l.kyc_status}` : "No line yet"}</Badge>{l && <span>{l.provider === "vobiz" ? "Vobiz" : l.provider === "plivo" ? "Plivo" : "Exotel"} · {l.caller_id} · {l.mode === "byot" ? "client\u2019s own account" : "CallWale account"}</span>}</div>
               <ActionForm action={saveTelephony} submit="Save" className="grid gap-2 sm:grid-cols-3">
                 <input type="hidden" name="org_id" value={o.id} />
-                <div><label className={label}>Carrier</label><select name="provider" defaultValue={l?.provider ?? "exotel"} className={input}><option value="exotel">Exotel</option><option value="vobiz">Vobiz</option></select></div>
+                <div><label className={label}>Carrier</label><select name="provider" defaultValue={l?.provider ?? "exotel"} className={input}><option value="exotel">Exotel</option><option value="vobiz">Vobiz</option><option value="plivo">Plivo</option></select></div>
                 <div><label className={label}>Caller number / ExoPhone</label><input name="caller_id" defaultValue={l?.caller_id ?? ""} className={input} /></div>
                 <div><label className={label}>KYC</label><select name="kyc_status" defaultValue={l?.kyc_status ?? "pending"} className={input}><option value="pending">Pending</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></div>
                 <div><label className={label}>Whose account</label><select name="mode" defaultValue={l?.mode ?? "platform"} className={input}><option value="platform">CallWale account</option><option value="byot">Client&apos;s own account</option></select></div>
@@ -39,9 +39,9 @@ export default async function TelephonyPage() {
                 <div><label className={label}>API token</label><input name="api_token" type="password" className={input} autoComplete="new-password" placeholder={l ? "leave blank to keep" : ""} /></div>
                 <div><label className={label}>Subdomain (optional)</label><input name="subdomain" className={input} placeholder="api.exotel.com" /></div>
                 <div className="sm:col-span-2"><label className={label}>Voice flow URL</label><input name="flow_url" className={input} placeholder="http://my.exotel.com/…/exoml/start_voice/…" /></div>
-                <div className="sm:col-span-3 border-t pt-2 text-xs text-slate-500">Vobiz only (leave the Exotel fields above blank): enter these at most once, never in chat or email.</div>
-                <div><label className={label}>Vobiz Auth ID</label><input name="vobiz_auth_id" className={input} autoComplete="off" placeholder="MA_…" /></div>
-                <div><label className={label}>Vobiz Auth token</label><input name="vobiz_token" type="password" className={input} autoComplete="new-password" placeholder={l ? "leave blank to keep" : ""} /></div>
+                <div className="sm:col-span-3 border-t pt-2 text-xs text-slate-500">Vobiz or Plivo (leave the Exotel fields above blank; for Plivo the Auth ID and Auth token from the Plivo console): enter these at most once, never in chat or email.</div>
+                <div><label className={label}>Auth ID (Vobiz / Plivo)</label><input name="vobiz_auth_id" className={input} autoComplete="off" placeholder="MA_…" /></div>
+                <div><label className={label}>Auth token (Vobiz / Plivo)</label><input name="vobiz_token" type="password" className={input} autoComplete="new-password" placeholder={l ? "leave blank to keep" : ""} /></div>
                 <div><label className={label}>Voice worker address</label><input name="worker_url" className={input} placeholder="https://your-worker.example.com" /></div>
               </ActionForm>
               {l?.kyc_status === "verified" && (

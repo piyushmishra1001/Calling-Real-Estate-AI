@@ -65,3 +65,11 @@ def test_answer_endpoint_refuses_bad_tokens(client):
     c, _ = client
     assert c.get("/answer", params={"token": "nope"}).status_code == 401
     assert c.get("/answer").status_code == 401
+
+
+def test_answer_endpoint_for_plivo_points_the_stream_at_the_plivo_path(client):
+    c, main = client
+    token = main.sessions.issue(SECRET, _session())
+    r = c.post("/answer", params={"token": token, "carrier": "plivo"}, headers={"x-forwarded-host": "w.example.com", "x-forwarded-proto": "https"})
+    assert r.status_code == 200 and "wss://w.example.com/ws/plivo/" in r.text
+    assert 'contentType="audio/x-mulaw;rate=8000"' in r.text and 'keepCallAlive="true"' in r.text

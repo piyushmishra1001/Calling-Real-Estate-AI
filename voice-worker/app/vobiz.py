@@ -11,10 +11,10 @@ from xml.sax.saxutils import escape, quoteattr
 MAX_CALL_SECONDS = 600
 
 
-def ws_url(host: str, token: str, proto: str = "wss") -> str:
+def ws_url(host: str, token: str, proto: str = "wss", carrier: str = "vobiz") -> str:
     """The audio WebSocket address Vobiz connects to. The signed per-call token rides in the PATH, not a query string:
     the first live call showed the connection arriving with no query parameters at all."""
-    return f"{proto}://{host}/ws/vobiz/{token}"
+    return f"{proto}://{host}/ws/{'plivo' if carrier == 'plivo' else 'vobiz'}/{token}"
 
 
 def answer_xml(stream_url: str) -> str:

@@ -51,7 +51,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
                   <tr key={c.id} className="border-b last:border-0">
                     <td className="py-2 pr-3 whitespace-nowrap">{ist(c.startedAt)}</td>
                     <td className="pr-3">{orgName.get(c.orgId) ?? "—"}</td>
-                    <td className="pr-3">{c.provider === "browser_test" ? "Browser test" : c.provider === "vobiz" ? "Vobiz" : c.provider}</td>
+                    <td className="pr-3">{c.provider === "browser_test" ? "Browser test" : c.provider === "vobiz" ? "Vobiz" : c.provider === "plivo" ? "Plivo" : c.provider}</td>
                     <td className="pr-3"><Badge tone={c.conversation ? "green" : c.connected ? "amber" : "slate"}>{c.conversation ? "Conversation" : c.connected ? "Connected, no AI" : c.status.replace("_", " ")}</Badge></td>
                     <td className="pr-3 text-right">{c.talkSeconds}s</td>
                     <td className="pr-3 text-right">{c.billedBlocks ? `${c.billedBlocks} min` : "—"}</td>

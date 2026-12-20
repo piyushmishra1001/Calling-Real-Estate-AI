@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decryptJson, encryptJson } from "@/lib/telephony/crypto";
-import { ExotelProvider, VobizProvider, parseCarrierStatus, parseExotelStatus, parseVobizStatus, statusKey, statusKeyValid } from "@/lib/telephony/provider";
+import { ExotelProvider, PlivoProvider, VobizProvider, parseCarrierStatus, parseExotelStatus, parseVobizStatus, statusKey, statusKeyValid } from "@/lib/telephony/provider";
 
 const KEY = "ab".repeat(32);
 describe("credential encryption", () => {
@@ -93,5 +93,31 @@ describe("Vobiz request (UNVERIFIED against a live account)", () => {
   it("picks the parser by carrier", () => {
     expect(parseCarrierStatus("vobiz", { CallStatus: "busy" }).result).toBe("busy");
     expect(parseCarrierStatus("exotel", { Status: "busy" }).result).toBe("busy");
+  });
+});
+
+
+describe("Plivo request (UNVERIFIED against a live account)", () => {
+  const creds = { authId: "MAPLIVOTEST", authToken: "tok-secret", workerUrl: "https://worker.example.com" };
+  const input = { to: "+919800000001", callerId: "+91 80 6426 4631", callId: "c1", statusUrl: "https://x/api/telephony/status?call=c1&k=abc", streamToken: "t.k", maxSeconds: 600 };
+  it("uses basic auth, digits-only numbers, an answer link that names the carrier, and a time limit", async () => {
+    let seen: { url: string; headers: Record<string, string>; body: Record<string, unknown> } | null = null;
+    const f = (async (url: string, init: RequestInit) => { seen = { url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) }; return new Response(JSON.stringify({ request_uuid: "REQ9", message: "call fired" }), { status: 201 }); }) as unknown as typeof fetch;
+    expect(await new PlivoProvider(creds, f).placeCall(input)).toEqual({ ok: true, providerCallId: "REQ9" });
+    expect(seen!.url).toBe("https://api.plivo.com/v1/Account/MAPLIVOTEST/Call/");
+    expect(seen!.headers.authorization).toBe(`Basic ${Buffer.from("MAPLIVOTEST:tok-secret").toString("base64")}`);
+    expect(seen!.body.from).toBe("918064264631");
+    expect(seen!.body.to).toBe("919800000001");
+    expect(seen!.body.answer_url).toBe("https://worker.example.com/answer?token=t.k&carrier=plivo");
+    expect(seen!.body.hangup_url).toBe(input.statusUrl);
+    expect(seen!.body.time_limit).toBe(600);
+  });
+  it("reports refusals and network failures without leaking the token, and reads Plivo's hangup report like Vobiz's", async () => {
+    const refuse = (async () => new Response("nope", { status: 401 })) as unknown as typeof fetch;
+    const boom = (async () => { throw new Error("tok-secret detail"); }) as unknown as typeof fetch;
+    expect(await new PlivoProvider(creds, refuse).placeCall(input)).toEqual({ ok: false, error: "Plivo refused the call (401)." });
+    expect(JSON.stringify(await new PlivoProvider(creds, boom).placeCall(input))).not.toContain("tok-secret");
+    expect(parseCarrierStatus("plivo", { CallStatus: "completed", Duration: "42" })).toEqual({ result: "answered", durationSeconds: 42 });
+    expect(parseCarrierStatus("plivo", { CallStatus: "no-answer" }).result).toBe("no_answer");
   });
 });

@@ -297,8 +297,10 @@ def _serializer(transport_type: str, call_data: Any):
         from pipecat.serializers.exotel import ExotelFrameSerializer
         return ExotelFrameSerializer(stream_sid=call_data["stream_id"], call_sid=call_data["call_id"])
     if transport_type == "plivo":
-        from pipecat.serializers.plivo import PlivoFrameSerializer
-        return PlivoFrameSerializer(stream_id=call_data["stream_id"], call_id=call_data["call_id"])
+        # Same carrier-hangup handling as Vobiz. auto_hang_up is off: the worker holds no Plivo credentials, and with keepCallAlive="true"
+        # closing the stream ends the call (see vobiz.py; Plivo's <Stream> works the same way).
+        cls = _hangup_aware_plivo()
+        return cls(stream_id=call_data["stream_id"], call_id=call_data.get("call_id"), params=cls.InputParams(auto_hang_up=False))
     if transport_type == "vobiz":
         # auto_hang_up is off: the stream is opened with keepCallAlive="true" and is the only XML element, so closing it ends the call (see vobiz.py).
         cls = _hangup_aware_vobiz()
@@ -309,6 +311,33 @@ def _serializer(transport_type: str, call_data: Any):
         from .browser import BrowserSerializer
         return BrowserSerializer()
     raise ValueError(f"Unsupported telephony provider: {transport_type}")
+
+
+def _hangup_aware_plivo():
+    """Plivo's serializer, plus: notice when the customer hangs up ("stop" event) and when the carrier goes quiet."""
+    from pipecat.serializers.plivo import PlivoFrameSerializer
+
+    class HangupAwarePlivoSerializer(PlivoFrameSerializer):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            self.on_stop = None
+            self.last_inbound = time.monotonic()
+
+        async def deserialize(self, data):
+            self.last_inbound = time.monotonic()
+            if isinstance(data, (str, bytes)):
+                try:
+                    event = json.loads(data).get("event")
+                except (ValueError, AttributeError):
+                    event = None
+                if event == "stop":
+                    logger.info("Plivo stream stopped (customer hung up): ending the call")
+                    if self.on_stop:
+                        await self.on_stop()
+                    return None
+            return await super().deserialize(data)
+
+    return HangupAwarePlivoSerializer
 
 
 def _hangup_aware_vobiz():
