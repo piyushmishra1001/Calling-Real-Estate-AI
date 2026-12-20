@@ -33,7 +33,7 @@ PUBLISHED = {
     "RATE_LLM_INR_PER_1M_INPUT_TOKENS": 10.0,   # sarvam-105b-conversations; Gemini or other backups cost differently
     "RATE_LLM_INR_PER_1M_OUTPUT_TOKENS": 25.0,
 }
-PUBLISHED_TTS_PER_10K = {"bulbul:v4-flash": 20.0, "bulbul:v3": 30.0, "bulbul:v2": 15.0, "navana": 12.0}
+PUBLISHED_TTS_PER_10K = {"bulbul:v4-flash": 20.0, "bulbul:v3": 30.0, "bulbul:v2": 15.0, "navana": 12.0, "plivo": 6.5}
 
 
 def _rate(name: str, tts_model: str = "bulbul:v4-flash") -> float | None:

@@ -86,6 +86,8 @@ async def synthesize(text: str, voice: Voice, api_key: str, *, timeout: float = 
     """One Sarvam REST call. Returns None on any failure; the caller then speaks the line live instead."""
     if voice.model == "navana":
         return await _synthesize_navana(text, voice, call_id=call_id) if text.strip() else None
+    if voice.model == "plivo":
+        return await _synthesize_plivo(text, voice, call_id=call_id) if text.strip() else None
     if not text.strip() or not api_key:
         return None
     import httpx
@@ -207,6 +209,23 @@ class PerCallCache:
 
 shared = SharedCache()
 per_call = PerCallCache()
+
+
+async def _synthesize_plivo(text: str, voice: Voice, *, call_id: str | None = None) -> Clip | None:
+    """Pre-made line from Plivo Koyal (24 kHz PCM). Returns None on any failure; the caller then speaks the line live."""
+    from . import plivo_tts
+
+    started = time.monotonic()
+    try:
+        pcm = await plivo_tts.synthesize_pcm(text, persona_key=voice.speaker, language=voice.language, speed=plivo_tts.speed_override(), rate=voice.sample_rate)
+    except Exception as e:  # never the token, only the failure type
+        logger.warning("Plivo pre-synthesis failed: {}: {}", type(e).__name__, str(e)[:200])
+        return None
+    if not pcm:
+        return None
+    note_billed(call_id, len(text))  # Plivo bills the characters sent
+    logger.info("Pre-synthesised {} chars with Plivo Koyal in {:.2f}s", len(text), time.monotonic() - started)
+    return Clip(pcm=pcm, sample_rate=voice.sample_rate, text=text)
 
 
 async def _synthesize_navana(text: str, voice: Voice, *, call_id: str | None = None) -> Clip | None:
