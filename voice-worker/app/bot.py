@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_backchannel, is_filler, opening_asks_identity, opening_line
+from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -133,6 +133,7 @@ class SafetyGuard(FrameProcessor):
         self._language = session.language
         self._bot_speaking = False
         self._reasks = 0
+        self._repeats = 0
         self._reask_pending = False
         self._greeted_at = 0.0
         self._awaiting_confirm = opening_asks_identity(session.customer_name)  # the opening asked "am I speaking with X?"
@@ -202,6 +203,11 @@ class SafetyGuard(FrameProcessor):
                     say = personalise(d.say, get_persona(self._s.agent))
                     await self.push_frame(self._speech.frame(say, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(say))
                 return  # never forwarded to the model
+            if self._awaiting_confirm and self._repeats < 2 and is_repeat_request(frame.text):
+                self._repeats += 1  # "sorry?": the same opening line again, from the stored clip, with no model wait
+                again = opening_text(self._s)
+                await self.push_frame(self._speech.frame(again, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(again))
+                return
             if self._awaiting_confirm and is_greeting_only(frame.text):
                 # "Hello?" on pickup is the customer greeting the phone, usually while the opening is still playing.
                 # It neither confirms nor needs an instant repeat: wait a few seconds, then ask once more if they say nothing else.

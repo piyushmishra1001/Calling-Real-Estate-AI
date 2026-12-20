@@ -152,6 +152,15 @@ _AFFIRM = re.compile(
 _GREETING = re.compile(r"^(?:(?:hello|hallo|hi|hey|helo|हेलो|हैलो|हलो|हाय|नमस्ते)[\s,.!?।-]*)+$", re.I)
 
 
+_REPEAT = re.compile(r"\b(sorry|pardon|what|excuse me|come again|say (?:that )?again|repeat|kya|फिर से|दोबारा बोल|सॉरी|क्या)\b|^(?:huh|hm\?|haan\?)[\s?]*$", re.I)
+
+
+def is_repeat_request(utterance: str) -> bool:
+    """"Sorry?" / "what?" / "pardon" on the opening: they did not catch it, so say the same line again."""
+    s = utterance.strip()
+    return bool(s) and len(s) <= 28 and bool(_REPEAT.search(s)) and not is_affirmative(s) and not re.search(r"\b(yes|yeah|yep|haan|speaking|bol)\b|हाँ|हां|बोल", s, re.I)
+
+
 def is_greeting_only(utterance: str) -> bool:
     """A bare "hello?" on pickup is the customer greeting the phone, not confirming who they are."""
     s = utterance.strip()

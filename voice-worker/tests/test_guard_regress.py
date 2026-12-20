@@ -27,3 +27,11 @@ def test_slot_rule_never_offers_a_time_in_the_past():
     r = _slot_rule(datetime(2026, 12, 20, 15, 31, tzinfo=ZoneInfo("Asia/Kolkata")), T)
     assert "today: 6 PM" in r and "10 AM and" not in r.split("Tomorrow")[0]
     assert "nothing left today" in _slot_rule(datetime(2026, 12, 20, 18, 10, tzinfo=ZoneInfo("Asia/Kolkata")), T)
+
+
+def test_sorry_on_the_opening_asks_for_a_repeat_but_yes_does_not():
+    from app.guard import is_repeat_request
+    for t in ["Ye ye sorry.", "Sorry?", "what?", "pardon", "क्या?"]:
+        assert is_repeat_request(t), t
+    for t in ["Yes", "Yes speaking", "हाँ बोलिए", "Yes, sorry, speaking"]:
+        assert not is_repeat_request(t), t
