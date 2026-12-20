@@ -128,7 +128,20 @@ class SafetyGuard(FrameProcessor):
         self._language = session.language
         self._bot_speaking = False
         self._reasks = 0
+        self._reask_pending = False
+        self._greeted_at = 0.0
         self._awaiting_confirm = opening_asks_identity(session.customer_name)  # the opening asked "am I speaking with X?"
+
+    async def _reask_later(self):
+        try:
+            await asyncio.sleep(float(os.environ.get("REASK_AFTER_SECS", "5")))
+            if not self._awaiting_confirm or self._ended or self._bot_speaking or self._reasks >= 1:
+                return
+            self._reasks += 1
+            again = personalise(opening_line(language=self._language, company=self._s.company_name, project=self._s.project_name, customer_name=self._s.customer_name, industry=self._s.industry, brand=self._s.client_brand), get_persona(self._s.agent))
+            await self.push_frame(self._speech.frame(again, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(again))
+        finally:
+            self._reask_pending = False
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -184,10 +197,12 @@ class SafetyGuard(FrameProcessor):
                     say = personalise(d.say, get_persona(self._s.agent))
                     await self.push_frame(self._speech.frame(say, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(say))
                 return  # never forwarded to the model
-            if self._awaiting_confirm and self._reasks < 1 and is_greeting_only(frame.text):
-                self._reasks += 1  # once only: they said "hello", so ask who they are again, briefly
-                again = personalise(opening_line(language=self._language, company=self._s.company_name, project=self._s.project_name, customer_name=self._s.customer_name, industry=self._s.industry, brand=self._s.client_brand), get_persona(self._s.agent))
-                await self.push_frame(self._speech.frame(again, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(again))
+            if self._awaiting_confirm and is_greeting_only(frame.text):
+                # "Hello?" on pickup is the customer greeting the phone, usually while the opening is still playing.
+                # It neither confirms nor needs an instant repeat: wait a few seconds, then ask once more if they say nothing else.
+                if self._reasks < 1 and not self._reask_pending:
+                    self._reask_pending = True
+                    asyncio.get_running_loop().create_task(self._reask_later())
                 return
             if self._awaiting_confirm:
                 self._awaiting_confirm = False
