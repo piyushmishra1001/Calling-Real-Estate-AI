@@ -81,7 +81,7 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
                  f"if the customer asks about something that is not {s.project_name}, say you are calling about {s.project_name} only and offer a colleague follow-up.")
 
     kind_rules = (
-        "Use request_site_visit only if the customer themselves asks to visit; the normal next step is the manager call. A visit request is not a confirmed booking. Never call a property tool for a non-property product."
+        "PROPERTY NEXT STEP: for this property project the MAIN next step is a SITE VISIT, not a manager call. In steps 5, 6 and 7 below, read \"manager call\" and \"meeting\" as \"site visit\": once the customer shows interest in a configuration or the project, gently invite them to visit it, ask whether they can come, then offer one or two concrete day and time options (a suggested time is not verified), and call request_site_visit when they agree to a day and time. A visit request is not a confirmed booking: afterwards say the visit is requested and a colleague will confirm it; never say it is booked or confirmed. Offer a manager callback (request_callback) only as the fallback: when they cannot or do not want to visit yet, want details you cannot answer, or ask for a call. If what they want is not available (for example a 4 BHK when only 1 to 3 BHK exist), say so briefly and suggest visiting to see the closest option instead of going straight to a manager. Never pressure, and never repeat a declined invitation. Never call a property tool for a non-property product."
         if is_property else
         "Do not discuss properties, BHK, or site visits unless that is explicitly the product. Never call property qualification or site-visit tools."
     )
