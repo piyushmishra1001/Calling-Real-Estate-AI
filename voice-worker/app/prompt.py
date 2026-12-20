@@ -45,7 +45,9 @@ def _slot_rule(now: datetime, t) -> str:
     tom = ", ".join(_h12(h) for h in t_hours)
     today_txt = " and ".join(x.strftime("%I %p").lstrip("0") for x in picks) if picks else "nothing left today"
     return (f"SLOT TIMES: it is {now.strftime('%I:%M %p').lstrip('0')} on {now.strftime('%A %d %B')} right now. Never offer a time that has already passed or is less than 90 minutes away. "
-            f"Times you may offer today: {today_txt}. Tomorrow ({tomorrow.strftime('%A %d %B')}): {tom}. "
+            f"Times you may SUGGEST today: {today_txt}. Tomorrow ({tomorrow.strftime('%A %d %B')}): {tom}. These are only suggestions, never a fixed list. "
+            f"If the customer names their own time or window (for example 2:30 to 3), ACCEPT it as long as it is inside {_hours_text(t)} and not in the past or under 90 minutes away; "
+            f"never answer that only the suggested times are available, and never push them back to the suggested times. If they give a window, pick a time inside it and confirm that exact time. "
             f"If the customer names another day, offer times only inside {_hours_text(t)} on THAT day, and say the day and date back to them once.")
 
 

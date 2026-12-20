@@ -35,3 +35,15 @@ def test_sorry_on_the_opening_asks_for_a_repeat_but_yes_does_not():
         assert is_repeat_request(t), t
     for t in ["Yes", "Yes speaking", "हाँ बोलिए", "Yes, sorry, speaking"]:
         assert not is_repeat_request(t), t
+
+
+def test_slot_rule_accepts_the_customers_own_time():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.prompt import _slot_rule
+
+    class T:
+        hours_start, hours_end = 10, 19
+
+    r = _slot_rule(datetime(2026, 12, 20, 12, 5, tzinfo=ZoneInfo("Asia/Kolkata")), T)
+    assert "SUGGEST" in r and "ACCEPT" in r and "never answer that only the suggested times are available" in r
