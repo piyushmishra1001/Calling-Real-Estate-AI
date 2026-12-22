@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseLeadCsv, type ImportResult } from "@/lib/csv-import";
 import { Notice, btn, btnGhost, input, label } from "./ui";
 import { FileDrop } from "./file-drop";
+import { ColumnMatch } from "./column-match";
 import { fileToCsv } from "@/lib/spreadsheet";
 import { LANGS } from "@/lib/training";
 import { importLeads } from "@/app/(app)/leads/actions";
@@ -37,6 +38,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
   const [addBusy, setAddBusy] = useState(false);
   const [brochureFor, setBrochureFor] = useState<string | null>(null);
   const [agentPick, setAgentPick] = useState<Record<string, string>>({});
+  const [raw, setRaw] = useState("");
   const [csv, setCsv] = useState("");
   const [fileName, setFileName] = useState("");
   const [preview, setPreview] = useState<ImportResult | null>(null);
@@ -62,10 +64,10 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
   async function onFile(f: File | undefined) {
     if (!f) return;
     let text: string;
-    try { text = await fileToCsv(f); } catch (e) { setFileName(""); setCsv(""); setPreview({ fatal: e instanceof Error ? e.message : "Could not read this file.", valid: [], rejected: [], summary: { total: 0, valid: 0, rejected: 0, optedOut: 0, consentUnknown: 0 } }); return; }
-    setCsv(text); setFileName(f.name); setImportMsg(null);
-    setPreview(parseLeadCsv(text));
+    try { text = await fileToCsv(f); } catch (e) { setFileName(""); setRaw(""); setCsv(""); setPreview({ fatal: e instanceof Error ? e.message : "Could not read this file.", valid: [], rejected: [], summary: { total: 0, valid: 0, rejected: 0, optedOut: 0, consentUnknown: 0 } }); return; }
+    setRaw(text); setFileName(f.name); setImportMsg(null);
   }
+  const onMatched = useCallback((c: string) => { setCsv(c); setPreview((prev) => (c ? parseLeadCsv(c) : prev?.fatal ? prev : null)); }, []);
 
   async function onImport() {
     if (!p || !csv) return;
@@ -116,7 +118,8 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
             <p className="text-sm text-slate-600"><strong>{p.leads.toLocaleString("en-IN")}</strong> leads in this project, <strong>{p.callable.toLocaleString("en-IN")}</strong> ready to call{p.noConsent > 0 ? <> · {p.noConsent} marked do-not-call</> : null}.</p>
             <div><span className={label}>Upload a file</span>
               <FileDrop id="csvf" fileName={fileName} onFile={onFile} hint="Excel (.xlsx) or CSV, up to 5,000 rows" />
-              <p className="mt-2 text-xs text-slate-500">Needs Name and Phone. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="underline" href="/integrations">Integrations</Link>.</p></div>
+              <p className="mt-2 text-xs text-slate-500">Any file with a name and a phone number works; you can match the columns after choosing it. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="underline" href="/integrations">Integrations</Link>.</p></div>
+            <ColumnMatch raw={raw} onChange={onMatched} />
             {preview && !preview.fatal && <Notice tone="blue">{fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} without a consent note.</Notice>}
             {preview?.fatal && <Notice tone="red">{preview.fatal}</Notice>}
             {importMsg && <Notice tone={importMsg.tone}>{importMsg.text}</Notice>}

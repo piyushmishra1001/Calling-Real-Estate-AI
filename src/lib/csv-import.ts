@@ -42,7 +42,7 @@ const ALIASES: Record<string, string[]> = {
 
 const squash = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-function mapHeaders(headers: string[]): Record<string, string> {
+export function mapHeaders(headers: string[]): Record<string, string> {
   const map: Record<string, string> = {};
   for (const h of headers) {
     const key = squash(h);
@@ -115,7 +115,7 @@ export function parseLeadCsv(
   const cols = mapHeaders(headers);
   if (!cols.name || !cols.phone) {
     return empty(
-      `Could not find ${!cols.name ? "a name" : "a phone"} column. Expected headers like "Name" and "Phone". Found: ${headers.join(", ") || "none"}.`,
+      `Could not find ${!cols.name ? "a name" : "a phone"} column. Pick which column holds the name and which holds the phone number.`,
     );
   }
   if (parsed.data.length === 0) return empty("The file has no data rows.");
@@ -177,4 +177,32 @@ export function parseLeadCsv(
       consentUnknown,
     },
   };
+}
+
+/** The fields a person can match to a column of their own file, with the header the importer expects for each. */
+export const MATCH_FIELDS: { field: string; header: string; label: string; required?: boolean }[] = [
+  { field: "name", header: "Name", label: "Name", required: true },
+  { field: "phone", header: "Phone", label: "Phone number", required: true },
+  { field: "email", header: "Email", label: "Email" },
+  { field: "preferred_location", header: "Location", label: "Location" },
+  { field: "budget", header: "Budget", label: "Budget" },
+  { field: "consent", header: "Consent", label: "Consent (yes / no)" },
+  { field: "source", header: "Source", label: "Source" },
+  { field: "enquiry_type", header: "Type", label: "Type" },
+  { field: "preferred_config", header: "Configuration", label: "Configuration" },
+  { field: "purchase_timeline", header: "Timeline", label: "Timeline" },
+];
+
+/** The column names in a file, and our best guess at which one is which. */
+export function detectColumns(text: string): { headers: string[]; map: Record<string, string> } {
+  const parsed = Papa.parse<Record<string, string>>(text.replace(/^\uFEFF/, ""), { header: true, skipEmptyLines: "greedy", preview: 1, transformHeader: (h) => h.trim() });
+  const headers = (parsed.meta.fields ?? []).filter(Boolean);
+  return { headers, map: mapHeaders(headers) };
+}
+
+/** Rewrites a file so each matched column carries the header the importer expects. Unmatched columns are dropped. */
+export function remapCsv(text: string, map: Record<string, string>): string {
+  const parsed = Papa.parse<Record<string, string>>(text.replace(/^\uFEFF/, ""), { header: true, skipEmptyLines: "greedy", transformHeader: (h) => h.trim() });
+  const used = MATCH_FIELDS.filter((f) => map[f.field]);
+  return Papa.unparse({ fields: used.map((f) => f.header), data: parsed.data.map((r) => used.map((f) => r[map[f.field]] ?? "")) });
 }

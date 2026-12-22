@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { parseLeadCsv, type ImportResult } from "@/lib/csv-import";
 import { Badge, Card, Notice, btn, input, label } from "./ui";
 import { FileDrop } from "./file-drop";
+import { ColumnMatch } from "./column-match";
 import { fileToCsv } from "@/lib/spreadsheet";
 import { importLeads, type ImportState } from "@/app/(app)/leads/actions";
 
@@ -11,6 +12,7 @@ type Opt = { id: string; name: string };
 
 export function ImportForm({ projects, employees }: { projects: Opt[]; employees: Opt[] }) {
   const [state, action, pending] = useActionState<ImportState, FormData>(importLeads, undefined);
+  const [raw, setRaw] = useState("");
   const [csv, setCsv] = useState("");
   const [fileName, setFileName] = useState("");
   const [preview, setPreview] = useState<ImportResult | null>(null);
@@ -18,11 +20,12 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
   async function onFile(f: File | undefined) {
     if (!f) return;
     let text: string;
-    try { text = await fileToCsv(f); } catch (e) { setFileName(""); setCsv(""); setPreview({ fatal: e instanceof Error ? e.message : "Could not read this file.", valid: [], rejected: [], summary: { total: 0, valid: 0, rejected: 0, optedOut: 0, consentUnknown: 0 } }); return; }
-    setCsv(text);
+    try { text = await fileToCsv(f); } catch (e) { setFileName(""); setRaw(""); setCsv(""); setPreview({ fatal: e instanceof Error ? e.message : "Could not read this file.", valid: [], rejected: [], summary: { total: 0, valid: 0, rejected: 0, optedOut: 0, consentUnknown: 0 } }); return; }
+    setRaw(text);
     setFileName(f.name);
-    setPreview(parseLeadCsv(text)); // format check only; the server re-validates against existing leads and opt-outs
   }
+  // Runs whenever the file or the column choices change; the server re-validates against existing leads and opt-outs.
+  const onMatched = useCallback((c: string) => { setCsv(c); setPreview((prev) => (c ? parseLeadCsv(c) : prev?.fatal ? prev : null)); }, []);
 
   return (
     <div className="space-y-4">
@@ -49,8 +52,9 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
           <div>
             <span className={label}>Leads file</span>
             <FileDrop id="file" fileName={fileName} onFile={onFile} hint="Excel (.xlsx) or CSV, up to 5,000 rows" />
-            <p className="mt-2 text-xs text-[var(--text-body)]">Name and Phone are required. Optional columns: Email, Source, Type, Configuration, Location, Budget, Timeline, Consent.</p>
+            <p className="mt-2 text-xs text-[var(--text-body)]">Use any file with a name and a phone number. Column names can be anything; you can match them after choosing the file.</p>
           </div>
+          <ColumnMatch raw={raw} onChange={onMatched} />
           {preview && !preview.fatal && (
             <Notice tone="blue">
               {fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} with no consent note.
