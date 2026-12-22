@@ -22,8 +22,8 @@ const AGENT_CARDS = [
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
-      <h2 className="mb-4 flex items-center gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)]">{n}</span>{title}</h2>
+    <section className="rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-3 sm:px-5">
+      <h2 className="mb-3 flex items-center gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)]">{n}</span>{title}</h2>
       {children}
     </section>
   );
@@ -85,7 +85,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
 
   const canCall = !!p && p.callable > 0;
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Step n={1} title="Choose your project">
         {!adding && list.length > 0 && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -128,14 +128,14 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
         )}
       </Step>
 
-      <form action={action} className="space-y-4">
+      <form action={action} className="space-y-3">
         <input type="hidden" name="project_id" value={pid} />
         <input type="hidden" name="agent" value={agent} />
         <Step n={3} title="Choose your agent">
           <div className="grid gap-3 sm:grid-cols-3">
             {AGENT_CARDS.map((a) => (
               <button type="button" key={a.id} onClick={() => p && setAgentPick((m) => ({ ...m, [p.id]: a.id }))} aria-pressed={agent === a.id}
-                className={`rounded-[12px] border p-4 text-left transition ${agent === a.id ? "border-[var(--brand)] bg-[var(--brand-soft)]" : "border-[var(--border-default)] bg-white hover:border-slate-400"}`}>
+                className={`rounded-[12px] border px-3 py-2 text-left transition ${agent === a.id ? "border-[var(--brand)] bg-[var(--brand-soft)]" : "border-[var(--border-default)] bg-white hover:border-slate-400"}`}>
                 <div className="font-semibold">{a.name}</div><div className="text-xs text-slate-500">{a.voice}</div><div className="mt-1 text-sm text-slate-600">{a.line}</div>
               </button>
             ))}
@@ -143,13 +143,13 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
           <p className="mt-2 text-xs text-slate-500">Fine-tune the greeting and language on the project's <Link className="underline" href={p ? `/projects/${p.id}/training` : "/projects"}>training page</Link>.</p>
         </Step>
         <Step n={4} title="Start calling">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div><label className={label} htmlFor="ws">Call from</label><select id="ws" name="window_start" className={input} defaultValue="10:00">{["00:00","06:00","08:00","09:00","10:00","11:00","12:00","14:00","18:00"].map((t) => <option key={t}>{t}</option>)}</select></div>
             <div><label className={label} htmlFor="we">Call until</label><select id="we" name="window_end" className={input} defaultValue="19:00">{["13:00","17:00","18:00","19:00","20:00","21:00","22:00","23:00","23:59"].map((t) => <option key={t}>{t}</option>)}</select></div>
-            <div className="sm:col-span-3"><label className={label} htmlFor="lang">Language of the calls</label><select id="lang" name="language" className={input} defaultValue="project"><option value="project">Project default</option>{LANGS.map(([code, n]) => <option key={code} value={code}>{n}</option>)}</select><p className="mt-1.5 text-xs text-slate-500">Choose Marathi, Hindi or any other language to run this whole round in it. The agent follows the customer if they switch.</p></div>
+            <div><label className={label} htmlFor="lang">Language of the calls</label><select id="lang" name="language" className={input} defaultValue="project"><option value="project">Project default</option>{LANGS.map(([code, n]) => <option key={code} value={code}>{n}</option>)}</select></div>
             <div><label className={label} htmlFor="cc">Calls at the same time</label><select id="cc" name="concurrency" className={input} defaultValue="2">{[1,2,3,5,10].map((n) => <option key={n}>{n}</option>)}</select></div>
           </div>
-          <p className="mt-2 text-xs text-slate-500">Times are IST and always within 9 am to 9 pm. Calls begin when the window opens.</p>
+          <p className="mt-2 text-xs text-slate-500">Times are IST, always within 9 am to 9 pm. The round runs in the chosen language; the agent follows the customer if they switch.</p>
           {state?.blockers && <div className="mt-3"><Notice tone="red"><div className="font-medium">Calling could not start:</div><ul className="list-disc pl-5">{state.blockers.map((b) => <li key={b}>{b}</li>)}</ul></Notice></div>}
           {state?.error && <div className="mt-3"><Notice tone="red">{state.error}</Notice></div>}
           {state?.queued !== undefined && state.campaignId && <div className="mt-3"><Notice tone="green">{state.queued} leads queued. <Link className="font-medium underline" href={`/campaigns/${state.campaignId}`}>Watch progress</Link></Notice></div>}
@@ -161,10 +161,10 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
       </form>
 
       <Step n={5} title="Test with a live call">
-        <form action={testAction} className="space-y-4">
+        <form action={testAction} className="space-y-3">
           <input type="hidden" name="project_id" value={pid} />
-          <Notice tone="blue"><strong>This is a real phone call, connected by the carrier.</strong> It rings the number below through your calling line with the project&rsquo;s agent, exactly as a customer call would. It is not a browser practice call, and it uses talktime like any other call.</Notice>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <Notice tone="blue"><strong>This is a real phone call, connected by the carrier.</strong> It uses talktime like any customer call.</Notice>
+          <div className="grid gap-3 sm:grid-cols-3">
             <div><label className={label} htmlFor="tc-phone">Number to call</label><input id="tc-phone" name="phone" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={input} /></div>
             <div><label className={label} htmlFor="tc-name">Name the agent will use</label><input id="tc-name" name="name" placeholder="Your name" className={input} /></div>
             <div><label className={label} htmlFor="tc-lang">Language</label><select id="tc-lang" name="language" className={input} defaultValue="project"><option value="project">Project default</option>{LANGS.map(([code, n]) => <option key={code} value={code}>{n}</option>)}</select></div>

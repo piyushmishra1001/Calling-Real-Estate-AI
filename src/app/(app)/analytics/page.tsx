@@ -47,7 +47,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
   const table = (title: string, groups: Group[], name: (key: string) => string) => (
     <Card title={title}>
-      <div className="overflow-x-auto px-4 pb-4 sm:px-5"><table className="w-full min-w-[420px] text-left text-sm">
+      <div className="overflow-x-auto px-4 pb-3"><table className="w-full min-w-[420px] text-left text-sm">
         <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">&nbsp;</th><th className="pr-3 text-right">Calls</th><th className="pr-3 text-right">Answered</th><th className="pr-3 text-right">Talks</th><th className="pr-3 text-right">Interested</th>{admin && <th className="text-right">Spend</th>}</tr></thead>
         <tbody>{groups.map((g) => <tr key={g.key} className="border-b last:border-0"><td className="py-2 pr-3">{name(g.key)}</td><td className="pr-3 text-right">{g.dials}</td><td className="pr-3 text-right">{g.dials ? `${Math.round((g.answered / g.dials) * 100)}%` : "—"}</td><td className="pr-3 text-right">{g.conversations}</td><td className="pr-3 text-right">{g.interested + g.callbacks}</td>{admin && <td className="text-right">{inr(g.spend)}</td>}</tr>)}
           {groups.length === 0 && <tr><td colSpan={6} className="py-4 text-center text-slate-500">No calls.</td></tr>}</tbody></table></div>
@@ -57,7 +57,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Analytics" subtitle={admin ? "Every client's calling performance and cost. Filter by client, project, result and date." : "How your calling is performing. Filter by project, result and date."} actions={<a href={`/api/analytics/export?${exportQs}`} className={btnGhost}>Export CSV</a>} />
-      <form method="get" className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4 lg:grid-cols-6">
+      <form method="get" className="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3 md:grid-cols-4 xl:grid-cols-8">
         <label className="text-xs text-slate-500">Date<select name="range" defaultValue={f.range} className={sel}>{Object.entries(RANGES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="text-xs text-slate-500">From (custom)<input type="date" name="from" defaultValue={f.from} className={sel} /></label>
         <label className="text-xs text-slate-500">To (custom)<input type="date" name="to" defaultValue={f.to} className={sel} /></label>
@@ -81,10 +81,10 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <Stat label="Cost per talk minute" value={inr(k.perTalkMinute)} />
         <Stat label="Wasted on non-conversations" value={inr(k.wasted)} />
       </div>}
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Card title="Calls per day">
-          <div className="px-4 pb-4 sm:px-5">
-            <div className="flex h-36 items-end gap-1" role="img" aria-label="Calls per day">
+          <div className="px-4 pb-3">
+            <div className="flex h-24 items-end gap-1" role="img" aria-label="Calls per day">
               {trend.map((d) => <div key={d.day} className="group relative flex h-full flex-1 flex-col justify-end" title={`${d.day}: ${d.dials} calls, ${d.answered} answered`}>
                 <div className="rounded-t bg-slate-200" style={{ height: `${(d.dials / maxDay) * 100}%` }}><div className="w-full rounded-t bg-[var(--brand)]" style={{ height: d.dials ? `${(d.answered / d.dials) * 100}%` : 0 }} /></div></div>)}
             </div>
@@ -92,20 +92,20 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           </div>
         </Card>
         <Card title="Best time to call (answered by hour, IST)">
-          <div className="px-4 pb-4 sm:px-5">
-            <div className="flex h-36 items-end gap-1">{byHour.map((h) => <div key={h.key} className="flex h-full flex-1 flex-col justify-end" title={`${h.key}:00 — ${h.answered} answered of ${h.dials}`}><div className="rounded-t bg-emerald-500" style={{ height: `${(h.answered / maxHour) * 100}%` }} /></div>)}</div>
+          <div className="px-4 pb-3">
+            <div className="flex h-24 items-end gap-1">{byHour.map((h) => <div key={h.key} className="flex h-full flex-1 flex-col justify-end" title={`${h.key}:00 — ${h.answered} answered of ${h.dials}`}><div className="rounded-t bg-emerald-500" style={{ height: `${(h.answered / maxHour) * 100}%` }} /></div>)}</div>
             <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{byHour[0]?.key}:00</span><span>{byHour[byHour.length - 1]?.key}:00</span></div>
           </div>
         </Card>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
         {table("By project", byProject, (key) => pn.get(key) ?? "—")}
         {table("By result", byOutcome, (key) => OUTCOMES[key] ?? (key === "not_answered" ? "Not answered" : key))}
       </div>
-      {admin && <div className="mt-4">{table("By client", byOrg, (key) => on.get(key) ?? "—")}</div>}
-      <div className="mt-4">
+      {admin && <div className="mt-3">{table("By client", byOrg, (key) => on.get(key) ?? "—")}</div>}
+      <div className="mt-3">
         <Card title={`Calls (${rows.length})`}>
-          <div className="overflow-x-auto px-4 pb-4 sm:px-5">
+          <div className="overflow-x-auto px-4 pb-3">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">When (IST)</th>{admin && <th className="pr-3">Client</th>}<th className="pr-3">Project</th><th className="pr-3">Lead</th><th className="pr-3">Result</th><th className="pr-3 text-right">Talk</th>{admin && <th className="text-right">Cost</th>}</tr></thead>
               <tbody>{shown.map((r) => <tr key={r.id} className="border-b last:border-0"><td className="py-2 pr-3 whitespace-nowrap">{ist(r.at)}</td>{admin && <td className="pr-3">{on.get(r.orgId) ?? "—"}</td>}<td className="pr-3">{r.isTest ? <>Test calls{r.projectId && pn.get(r.projectId) ? <span className="text-slate-500"> · {pn.get(r.projectId)}</span> : null}</> : pn.get(r.projectId ?? "") ?? "—"}</td><td className="pr-3">{r.leadId ? <Link href={`/leads/${r.leadId}`} className="text-[var(--brand)] underline">{ln.get(r.leadId) ?? "View"}</Link> : "—"}</td>

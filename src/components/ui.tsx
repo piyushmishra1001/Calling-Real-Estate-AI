@@ -15,21 +15,21 @@ export function Card({ title, children, action, className = "" }: { title?: stri
   return (
     <section className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)] ${className}`}>
       {(title || action) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
+        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
           <h2 className="t-h2 text-[var(--text-title)]">{title}</h2>
           {action}
         </header>
       )}
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="p-4">{children}</div>
     </section>
   );
 }
 
 export function Stat({ label: l, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: string }) {
   return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4 shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)] sm:p-5">
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] px-4 py-3 shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)]">
       <div className="flex items-center gap-2 text-[13px] text-[var(--text-body)]">{icon && <i className={`${icon} text-[16px] text-[var(--brand)]`} aria-hidden="true" />}{l}</div>
-      <div className="figure mt-3 font-[family-name:var(--v-display)] text-[34px] font-semibold leading-10 tracking-tight text-[var(--text-title)]">{value}</div>
+      <div className="figure mt-1 font-[family-name:var(--v-display)] text-[26px] font-semibold leading-8 tracking-tight text-[var(--text-title)]">{value}</div>
       {hint && <div className="mt-1 text-[13px] text-[var(--text-body)]">{hint}</div>}
     </div>
   );
@@ -53,7 +53,7 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | 
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
         <h1 className="t-h1 font-[family-name:var(--v-display)] text-[var(--text-title)]">{title}</h1>
         {subtitle && <p className="t-body mt-1 max-w-[62ch] text-[var(--text-body)]">{subtitle}</p>}

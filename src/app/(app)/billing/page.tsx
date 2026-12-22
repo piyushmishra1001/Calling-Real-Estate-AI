@@ -38,7 +38,7 @@ export default async function BillingPage() {
       <PageHeader title="Billing" subtitle="Prepaid talktime. You pay per second of answered calls (15 seconds or more) at your rate. Practice calls in the browser are billed the same way." />
       {w?.enforced && bal < price && <div className="mb-4"><Notice tone="red">Your talktime is used up, so AI calling is paused. Add credits to continue.</Notice></div>}
       {lowNow && <div className="mb-4"><Notice tone="amber">Your balance is running low. Add credits so calling is not interrupted.</Notice></div>}
-      <div className="tile-row mb-5">
+      <div className="tile-row mb-3">
         <Tile label="Talktime remaining" value={left === null ? "Not set up" : <>{left.toLocaleString("en-IN")} min</>} hint={<>Credit balance {paiseToInr(bal)}{price ? ` at ${paiseToInr(price)} per minute` : ". Your per-minute rate is set by your account manager."}</>} />
         <Tile label="Spent this month" value={paiseToInr(spent)} />
         <Tile label={`Talk time, last ${DAYS} days`} value={`${totalMin.toFixed(1)} min`} />
@@ -46,22 +46,22 @@ export default async function BillingPage() {
 
       <div className="grid items-stretch gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3"><Card className="h-full" title={`Daily talktime, last ${DAYS} days`}>
-          <div className="flex h-48 items-end gap-1.5" role="img" aria-label="Minutes of answered calls per day">
-            {series.map((x) => <div key={x.d} className="group flex flex-1 flex-col items-center justify-end" title={`${x.d}: ${x.m.toFixed(1)} min`}><div className="w-full rounded-t bg-[var(--brand)] opacity-80 group-hover:opacity-100" style={{ height: `${Math.max(4, Math.round((x.m / max) * 192))}px` }} /></div>)}
+          <div className="flex h-32 items-end gap-1.5" role="img" aria-label="Minutes of answered calls per day">
+            {series.map((x) => <div key={x.d} className="group flex flex-1 flex-col items-center justify-end" title={`${x.d}: ${x.m.toFixed(1)} min`}><div className="w-full rounded-t bg-[var(--brand)] opacity-80 group-hover:opacity-100" style={{ height: `${Math.max(4, Math.round((x.m / max) * 128))}px` }} /></div>)}
           </div>
           <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{days[0].slice(5)}</span><span>{days[DAYS - 1].slice(5)}</span></div>
         </Card></div>
         <div className="lg:col-span-2"><Card className="h-full" title="Add credits">
           <TopupForm presets={[1000, 5000, 10000, 25000]} />
-          <p className="mt-3 text-xs text-slate-500">Online payment is not switched on yet. We record your request, send you payment details, and credit your balance as soon as the payment arrives. Credits do not expire.</p>
+          <p className="mt-2 text-xs text-slate-500">Online payment is not switched on yet. We record your request, send you payment details, and credit your balance as soon as the payment arrives. Credits do not expire.</p>
           {(reqs ?? []).length > 0 && <ul className="mt-3 space-y-1 text-xs text-slate-600">{reqs!.map((r) => <li key={r.created_at} className="flex justify-between"><span>{dt(r.created_at)} · {paiseToInr(r.amount_paise)}</span><Badge tone={r.status === "paid" ? "green" : r.status === "cancelled" ? "slate" : "amber"}>{r.status}</Badge></li>)}</ul>}
         </Card></div>
       </div>
 
-      <div className="mt-4"><Card title="Statement" action={<Badge tone="slate">Last 50 entries</Badge>}>
+      <div className="mt-3"><Card title="Statement" action={<Badge tone="slate">Latest 15 entries</Badge>}>
         {(ledger ?? []).length === 0 ? <Empty>No entries yet.</Empty> : (
           <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">When</th><th className="text-left">What</th><th className="text-right">Amount</th><th className="text-right">Balance</th></tr></thead>
-            <tbody>{ledger!.map((r, i) => <tr key={i}><td>{dt(r.created_at)}</td><td>{r.kind === "call_charge" ? `Call · ${r.note ?? ""}` : r.kind === "topup" ? "Credits added" : r.note ?? r.kind}</td><td className={`text-right ${Number(r.amount_paise) < 0 ? "" : "text-emerald-700"}`}>{paiseToInr(r.amount_paise)}</td><td className="text-right">{paiseToInr(r.balance_after_paise)}</td></tr>)}</tbody></table></div>
+            <tbody>{ledger!.slice(0, 15).map((r, i) => <tr key={i}><td>{dt(r.created_at)}</td><td>{r.kind === "call_charge" ? `Call · ${r.note ?? ""}` : r.kind === "topup" ? "Credits added" : r.note ?? r.kind}</td><td className={`text-right ${Number(r.amount_paise) < 0 ? "" : "text-emerald-700"}`}>{paiseToInr(r.amount_paise)}</td><td className="text-right">{paiseToInr(r.balance_after_paise)}</td></tr>)}</tbody></table></div>
         )}
       </Card></div>
     </>
