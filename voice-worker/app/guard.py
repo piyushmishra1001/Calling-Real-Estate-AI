@@ -28,20 +28,23 @@ _PATTERNS: list[tuple[Intent, list[str]]] = [
         r"बंद\s*करो",
         r"परेशान\s*(मत|न)",
         r"दोबारा.*(नहीं|मत)",
+        r"(फोन|कॉल|संपर्क)\s*करू\s*नका", r"त्रास\s*(देऊ|करू)\s*नका", r"नंबर\s*काढून\s*टाका", r"पुन्हा.*(फोन|कॉल).*नका",
     ]),
     ("wrong_number", [
         r"wrong number", r"galat number", r"\bnot (me|my number)\b", r"no one by that name",
-        r"गलत\s*नंबर", r"ग़लत\s*नंबर",
+        r"गलत\s*नंबर", r"ग़लत\s*नंबर", r"चुकीचा\s*(नंबर|क्रमांक)",
     ]),
     ("not_interested", [
         r"not interested", r"no interest", r"interested nahi", r"nahi chahiye", r"don'?t need",
         r"not looking", r"already (bought|purchased|booked)",
         r"रुचि\s*नहीं", r"इंटरेस्टेड\s*नहीं", r"नहीं\s*चाहिए", r"दिलचस्पी\s*नहीं",
+        r"रस\s*नाही", r"आवड\s*नाही", r"गरज\s*नाही", r"नको\s*आहे", r"नकोय", r"इच्छा\s*नाही",
     ]),
     ("ask_identity", [
         r"are you (a )?(human|robot|bot|real|ai|machine|person)", r"who (is this|are you)",
         r"kaun (bol|ho)", r"real person",
         r"रोबोट", r"इंसान", r"कौन\s*(बोल|हो)", r"असली\s*(इंसान|व्यक्ति)",
+        r"माणूस", r"खरी\s*व्यक्ती", r"कोण\s*बोलत",
     ]),
 ]
 _COMPILED = [(intent, [re.compile(p) for p in pats]) for intent, pats in _PATTERNS]
@@ -76,6 +79,12 @@ _SAY = {
         "wrong_number": "माफ़ कीजिए, मैं हमारे रिकॉर्ड ठीक कर दूँगी। आपका दिन शुभ हो।",
         "not_interested": "कोई बात नहीं, आपके समय के लिए धन्यवाद। आपका दिन शुभ हो।",
         "ask_identity": "मैं रिया हूँ, {company} से बोल रही हूँ। मैं एक AI वॉइस असिस्टेंट हूँ, इंसान नहीं। क्या अभी बात करना ठीक रहेगा?",
+    },
+    "mr-IN": {
+        "opt_out": "ठीक आहे. मी तुम्हाला पुन्हा फोन करणार नाही, त्रासाबद्दल क्षमस्व. धन्यवाद.",
+        "wrong_number": "क्षमस्व, आम्ही आमच्या नोंदी दुरुस्त करू. तुमचा दिवस शुभ जावो.",
+        "not_interested": "काही हरकत नाही, तुमच्या वेळेबद्दल धन्यवाद. तुमचा दिवस शुभ जावो.",
+        "ask_identity": "मी रिया आहे, {company} कडून बोलत आहे. मी एक AI व्हॉइस असिस्टंट आहे, माणूस नाही. आत्ता बोलायला योग्य वेळ आहे का?",
     },
 }
 
@@ -124,10 +133,14 @@ def opening_line(*, language: str, company: str, project: str, customer_name: st
         first = name.split(" ")[0]  # as short as it gets: every spoken character is paid for, and a short line is also quickest to start
         if language == "hi-IN":
             return f"नमस्ते! क्या मेरी बात {first} जी से हो रही है?"
+        if language == "mr-IN":
+            return f"नमस्कार! मी {first} जी यांच्याशी बोलत आहे का?"
         return f"Hello! Is it {first}?"
     who, about = _from_clause(project, brand)
     if language == "hi-IN":
         return f"नमस्ते, मैं रिया बोल रही हूँ, {who} से, {about} की इन्क्वायरी के बारे में। क्या अभी दो मिनट बात हो सकती है?"
+    if language == "mr-IN":
+        return f"नमस्कार, मी रिया बोलत आहे, {who} कडून, {about} च्या चौकशीबद्दल. आत्ता दोन मिनिटे बोलता येईल का?"
     return f"Hello, I'm Riya from {who}, calling about your enquiry for {about}. Do you have a quick minute?"
 
 
@@ -140,24 +153,31 @@ def intro_after_confirmation(*, language: str, project: str, customer_name: str 
         return template.replace("{name}", first or "there").replace("{company}", who).replace("{project}", about).strip()
     if language == "hi-IN":
         return f"धन्यवाद{' ' + first if first else ''}! मैं रिया, {who} से, आपकी {about} की इन्क्वायरी के बारे में बात करने के लिए कॉल कर रही हूँ। क्या अभी दो मिनट बात हो सकती है?"
+    if language == "mr-IN":
+        return f"धन्यवाद{' ' + first if first else ''}! मी रिया, {who} कडून, तुमच्या {about} च्या चौकशीबद्दल बोलण्यासाठी फोन करत आहे. आत्ता दोन मिनिटे बोलता येईल का?"
     return f"Thanks{' ' + first if first else ''}! I'm Riya from {who}, calling about your {about} enquiry. Is now a good time for a quick chat?"
 
 
 _AFFIRM = re.compile(
     r"^(?:(?:yes|yeah|yep|yup|ya|haan|han|ha+|haa+|ji|jee|speaking|this is (?:he|she|him|her)|it'?s me|that'?s me|correct|right|sure|"
-    r"bol raha|bol rahi|bolo|boliye|boliye ji|go ahead|hello|hi|hanji|haan ji|हाँ|हां|जी|बोलिए|बोलिये|बोल रहा|बोल रही|हेलो|हैलो|जी हाँ|जी हां|सही)(?=[\s,.!?।-]|$)[\s,.!?।-]*)+"
+    r"bol raha|bol rahi|bolo|boliye|boliye ji|go ahead|hello|hi|hanji|haan ji|हाँ|हां|जी|बोलिए|बोलिये|बोल रहा|बोल रही|हेलो|हैलो|जी हाँ|जी हां|सही|हो|होय|हॅलो|बोला|बोलतोय|बोलतेय|बोलत आहे|बरोबर)(?=[\s,.!?।-]|$)[\s,.!?।-]*)+"
     r"(?:\s*(?:speaking|bol raha hoon|bol rahi hoon|बोल रहा हूँ|बोल रही हूँ))?[\s,.!?।-]*$", re.I)
 
 
-_GREETING = re.compile(r"^(?:(?:hello|hallo|hi|hey|helo|हेलो|हैलो|हलो|हाय|नमस्ते)[\s,.!?।-]*)+$", re.I)
+_GREETING = re.compile(r"^(?:(?:hello|hallo|hi|hey|helo|हेलो|हैलो|हलो|हाय|नमस्ते|नमस्कार|हॅलो)[\s,.!?।-]*)+$", re.I)
 
 
 _REPEAT = re.compile(r"\b(sorry|pardon|what|excuse me|come again|say (?:that )?again|repeat|kya|फिर से|दोबारा बोल|सॉरी|क्या)\b|(?:फिर से|दोबारा बोल|सॉरी|क्या)|^(?:huh|hm\?|haan\?)[\s?]*$", re.I)
 
 
+_REPEAT_MR = re.compile(r"^(?:काय|काय म्हणालात|काय म्हणालास|पुन्हा सांगा|परत सांगा|पुन्हा बोला|क्षमस्व|माफ करा)[\s?.!।]*$")
+
+
 def is_repeat_request(utterance: str) -> bool:
     """"Sorry?" / "what?" / "pardon" on the opening: they did not catch it, so say the same line again."""
     s = utterance.strip()
+    if s and _REPEAT_MR.match(s):
+        return True
     return bool(s) and len(s) <= 28 and bool(_REPEAT.search(s)) and not is_affirmative(s) and not re.search(r"\b(yes|yeah|yep|haan|speaking|bol)\b|हाँ|हां|बोल", s, re.I)
 
 
@@ -207,3 +227,18 @@ _MACHINE = re.compile(
 def is_machine(utterance: str) -> bool:
     """True for a voicemail greeting, a network message or a phone menu: nobody to sell to, so the call should end at once."""
     return bool(_MACHINE.search(" ".join(utterance.split())))
+
+
+_MARATHI_MARKERS = re.compile(r"आहे|आहेत|नाही|मला|तुम्ही|तुमच|आम्ही|होय|पाहिजे|बोला|सांगा|करतो|करते|करायचं|येईल|जाईल|म्हणून|काय")
+
+
+def devanagari_language(text: str, code: str, current: str) -> str:
+    """Hindi and Marathi share a script. Trust the recogniser's language code; else Marathi words; else stay where the call is."""
+    c = (code or "").lower()
+    if c.startswith("mr"):
+        return "mr-IN"
+    if c.startswith("hi"):
+        return "hi-IN"
+    if _MARATHI_MARKERS.search(text):
+        return "mr-IN"
+    return "mr-IN" if current == "mr-IN" else "hi-IN"

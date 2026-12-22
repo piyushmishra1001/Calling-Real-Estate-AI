@@ -81,7 +81,7 @@ def demo_session(language: str) -> CallSession:
     return CallSession(
         call_id="test-call", org_id="test", lead_id="test", project_id="test",
         customer_name="Guest", company_name="Sunrise Realty", project_name="Sunrise Heights",
-        language="hi-IN" if language == "hi-IN" else "en-IN", kb_status="approved",
+        language=language if language in ("hi-IN", "mr-IN") else "en-IN", kb_status="approved",
         facts={
             "location": "Powai, Mumbai (demo project, not a real listing)",
             "configurations": "2 BHK and 3 BHK apartments",

@@ -88,7 +88,7 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
     meet = t.meeting_options
     facts = "\n".join(f"- {k}: {v}" for k, v in s.facts.items()) or "- (none approved)"
     faqs = "\n".join(f"- Q: {f.get('q','')}\n  A: {f.get('a','')}" for f in s.faqs) or "- (none)"
-    lang = "Hindi (Hinglish is fine; mirror the customer)" if s.language == "hi-IN" else "English (switch to Hindi/Hinglish if the customer does)"
+    lang = "Hindi (Hinglish is fine; mirror the customer)" if s.language == "hi-IN" else "Marathi (switch to Hindi or English the moment the customer does)" if s.language == "mr-IN" else "English (switch to Hindi/Hinglish if the customer does)"
     known = [f"enquiry type: {s.enquiry_type}" if s.enquiry_type else None, f"configuration: {s.configuration}" if s.configuration else None]
     known_txt = ", ".join(k for k in known if k) or "nothing yet"
     is_property = s.industry == "real_estate"

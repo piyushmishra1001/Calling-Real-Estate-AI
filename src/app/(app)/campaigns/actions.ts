@@ -17,6 +17,7 @@ export async function createCampaign(_: CampaignState, form: FormData): Promise<
   const end = String(form.get("window_end") ?? "19:00");
   const retries = Math.min(3, Math.max(0, Number(form.get("max_retries") ?? 1) || 0));
   const concurrency = Math.min(20, Math.max(1, Number(form.get("concurrency") ?? 1) || 1));
+  const autoEnroll = form.get("auto_enroll") === "on";
   if (!name) return { error: "Give the campaign a name." };
   if (!projectId) return { error: "Choose a project." };
   const windowError = validateWindow(start, end);
@@ -25,7 +26,7 @@ export async function createCampaign(_: CampaignState, form: FormData): Promise<
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("campaigns")
-    .insert({ org_id: s.orgId!, project_id: projectId, name, window_start: start, window_end: end, max_retries: retries, concurrency, created_by: s.userId })
+    .insert({ org_id: s.orgId!, project_id: projectId, name, window_start: start, window_end: end, max_retries: retries, concurrency, auto_enroll: autoEnroll, created_by: s.userId })
     .select("id")
     .single();
   if (error || !data) return { error: "Could not create the campaign. Is the project assigned to your organisation?" };

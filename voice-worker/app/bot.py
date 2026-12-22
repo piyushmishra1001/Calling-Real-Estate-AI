@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line
+from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -47,7 +47,7 @@ from . import navana_tts, plivo_tts, spoken_names
 from .speech_cache import Clip, Voice, tts_pace
 from .tools import TOOL_SPECS, CallState, make_handlers
 
-_TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "kn-IN": Language.KN_IN}
+_TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN}
 SAMPLE_RATE = 8000  # phone audio
 PREPARE_SAMPLE_RATE = 24000  # pre-made clips; must equal the live speech rate (24000), or the output resampler errors when a call switches between a clip and live speech
 
@@ -179,8 +179,8 @@ class SafetyGuard(FrameProcessor):
             before = self._language
             if code.startswith("kn") or any("\u0c80" <= c <= "\u0cff" for c in frame.text):
                 self._language = "kn-IN"
-            elif code.startswith("hi") or any("\u0900" <= c <= "\u097f" for c in frame.text):
-                self._language = "hi-IN"
+            elif code.startswith(("hi", "mr")) or any("\u0900" <= c <= "\u097f" for c in frame.text):
+                self._language = devanagari_language(frame.text, code, self._language)
             elif code.startswith("en"):
                 self._language = "en-IN"
             if self._language != before and self._language in _TTS_LANGUAGES:

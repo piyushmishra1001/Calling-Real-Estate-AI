@@ -19,9 +19,11 @@ async function ownsProject(orgId: string, projectId: string) {
 export async function POST(req: Request) {
   const auth = await authenticateApiKey(req);
   if (!auth) return UNAUTH();
-  let body: { project_id?: string; leads?: Record<string, unknown>[] };
+  let body: { project_id?: string; leads?: Record<string, unknown>[] } & Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "Body must be JSON." }, 400); }
-  const leads = Array.isArray(body.leads) ? body.leads : [];
+  // One flat lead is accepted too (Zapier, Make, Pabbly and Meta lead-form exports send it that way), with Meta's field names.
+  const flat = !Array.isArray(body.leads) && (body.phone || body.phone_number) ? [body as Record<string, unknown>] : [];
+  const leads: Record<string, unknown>[] = (Array.isArray(body.leads) ? body.leads : flat).map((l) => ({ ...l, name: l.name ?? l.full_name, phone: l.phone ?? l.phone_number, source: l.source ?? "api" }));
   if (!body.project_id || leads.length === 0) return json({ error: "Send { project_id, leads: [{ name, phone, … }] }." }, 400);
   if (leads.length > MAX_IMPORT_ROWS) return json({ error: `At most ${MAX_IMPORT_ROWS} leads per request.` }, 400);
   if (!(await ownsProject(auth.orgId, body.project_id))) return json({ error: "That project is not assigned to your organisation." }, 403);

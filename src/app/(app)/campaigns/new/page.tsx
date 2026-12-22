@@ -25,6 +25,7 @@ export default async function NewCampaignPage() {
             <div className="grid grid-cols-2 gap-3">
               <div><label className={label}>Retries per lead (0–3)</label><input type="number" name="max_retries" min={0} max={3} defaultValue={1} className={input} /></div>
               <div><label className={label}>Concurrent calls (1–20)</label><input type="number" name="concurrency" min={1} max={20} defaultValue={1} className={input} /></div>
+              <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="auto_enroll" className="mt-1" /><span><b>Always on: call every new lead within a minute.</b> Leads that arrive from your CRM, Meta lead forms or the API are called as soon as they come in, inside the calling window. The campaign keeps running until you stop it.</span></label>
             </div>
           </ActionForm>
         </Card></div>
