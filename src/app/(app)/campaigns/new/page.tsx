@@ -2,6 +2,7 @@ import { requireCalling } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
 import { Card, Notice, PageHeader, input, label } from "@/components/ui";
+import { LANGS } from "@/lib/training";
 import { createCampaign } from "../actions";
 
 export default async function NewCampaignPage() {
@@ -17,6 +18,9 @@ export default async function NewCampaignPage() {
             <div><label className={label}>Name</label><input name="name" required className={input} placeholder="e.g. December follow-up" /></div>
             <div><label className={label}>Product / project</label>
               <select name="project_id" required className={input}><option value="">Select…</option>{projects!.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+            <div><label className={label} htmlFor="language">Language of the calls</label>
+              <select id="language" name="language" defaultValue="project" className={input}><option value="project">Project default</option>{LANGS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
+              <p className="mt-1.5 text-xs text-slate-500">The agent opens in this language and follows the customer if they switch to Hindi or English.</p></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className={label}>Calling window start</label><input type="time" name="window_start" defaultValue="10:00" className={input} /></div>
               <div><label className={label}>Calling window end</label><input type="time" name="window_end" defaultValue="19:00" className={input} /></div>

@@ -11,9 +11,9 @@ export const input =
   "block min-h-11 w-full sm:min-h-10 rounded-lg border border-[var(--border-default)] bg-white px-3 text-base text-[var(--text-title)] shadow-[var(--shadow-xs)] sm:text-sm placeholder:text-[var(--text-soft-400)] focus:border-[var(--brand-accent)] focus:outline-none focus:shadow-[var(--ring-primary)]";
 export const label = "mb-1.5 block text-sm font-medium text-[var(--text-title)]";
 
-export function Card({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {
+export function Card({ title, children, action, className = "" }: { title?: string; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)]">
+    <section className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)] ${className}`}>
       {(title || action) && (
         <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
           <h2 className="t-h2 text-[var(--text-title)]">{title}</h2>
@@ -44,7 +44,7 @@ const TONES: Record<string, string> = {
 };
 
 export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?: keyof typeof TONES }) {
-  return <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ring-1 ring-inset ring-transparent ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold ring-1 ring-inset ring-transparent ${TONES[tone]}`}>{children}</span>;
 }
 
 export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | "green" | "blue"; children: ReactNode }) {

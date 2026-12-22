@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { parseLeadCsv, type ImportResult } from "@/lib/csv-import";
 import { Notice, btn, btnGhost, input, label } from "./ui";
 import { FileDrop } from "./file-drop";
+import { LANGS } from "@/lib/training";
 import { importLeads } from "@/app/(app)/leads/actions";
 import { addProjectInline, startCalling, startCarrierTestCall, type RunState, type TestCallState } from "@/app/(app)/run/actions";
 
@@ -140,6 +141,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label className={label} htmlFor="ws">Call from</label><select id="ws" name="window_start" className={input} defaultValue="10:00">{["00:00","06:00","08:00","09:00","10:00","11:00","12:00","14:00","18:00"].map((t) => <option key={t}>{t}</option>)}</select></div>
             <div><label className={label} htmlFor="we">Call until</label><select id="we" name="window_end" className={input} defaultValue="19:00">{["13:00","17:00","18:00","19:00","20:00","21:00","22:00","23:00","23:59"].map((t) => <option key={t}>{t}</option>)}</select></div>
+            <div className="sm:col-span-3"><label className={label} htmlFor="lang">Language of the calls</label><select id="lang" name="language" className={input} defaultValue="project"><option value="project">Project default</option>{LANGS.map(([code, n]) => <option key={code} value={code}>{n}</option>)}</select><p className="mt-1.5 text-xs text-slate-500">Choose Marathi, Hindi or any other language to run this whole round in it. The agent follows the customer if they switch.</p></div>
             <div><label className={label} htmlFor="cc">Calls at the same time</label><select id="cc" name="concurrency" className={input} defaultValue="2">{[1,2,3,5,10].map((n) => <option key={n}>{n}</option>)}</select></div>
           </div>
           <p className="mt-2 text-xs text-slate-500">Times are IST and always within 9 am to 9 pm. Calls begin when the window opens.</p>
@@ -160,6 +162,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label className={label} htmlFor="tc-phone">Number to call</label><input id="tc-phone" name="phone" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={input} /></div>
             <div><label className={label} htmlFor="tc-name">Name the agent will use</label><input id="tc-name" name="name" placeholder="Your name" className={input} /></div>
+            <div><label className={label} htmlFor="tc-lang">Language</label><select id="tc-lang" name="language" className={input} defaultValue="project"><option value="project">Project default</option>{LANGS.map(([code, n]) => <option key={code} value={code}>{n}</option>)}</select></div>
           </div>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="own_number" className="mt-1" /> This is my own number, or the person has agreed to a test call.</label>
           {testState?.error && <Notice tone="red">{testState.error}</Notice>}

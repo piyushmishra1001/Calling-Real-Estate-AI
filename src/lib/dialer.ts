@@ -22,6 +22,8 @@ function providerFor(row: { provider: string; credentials_enc: string | null }):
 export type PlaceLeadCallInput = {
   admin: ReturnType<typeof createAdminClient>; orgId: string; projectId: string; campaignId: string | null; leadId: string; phone: string;
   callerId: string; providerName: string; provider: TelephonyProvider; site: string; secret: string;
+  /** "project" uses the project's saved language; otherwise one of the supported language codes. */
+  language?: string;
 };
 export type PlaceLeadCallResult = { ok: true; callId: string } | { ok: false; why: string; callId?: string };
 
@@ -31,7 +33,7 @@ export type PlaceLeadCallResult = { ok: true; callId: string } | { ok: false; wh
  */
 export async function placeLeadCall(i: PlaceLeadCallInput): Promise<PlaceLeadCallResult> {
   const { admin } = i;
-  const prepared = await prepareCallSession(admin, admin, i.leadId, "project");
+  const prepared = await prepareCallSession(admin, admin, i.leadId, i.language ?? "project");
   if (!prepared.ok) return { ok: false, why: "not_ready" };
 
   const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: i.orgId, lead_id: i.leadId, project_id: i.projectId, campaign_id: i.campaignId, provider: i.providerName, status: "initiated" }).select("id").single();
@@ -66,7 +68,7 @@ export async function runDialerTick(now = new Date(), site = process.env.NEXT_PU
   const skip = (why: string) => { report.skipped[why] = (report.skipped[why] ?? 0) + 1; };
   const secret = process.env.VOICE_WORKER_SECRET ?? "";
 
-  const { data: campaigns } = await admin.from("campaigns").select("id, org_id, project_id, window_start, window_end").eq("status", "running");
+  const { data: campaigns } = await admin.from("campaigns").select("id, org_id, project_id, window_start, window_end, language").eq("status", "running");
   for (const c of campaigns ?? []) {
     report.campaigns++;
     if (!isWithinWindow(now, String(c.window_start).slice(0, 5), String(c.window_end).slice(0, 5))) { skip("outside_window"); continue; }
@@ -91,7 +93,7 @@ export async function runDialerTick(now = new Date(), site = process.env.NEXT_PU
       if (!elig.eligible) { await finish("rejected"); skip(elig.reason); continue; }
       if (!(await gate()).allowed) { await finish("failed"); skip("gate_closed"); continue; }
 
-      const r = await placeLeadCall({ admin, orgId: c.org_id, projectId: c.project_id, campaignId: c.id, leadId: lead.id, phone: lead.phone, callerId: tel.caller_id, providerName: tel.provider, provider, site, secret });
+      const r = await placeLeadCall({ admin, orgId: c.org_id, projectId: c.project_id, campaignId: c.id, language: String(c.language ?? "project"), leadId: lead.id, phone: lead.phone, callerId: tel.caller_id, providerName: tel.provider, provider, site, secret });
       if (!r.ok) { await finish("failed", r.callId); skip(r.why); continue; }
       report.placed++;
     }

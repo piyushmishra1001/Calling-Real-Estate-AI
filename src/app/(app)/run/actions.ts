@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { startCampaignCore } from "@/lib/campaign-start";
 import { validIndustry } from "@/lib/product-industries";
-import { AGENTS } from "@/lib/training";
+import { AGENTS, LANGS } from "@/lib/training";
 import { validateWindow } from "@/lib/campaign-safety";
 import { placeLeadCall, providerFromRow } from "@/lib/dialer";
 import { friendlyError } from "@/lib/friendly-error";
@@ -54,6 +54,8 @@ export async function startCalling(_: RunState, form: FormData): Promise<RunStat
   const start = String(form.get("window_start") ?? "10:00");
   const end = String(form.get("window_end") ?? "19:00");
   const concurrency = Math.min(20, Math.max(1, Number(form.get("concurrency") ?? 2) || 2));
+  const language = String(form.get("language") ?? "project");
+  if (language !== "project" && !LANGS.some(([code]) => code === language)) return { error: "Choose one of the listed languages." };
   if (!/^[0-9a-f-]{36}$/i.test(projectId)) return { error: "Choose a project first." };
   if (!(AGENTS as readonly string[]).includes(agent)) return { error: "Choose an agent." };
   const windowError = validateWindow(start, end);
@@ -67,7 +69,7 @@ export async function startCalling(_: RunState, form: FormData): Promise<RunStat
   if (tErr) return { error: "Could not save the agent choice. Please try again." };
 
   const stamp = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-  const { data: c, error } = await supabase.from("campaigns").insert({ org_id: s.orgId!, project_id: projectId, name: `${project.name} · ${stamp}`, window_start: start, window_end: end, max_retries: 1, concurrency, created_by: s.userId }).select("id").single();
+  const { data: c, error } = await supabase.from("campaigns").insert({ org_id: s.orgId!, project_id: projectId, name: `${project.name} · ${stamp}`, window_start: start, window_end: end, max_retries: 1, concurrency, language, created_by: s.userId }).select("id").single();
   if (error || !c) return { error: "Could not create the calling round." };
   await audit(s, "campaign.create", "campaign", c.id, { projectId, agent, via: "run" });
 
@@ -98,6 +100,8 @@ export async function startCarrierTestCall(_: TestCallState, form: FormData): Pr
   const projectId = String(form.get("project_id") ?? "");
   const phone = normalisePhone(String(form.get("phone") ?? ""));
   const name = String(form.get("name") ?? "").trim().slice(0, 80) || "Test";
+  const language = String(form.get("language") ?? "project");
+  if (language !== "project" && !LANGS.some(([code]) => code === language)) return { error: "Choose one of the listed languages." };
   if (!/^[0-9a-f-]{36}$/i.test(projectId)) return { error: "Choose a project first." };
   if (!phone) return { error: "Enter a full mobile number, like 98765 43210." };
   if (form.get("own_number") !== "on") return { error: "Tick the box to confirm this is your own number, or that the person agreed to a test call." };
@@ -135,7 +139,7 @@ export async function startCarrierTestCall(_: TestCallState, form: FormData): Pr
   }
 
   const site = process.env.NEXT_PUBLIC_SITE_URL || "https://callwale.com";
-  const r = await placeLeadCall({ admin, orgId, projectId, campaignId: null, leadId: lead.id, phone, callerId: tel.caller_id, providerName: tel.provider, provider, site, secret: process.env.VOICE_WORKER_SECRET ?? "" });
+  const r = await placeLeadCall({ admin, orgId, projectId, campaignId: null, language, leadId: lead.id, phone, callerId: tel.caller_id, providerName: tel.provider, provider, site, secret: process.env.VOICE_WORKER_SECRET ?? "" });
   await audit(s, r.ok ? "run.test_call" : "run.test_call_failed", "organization", orgId, { project_id: projectId, call_id: r.callId ?? null, why: r.ok ? null : r.why });
   if (!r.ok) {
     const why: Record<string, string> = {

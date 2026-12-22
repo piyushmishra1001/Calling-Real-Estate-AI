@@ -1,5 +1,6 @@
 "use server";
 
+import { LANGS } from "@/lib/training";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, requireCalling } from "@/lib/auth";
@@ -18,6 +19,8 @@ export async function createCampaign(_: CampaignState, form: FormData): Promise<
   const retries = Math.min(3, Math.max(0, Number(form.get("max_retries") ?? 1) || 0));
   const concurrency = Math.min(20, Math.max(1, Number(form.get("concurrency") ?? 1) || 1));
   const autoEnroll = form.get("auto_enroll") === "on";
+  const language = String(form.get("language") ?? "project");
+  if (language !== "project" && !LANGS.some(([code]) => code === language)) return { error: "Choose one of the listed languages." };
   if (!name) return { error: "Give the campaign a name." };
   if (!projectId) return { error: "Choose a project." };
   const windowError = validateWindow(start, end);
@@ -26,7 +29,7 @@ export async function createCampaign(_: CampaignState, form: FormData): Promise<
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("campaigns")
-    .insert({ org_id: s.orgId!, project_id: projectId, name, window_start: start, window_end: end, max_retries: retries, concurrency, auto_enroll: autoEnroll, created_by: s.userId })
+    .insert({ org_id: s.orgId!, project_id: projectId, name, window_start: start, window_end: end, max_retries: retries, concurrency, auto_enroll: autoEnroll, language, created_by: s.userId })
     .select("id")
     .single();
   if (error || !data) return { error: "Could not create the campaign. Is the project assigned to your organisation?" };

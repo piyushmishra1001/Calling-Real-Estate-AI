@@ -44,14 +44,14 @@ export default async function BillingPage() {
         <Tile label={`Talk time, last ${DAYS} days`} value={`${totalMin.toFixed(1)} min`} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3"><Card title={`Daily talktime, last ${DAYS} days`}>
-          <div className="flex h-40 items-end gap-1.5" role="img" aria-label="Minutes of answered calls per day">
-            {series.map((x) => <div key={x.d} className="group flex flex-1 flex-col items-center justify-end" title={`${x.d}: ${x.m.toFixed(1)} min`}><div className="w-full rounded-t bg-[var(--brand)] opacity-80 group-hover:opacity-100" style={{ height: `${Math.max(2, (x.m / max) * 100)}%` }} /></div>)}
+      <div className="grid items-stretch gap-4 lg:grid-cols-5">
+        <div className="lg:col-span-3"><Card className="h-full" title={`Daily talktime, last ${DAYS} days`}>
+          <div className="flex h-48 items-end gap-1.5" role="img" aria-label="Minutes of answered calls per day">
+            {series.map((x) => <div key={x.d} className="group flex flex-1 flex-col items-center justify-end" title={`${x.d}: ${x.m.toFixed(1)} min`}><div className="w-full rounded-t bg-[var(--brand)] opacity-80 group-hover:opacity-100" style={{ height: `${Math.max(4, Math.round((x.m / max) * 192))}px` }} /></div>)}
           </div>
-          <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{days[0].slice(5)}</span><span>{days[DAYS - 1].slice(5)}</span></div>
+          <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{days[0].slice(5)}</span><span>{days[DAYS - 1].slice(5)}</span></div>
         </Card></div>
-        <div className="lg:col-span-2"><Card title="Add credits">
+        <div className="lg:col-span-2"><Card className="h-full" title="Add credits">
           <TopupForm presets={[1000, 5000, 10000, 25000]} />
           <p className="mt-3 text-xs text-slate-500">Online payment is not switched on yet. We record your request, send you payment details, and credit your balance as soon as the payment arrives. Credits do not expire.</p>
           {(reqs ?? []).length > 0 && <ul className="mt-3 space-y-1 text-xs text-slate-600">{reqs!.map((r) => <li key={r.created_at} className="flex justify-between"><span>{dt(r.created_at)} · {paiseToInr(r.amount_paise)}</span><Badge tone={r.status === "paid" ? "green" : r.status === "cancelled" ? "slate" : "amber"}>{r.status}</Badge></li>)}</ul>}
