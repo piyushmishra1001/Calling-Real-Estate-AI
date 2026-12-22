@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { audit, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { inviteUser } from "@/lib/invite";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type TeamState = { error?: string; message?: string } | undefined;
 
@@ -23,6 +24,18 @@ export async function inviteEmployee(_: TeamState, form: FormData): Promise<Team
   revalidatePath("/team");
   if (r.link) return { message: `We could not email ${email}. Send them this link yourself: ${r.link}` };
   return { message: `Invitation sent to ${email}.` };
+}
+
+/** Lets a signed-in person set the name shown in greetings and on their leads. */
+export async function updateMyName(_: TeamState, form: FormData): Promise<TeamState> {
+  const s = await requireRole("partner_admin", "partner_employee");
+  const name = String(form.get("full_name") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  if (name.length < 2) return { error: "Enter your name." };
+  // Only this person's own row, chosen from the session, never from the form.
+  const { error } = await createAdminClient().from("profiles").update({ full_name: name }).eq("id", s.userId);
+  if (error) return { error: "Could not save your name. Please try again." };
+  revalidatePath("/", "layout");
+  return { message: "Saved." };
 }
 
 export async function setEmployeeActive(form: FormData) {

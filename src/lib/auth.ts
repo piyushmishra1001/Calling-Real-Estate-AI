@@ -75,6 +75,14 @@ export async function requireCalling(...allowed: Role[]): Promise<Session> {
   return s;
 }
 
+/** A person's real name for greetings, or null when the profile only holds the email prefix the sign-up filled in. */
+export function realName(fullName: string | null | undefined, email: string | null | undefined): string | null {
+  const n = (fullName ?? "").trim();
+  if (!n) return null;
+  const local = (email ?? "").split("@")[0]?.toLowerCase();
+  return n.toLowerCase() === local || /^[a-z]+\d+$/i.test(n) ? null : n;
+}
+
 export const isPartner = (s: Session) => s.role === "partner_admin" || s.role === "partner_employee";
 
 /** Append-only audit trail, written with the service role because users cannot write it. */

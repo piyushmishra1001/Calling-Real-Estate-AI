@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { requireRole } from "@/lib/auth";
+import { realName, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { summariseUsage } from "@/lib/usage";
@@ -88,7 +88,7 @@ async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admi
     if (l) rows.push({ key: `v${v.id}`, icon: "ri-map-pin-time-line", title: `Confirm visit for ${l.name}`, detail: v.preferred_at ? `asked for ${dt(v.preferred_at)}` : undefined, href: "/visits", chip: <Badge tone="blue">Needs a time</Badge> });
   }
   for (const a of approvals.slice(0, 3)) rows.push({ key: `a${a.id}`, icon: "ri-checkbox-circle-line", title: a.kind === "Project facts" ? "Approve facts" : a.kind === "Site visit" ? "Confirm visit" : "Invitation sent", detail: a.title, href: a.href, chip: <Badge>{waitingLabel(a.group, role) === "Your team" ? "Waiting on you" : `Waiting on ${waitingLabel(a.group, role)}`}</Badge> });
-  const first = (name ?? "").trim().split(/\s+/)[0];
+  const first = (realName(name, null) ?? "").split(/\s+/)[0];
   return (
     <>
       <PageHeader title={first ? `Good to see you, ${first}` : "Good to see you"} subtitle="Here is what needs you today." />

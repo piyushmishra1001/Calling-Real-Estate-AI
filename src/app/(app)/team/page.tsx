@@ -1,9 +1,9 @@
-import { requireRole } from "@/lib/auth";
+import { realName, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
 import { Badge, Card, Empty, PageHeader, btnGhost, input, label, words } from "@/components/ui";
 import { dt } from "@/lib/format";
-import { inviteEmployee, setEmployeeActive } from "./actions";
+import { inviteEmployee, setEmployeeActive, updateMyName } from "./actions";
 
 export default async function TeamPage() {
   const s = await requireRole("partner_admin");
@@ -47,12 +47,19 @@ export default async function TeamPage() {
             )}
           </Card></div>
         </div>
+        <div className="space-y-4">
+        <Card title="Your name">
+          <ActionForm action={updateMyName} submit="Save name">
+            <div><label className={label} htmlFor="full_name">Name shown in greetings</label><input id="full_name" name="full_name" defaultValue={realName(s.fullName, s.email) ?? ""} placeholder="e.g. Piyush Mishra" required className={input} /></div>
+          </ActionForm>
+        </Card>
         <Card title="Invite an employee">
           <ActionForm action={inviteEmployee} submit="Send invitation">
             <div><label className={label} htmlFor="email">Email</label><input id="email" name="email" type="email" required className={input} /></div>
             <p className="text-xs text-slate-500">They get an email link to set a password. Employees see only the leads assigned to them.</p>
           </ActionForm>
         </Card>
+        </div>
       </div>
     </>
   );
