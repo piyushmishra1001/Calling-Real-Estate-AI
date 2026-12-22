@@ -28,13 +28,13 @@ export type ImportResult = {
 };
 
 const ALIASES: Record<string, string[]> = {
-  name: ["name", "customername", "fullname", "leadname", "client", "clientname"],
-  phone: ["phone", "mobile", "mobilenumber", "phonenumber", "contact", "contactnumber", "whatsapp", "cell"],
+  name: ["name", "customername", "fullname", "leadname", "client", "clientname", "businessname", "business", "company", "companyname", "organisation", "organization", "firm", "shopname", "contactname", "person"],
+  phone: ["phone", "mobile", "mobilenumber", "phonenumber", "contact", "contactnumber", "whatsapp", "cell", "telephone", "tel", "phoneno", "mobileno", "mobilephone", "primaryphone", "whatsappnumber"],
   email: ["email", "emailid", "emailaddress"],
   source: ["source", "leadsource", "enquirysource"],
   enquiry_type: ["enquirytype", "propertytype", "type", "category"],
   preferred_config: ["configuration", "config", "bhk", "preferredconfiguration", "unittype"],
-  preferred_location: ["location", "preferredlocation", "area", "city"],
+  preferred_location: ["location", "preferredlocation", "area", "city", "searchlocation"],
   budget: ["budget", "budgetinr", "pricerange"],
   purchase_timeline: ["timeline", "purchasetimeline", "buyingtimeline", "when"],
   consent: ["consent", "consentstatus", "optin", "permission"],
@@ -50,6 +50,10 @@ function mapHeaders(headers: string[]): Record<string, string> {
       if (names.includes(key) && !(field in map)) map[field] = h;
     }
   }
+  // Fallback for headers we have not listed: any header that contains "name", or a phone-like word.
+  const used = new Set(Object.values(map));
+  if (!map.name) { const h = headers.find((x) => !used.has(x) && /name/.test(squash(x)) && !/(file|user)name/.test(squash(x))); if (h) map.name = h; }
+  if (!map.phone) { const h = headers.find((x) => !used.has(x) && /(phone|mobile|whatsapp|contactno|tel)/.test(squash(x))); if (h) map.phone = h; }
   return map;
 }
 
