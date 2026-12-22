@@ -2,11 +2,11 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Badge, Card, Notice, PageHeader, Stat, btn, btnGhost, input } from "@/components/ui";
+import { Badge, Card, Notice, PageHeader, Pager, Stat, btn, btnGhost, input } from "@/components/ui";
 import { OUTCOMES, RANGES, TEST_PROJECT, daily, groupBy, kpis, parseFilters, dateWindow, type Group } from "@/lib/call-analytics";
 import { loadRows } from "@/lib/call-analytics-data";
 
-const PAGE = 50;
+const PAGE = 20;
 const inr = (n: number | null, d = 2) => (n === null ? "—" : `₹${n.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })}`);
 const pc = (n: number | null) => (n === null ? "—" : `${(n * 100).toFixed(1)}%`);
 const mins = (s: number) => (s >= 3600 ? `${(s / 3600).toFixed(1)} h` : `${(s / 60).toFixed(1)} min`);
@@ -112,11 +112,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
                 <td className="pr-3"><Badge tone={r.outcome === "interested" || r.outcome === "callback_requested" ? "green" : r.answered ? "amber" : "slate"}>{OUTCOMES[r.outcome] ?? "Not answered"}</Badge></td><td className="pr-3 text-right">{r.talk}s</td>{admin && <td className="text-right">{inr(r.cost)}</td>}</tr>)}
                 {rows.length === 0 && <tr><td colSpan={7} className="py-6 text-center text-slate-500">No calls match these filters.</td></tr>}</tbody>
             </table>
-            {rows.length > PAGE && <div className="mt-3 flex items-center justify-between text-sm">
-              {page > 1 ? <Link href={`/analytics?${qs({ page: String(page - 1) })}`} className={btnGhost}>Previous</Link> : <span />}
-              <span className="text-slate-500">Page {page} of {Math.ceil(rows.length / PAGE)}</span>
-              {page * PAGE < rows.length ? <Link href={`/analytics?${qs({ page: String(page + 1) })}`} className={btnGhost}>Next</Link> : <span />}
-            </div>}
+            <Pager page={page} pageSize={PAGE} total={rows.length} href={(p) => `/analytics?${qs({ page: String(p) })}`} />
           </div>
         </Card>
       </div>

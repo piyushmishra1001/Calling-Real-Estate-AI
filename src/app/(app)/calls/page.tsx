@@ -35,13 +35,13 @@ export default async function CallLogPage({ searchParams }: { searchParams: Prom
                   const next = o?.visit_requested?.preferred_time ? `Visit: ${o.visit_requested.preferred_time}` : o?.callback_requested?.preferred_time ? `Callback: ${o.callback_requested.preferred_time}` : "—";
                   return (
                     <tr key={c.id}>
-                      <td className="whitespace-nowrap">{dt(c.started_at)}</td>
-                      <td><Link href={`/leads/${lead?.id}`} className="font-medium text-[var(--brand)]">{lead?.name}</Link><span className="t-sub">{lead?.phone}</span></td>
+                      <td>{dt(c.started_at)}</td>
+                      <td><Link href={`/leads/${lead?.id}`} className="font-medium text-[var(--brand)]">{lead?.name}</Link><span className="t-sub nowrap">{lead?.phone}</span></td>
                       <td>{proj?.name}</td>
-                      <td className="whitespace-nowrap">{c.duration_seconds}s</td>
+                      <td className="nowrap">{c.duration_seconds}s</td>
                       <td className="badge-cell"><Badge tone={c.connected ? "green" : "slate"}>{c.provider === "browser_test" ? "Practice" : c.connected ? "Spoke" : words(c.status)}</Badge>{o?.outcome && <span className="t-sub">{words(o.outcome)}</span>}</td>
-                      <td>{next}</td>
-                      <td><Link href={`/calls/${c.id}`} className="text-[var(--brand)]">Open</Link></td>
+                      <td className="min-w-[10rem]">{next}</td>
+                      <td className="nowrap"><Link href={`/calls/${c.id}`} className="font-medium text-[var(--brand)]">Open</Link></td>
                     </tr>
                   );
                 })}

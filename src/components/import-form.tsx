@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { parseLeadCsv, type ImportResult } from "@/lib/csv-import";
 import { Badge, Card, Notice, btn, input, label } from "./ui";
 import { FileDrop } from "./file-drop";
+import { fileToCsv } from "@/lib/spreadsheet";
 import { importLeads, type ImportState } from "@/app/(app)/leads/actions";
 
 type Opt = { id: string; name: string };
@@ -16,7 +17,8 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
 
   async function onFile(f: File | undefined) {
     if (!f) return;
-    const text = await f.text();
+    let text: string;
+    try { text = await fileToCsv(f); } catch (e) { setFileName(""); setCsv(""); setPreview({ fatal: e instanceof Error ? e.message : "Could not read this file.", valid: [], rejected: [], summary: { total: 0, valid: 0, rejected: 0, optedOut: 0, consentUnknown: 0 } }); return; }
     setCsv(text);
     setFileName(f.name);
     setPreview(parseLeadCsv(text)); // format check only; the server re-validates against existing leads and opt-outs
@@ -45,8 +47,8 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
             </div>
           </div>
           <div>
-            <span className={label}>CSV file</span>
-            <FileDrop id="file" fileName={fileName} onFile={onFile} hint="Up to 5,000 rows" />
+            <span className={label}>Leads file</span>
+            <FileDrop id="file" fileName={fileName} onFile={onFile} hint="Excel (.xlsx) or CSV, up to 5,000 rows" />
             <p className="mt-2 text-xs text-[var(--text-body)]">Name and Phone are required. Optional columns: Email, Source, Type, Configuration, Location, Budget, Timeline, Consent.</p>
           </div>
           {preview && !preview.fatal && (

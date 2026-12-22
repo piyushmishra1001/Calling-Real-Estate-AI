@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { parseLeadCsv, type ImportResult } from "@/lib/csv-import";
 import { Notice, btn, btnGhost, input, label } from "./ui";
 import { FileDrop } from "./file-drop";
+import { fileToCsv } from "@/lib/spreadsheet";
 import { LANGS } from "@/lib/training";
 import { importLeads } from "@/app/(app)/leads/actions";
 import { addProjectInline, startCalling, startCarrierTestCall, type RunState, type TestCallState } from "@/app/(app)/run/actions";
@@ -60,7 +61,8 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
 
   async function onFile(f: File | undefined) {
     if (!f) return;
-    const text = await f.text();
+    let text: string;
+    try { text = await fileToCsv(f); } catch (e) { setFileName(""); setCsv(""); setPreview({ fatal: e instanceof Error ? e.message : "Could not read this file.", valid: [], rejected: [], summary: { total: 0, valid: 0, rejected: 0, optedOut: 0, consentUnknown: 0 } }); return; }
     setCsv(text); setFileName(f.name); setImportMsg(null);
     setPreview(parseLeadCsv(text));
   }
@@ -112,8 +114,8 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
         {!p ? <p className="text-sm text-slate-500">Choose a project first.</p> : (
           <div className="space-y-3">
             <p className="text-sm text-slate-600"><strong>{p.leads.toLocaleString("en-IN")}</strong> leads in this project, <strong>{p.callable.toLocaleString("en-IN")}</strong> ready to call{p.noConsent > 0 ? <> · {p.noConsent} marked do-not-call</> : null}.</p>
-            <div><span className={label}>Upload a CSV</span>
-              <FileDrop id="csvf" fileName={fileName} onFile={onFile} hint="Up to 5,000 rows" />
+            <div><span className={label}>Upload a file</span>
+              <FileDrop id="csvf" fileName={fileName} onFile={onFile} hint="Excel (.xlsx) or CSV, up to 5,000 rows" />
               <p className="mt-2 text-xs text-slate-500">Needs Name and Phone. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="underline" href="/integrations">Integrations</Link>.</p></div>
             {preview && !preview.fatal && <Notice tone="blue">{fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} without a consent note.</Notice>}
             {preview?.fatal && <Notice tone="red">{preview.fatal}</Notice>}

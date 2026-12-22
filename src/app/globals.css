@@ -161,7 +161,8 @@ main table td, main table th { font-size: 14px; line-height: 20px; }
 main table th { font-size: 12px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
 main table td .t-sub { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text-body); }
 /* Long text wraps inside its box instead of pushing the layout. */
-main td, main li, main p, main .t-wrap { overflow-wrap: anywhere; }
+main td, main li, main p, main .t-wrap { overflow-wrap: break-word; }
+main .nowrap, main td.nowrap { white-space: nowrap; overflow-wrap: normal; }
 main table td { vertical-align: top; }
 main table td:has(.badge-cell), main table td[data-center] { vertical-align: middle; }
 /* Matching boxes: stat tiles and cards in one row share one height and one padding. */
