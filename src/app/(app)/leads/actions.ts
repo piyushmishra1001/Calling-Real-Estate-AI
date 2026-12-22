@@ -276,10 +276,11 @@ export async function deleteLead(form: FormData) {
  * (signed, single use), then opens the worker's call page. The worker reports the result back to /api/voice/events.
  */
 export async function startTestCall(form: FormData) {
-  const s = await requireRole("partner_admin", "partner_employee");
+  const s = await requireRole("partner_admin", "partner_employee", "super_admin");
   const id = String(form.get("id") ?? "");
   const language = String(form.get("language") ?? "project");
-  const back = (msg: string): never => redirect(`/leads/${id}?error=${encodeURIComponent(msg)}`);
+  const fromAdmin = form.get("from") === "admin" && s.role === "super_admin";
+  const back = (msg: string): never => redirect(`${fromAdmin ? "/admin/live-test" : `/leads/${id}`}?error=${encodeURIComponent(msg)}`);
 
   if (language !== "project" && !LANGS.some(([code]) => code === language)) back("Choose one of the supported call languages.");
 

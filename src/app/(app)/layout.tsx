@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../(auth)/actions";
 import { Notice, btnGhost } from "@/components/ui";
 import { MobileNav, Nav, TopBar } from "@/components/nav";
+import { Reminders } from "@/components/reminders";
 import { Mark } from "@/components/site/Mark";
 import { DEFAULT_BRAND_NAME, readableOn, safeBrandColor, safeLogoUrl } from "@/lib/branding";
 
@@ -19,6 +20,7 @@ const NAV: NavDef[] = [
   { href: "/dashboard", icon: "ri-home-5-line", label: "Home", group: "Work", primary: true, roles: ["super_admin", "partner_admin", "partner_employee"] },
   { href: "/leads", icon: "ri-user-heart-line", label: "Leads", group: "Work", primary: true, roles: STAFF },
   { href: "/visits", icon: "ri-map-pin-time-line", label: "Site visits", group: "Work", primary: true, roles: STAFF },
+  { href: "/calls", icon: "ri-history-line", label: "Call log", group: "Work", primary: true, roles: STAFF },
   { href: "/tasks", icon: "ri-phone-line", label: "Follow-ups", group: "Work", primary: true, roles: STAFF },
   { href: "/approvals", icon: "ri-checkbox-circle-line", label: "Waiting on you", group: "Work", roles: ["super_admin", ...STAFF] },
   { href: "/analytics", icon: "ri-bar-chart-2-line", label: "Analytics", group: "Work", primary: true, roles: ["super_admin", ...STAFF] },
@@ -37,6 +39,7 @@ const NAV: NavDef[] = [
   { href: "/admin/costs", icon: "ri-money-rupee-circle-line", label: "Call costs", group: "Platform", roles: ["super_admin"] },
   { href: "/admin/partners", icon: "ri-community-line", label: "Partners", group: "Platform", primary: true, roles: ["super_admin"] },
   { href: "/admin/projects", icon: "ri-building-line", label: "Products & projects", group: "Platform", primary: true, roles: ["super_admin"] },
+  { href: "/admin/live-test", icon: "ri-mic-line", label: "Live test", group: "Platform", roles: ["super_admin"] },
   { href: "/admin/calling", icon: "ri-customer-service-2-line", label: "AI calling", group: "Platform", primary: true, roles: ["super_admin"] },
   { href: "/admin/requests", icon: "ri-mail-send-line", label: "Pilot requests", group: "Platform", roles: ["super_admin"] },
   { href: "/admin/audit", icon: "ri-file-list-3-line", label: "Activity log", group: "Platform", roles: ["super_admin"] },
@@ -120,6 +123,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         {!brand.hide && session.role !== "super_admin" && brand.enabled && <p className="mt-10 text-xs text-[var(--text-body)]">Powered by {DEFAULT_BRAND_NAME}</p>}
       </div></main>
       </div>
+      {(session.role === "partner_admin" || session.role === "partner_employee") && <Reminders />}
       <MobileNav items={items} signOutAction={signOut} who={who} role={ROLE_LABEL[session.role]} />
     </div>
   );

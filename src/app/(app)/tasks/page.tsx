@@ -30,7 +30,8 @@ export default async function TasksPage() {
                     <span className="ml-2 text-slate-500">{l?.phone}</span>
                     <div className={`text-xs ${overdue ? "text-[var(--v-warn)]" : "text-slate-500"}`}>{dt(t.due_at)}{overdue ? " · due now" : ""}{t.notes ? ` · ${t.notes}` : ""}</div>
                   </div>
-                  <form action={completeTask}><input type="hidden" name="id" value={t.id} /><button className={btnGhost}>Done</button></form>
+                  <div className="flex items-center gap-3"><a href={`/api/calendar?kind=callback&id=${t.id}`} className="text-sm text-[var(--brand)]">Add to calendar</a>
+                  <form action={completeTask}><input type="hidden" name="id" value={t.id} /><button className={btnGhost}>Done</button></form></div>
                 </li>
               );
             })}

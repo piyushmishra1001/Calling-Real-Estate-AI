@@ -44,7 +44,7 @@ export default async function VisitsPage() {
                       <span className="ml-2 text-sm text-slate-500">{proj?.name} · {lead?.phone}</span>
                       <div className="text-xs text-slate-500">{v.scheduled_at ? `Scheduled ${dt(v.scheduled_at)} (${v.confirmation_source ?? "booked"})` : `Preferred ${dt(v.preferred_at)}`}</div>
                     </div>
-                    <Badge tone={TONE[v.status] ?? "slate"}>{words(v.status)}</Badge>
+                    <div className="flex items-center gap-3">{v.scheduled_at && v.status === "confirmed" && <a href={`/api/calendar?kind=visit&id=${v.id}`} className="text-sm text-[var(--brand)]">Add to calendar</a>}<Badge tone={TONE[v.status] ?? "slate"}>{words(v.status)}</Badge></div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {(open || v.status === "confirmed") && (
