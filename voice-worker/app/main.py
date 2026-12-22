@@ -350,6 +350,40 @@ SAMPLE_LINES = {'riya': "Hello, I'm Riya from CallWale. I can call your new enqu
 SAMPLE_VOICES = {"riya": "ritu_hi_customer", "arjun": "rahul_hi_conversational", "meera": "priya_hi_recovery"}
 _sample_cache: dict[str, bytes] = {}
 
+# Fixed lines for the CallWale demo video, spoken in Meera's website voice. Fixed text only (no user input).
+AD_LINES = {
+    "1": "A new enquiry just came in. Most businesses call back hours later. I can call within minutes.",
+    "2": "I speak Hindi, English and Marathi, and I answer only from facts you have approved.",
+    "3": "When someone is ready, I request a visit or a callback, and your team confirms it.",
+    "4": "Every call is logged with the full conversation, so you always know what happened.",
+    "5": "CallWale AI. Book a demo at callwale dot com.",
+}
+_ad_cache: dict[str, bytes] = {}
+
+
+@app.get("/voice-ad/{n}.wav")
+async def voice_ad(n: str):
+    import base64
+    import httpx
+    from fastapi import Response
+
+    if n not in AD_LINES:
+        raise HTTPException(status_code=404, detail="Unknown line")
+    if n not in _ad_cache:
+        if not settings.sarvam_api_key:
+            raise HTTPException(status_code=503, detail="Voice is not configured")
+        async with httpx.AsyncClient(timeout=45) as client:
+            r = await client.post(
+                "https://api.sarvam.ai/text-to-speech",
+                headers={"api-subscription-key": settings.sarvam_api_key},
+                json={"text": AD_LINES[n], "target_language_code": "en-IN", "speaker": SAMPLE_VOICES["meera"], "model": "bulbul:v4-flash"},
+            )
+        if r.status_code != 200:
+            logger.error("Voice ad {} failed: Sarvam answered {} {}", n, r.status_code, r.text[:300])
+            raise HTTPException(status_code=502, detail="Could not generate the line")
+        _ad_cache[n] = base64.b64decode(r.json()["audios"][0])
+    return Response(content=_ad_cache[n], media_type="audio/wav", headers={"Cache-Control": "public, max-age=3600"})
+
 
 @app.get("/voice-sample/{key}.wav")
 async def voice_sample(key: str):
