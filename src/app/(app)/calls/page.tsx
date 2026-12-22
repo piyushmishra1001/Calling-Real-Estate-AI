@@ -1,20 +1,23 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, PageHeader, words } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, Pager, words } from "@/components/ui";
 import { dt } from "@/lib/format";
 
 type Outcome = { outcome?: string; end_reason?: string; callback_requested?: { preferred_time?: string } | null; visit_requested?: { preferred_time?: string } | null } | null;
 
 /** Every call the AI agent made for this business: who, when, how long, what happened. Customers never need to ask us. */
-export default async function CallLogPage() {
+const PAGE = 20;
+
+export default async function CallLogPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireRole("partner_admin", "partner_employee");
+  const page = Math.max(1, Number((await searchParams).page) || 1);
   const supabase = await createClient();
-  const { data: calls } = await supabase
+  const { data: calls, count } = await supabase
     .from("calls")
-    .select("id, started_at, duration_seconds, provider, status, connected, outcome, leads(id, name, phone), projects(name)")
+    .select("id, started_at, duration_seconds, provider, status, connected, outcome, leads(id, name, phone), projects(name)", { count: "exact" })
     .order("started_at", { ascending: false })
-    .limit(300);
+    .range((page - 1) * PAGE, page * PAGE - 1);
   const rows = calls ?? [];
   return (
     <>
@@ -33,10 +36,10 @@ export default async function CallLogPage() {
                   return (
                     <tr key={c.id}>
                       <td className="whitespace-nowrap">{dt(c.started_at)}</td>
-                      <td><Link href={`/leads/${lead?.id}`} className="font-medium text-[var(--brand)]">{lead?.name}</Link><div className="text-xs text-slate-500">{lead?.phone}</div></td>
+                      <td><Link href={`/leads/${lead?.id}`} className="font-medium text-[var(--brand)]">{lead?.name}</Link><span className="t-sub">{lead?.phone}</span></td>
                       <td>{proj?.name}</td>
                       <td className="whitespace-nowrap">{c.duration_seconds}s</td>
-                      <td><Badge tone={c.connected ? "green" : "slate"}>{c.provider === "browser_test" ? "Practice" : c.connected ? "Spoke" : words(c.status)}</Badge>{o?.outcome && <div className="mt-1 text-xs text-slate-500">{words(o.outcome)}</div>}</td>
+                      <td className="badge-cell"><Badge tone={c.connected ? "green" : "slate"}>{c.provider === "browser_test" ? "Practice" : c.connected ? "Spoke" : words(c.status)}</Badge>{o?.outcome && <span className="t-sub">{words(o.outcome)}</span>}</td>
                       <td>{next}</td>
                       <td><Link href={`/calls/${c.id}`} className="text-[var(--brand)]">Open</Link></td>
                     </tr>
@@ -47,6 +50,7 @@ export default async function CallLogPage() {
           </div>
         )}
       </Card>
+      <Pager page={page} pageSize={PAGE} total={count ?? 0} href={(p) => `/calls?page=${p}`} />
     </>
   );
 }

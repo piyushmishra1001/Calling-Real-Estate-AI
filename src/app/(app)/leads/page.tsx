@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, PageHeader, btn, btnGhost, input, LEAD_TONE, words } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, Pager, btn, btnGhost, input, LEAD_TONE, words } from "@/components/ui";
 import { daysAgoIso, dt } from "@/lib/format";
 import { BAND_LABEL, BAND_TONE, scoreLead, strongestVisitStatus } from "@/lib/insights/score";
 import { bulkAssign } from "./actions";
 
-const PAGE = 50;
+const PAGE = 20;
 const STATUSES = ["new", "queued", "calling", "connected", "interested", "callback_requested", "visit_requested", "visit_confirmed", "visit_attended", "not_interested", "wrong_number", "do_not_contact"];
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ [k: string]: string | string[] | undefined }> }) {
@@ -69,7 +69,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </div>
         ) : undefined}
       />
-      <form className="mb-4 grid gap-2 sm:flex sm:flex-wrap">
+      <form className="mb-5 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
         <input name="q" defaultValue={q} placeholder="Search by name or phone" className={input + " sm:max-w-xs"} />
         <select name="status" defaultValue={status} className={input + " sm:max-w-[12rem]"}>
           <option value="">Any status</option>
@@ -104,9 +104,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                   return (
                     <tr key={l.id} className="border-t border-[var(--border-subtle)] hover:bg-[var(--surface-sunken)]">
                       {isAdmin && <td className="py-3 pr-2 !hidden sm:!table-cell"><input type="checkbox" name="ids" value={l.id} aria-label={`Select ${l.name}`} /></td>}
-                      <td className="py-3 pr-4"><Link href={`/leads/${l.id}`} className="block font-medium text-[var(--text-title)] hover:text-[var(--brand-accent)]">{l.name}</Link><span className="text-xs text-slate-500">{l.phone}</span></td>
-                      <td data-label="Priority" className="py-3 pr-4">{r.band === "excluded" ? <span className="text-slate-400">—</span> : <span title={r.reasons.map((x) => `${x.label}: ${x.points}/${x.max}`).join("\n")}><Badge tone={BAND_TONE[r.band]}>{BAND_LABEL[r.band]}</Badge></span>}</td>
-                      <td data-label="Where they are" className="py-3 pr-4"><Badge tone={LEAD_TONE[l.status] ?? "slate"}>{words(l.status)}</Badge></td>
+                      <td className="py-3 pr-4"><Link href={`/leads/${l.id}`} className="block font-medium text-[var(--text-title)] hover:text-[var(--brand-accent)]">{l.name}</Link><span className="t-sub">{l.phone}</span></td>
+                      <td data-label="Priority" className="py-3 pr-4 badge-cell">{r.band === "excluded" ? <span className="text-slate-400">—</span> : <span title={r.reasons.map((x) => `${x.label}: ${x.points}/${x.max}`).join("\n")}><Badge tone={BAND_TONE[r.band]}>{BAND_LABEL[r.band]}</Badge></span>}</td>
+                      <td data-label="Where they are" className="py-3 pr-4 badge-cell"><Badge tone={LEAD_TONE[l.status] ?? "slate"}>{words(l.status)}</Badge></td>
                       <td data-label="Looked after by" className="py-3 pr-4 text-slate-600">{owner?.full_name ?? owner?.email ?? "No one yet"}</td>
                       <td data-label="Next follow-up" className="py-3 text-slate-600">{dt(l.next_follow_up_at)}</td>
                     </tr>
@@ -118,13 +118,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </form>
         )}
       </Card>
-      <div className="mt-3 flex items-center justify-between text-sm text-slate-600">
-        <span>{total} {total === 1 ? "lead" : "leads"}</span>
-        <span className="flex gap-2">
-          {page > 1 && <Link className={btnGhost} href={`/leads?${qs(page - 1)}`}>Previous</Link>}
-          {page * PAGE < total && <Link className={btnGhost} href={`/leads?${qs(page + 1)}`}>Next</Link>}
-        </span>
-      </div>
+      <Pager page={page} pageSize={PAGE} total={total} href={(p) => `/leads?${qs(p)}`} />
     </>
   );
 }

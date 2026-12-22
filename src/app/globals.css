@@ -141,3 +141,36 @@ main table thead th:last-child { border-top-right-radius: 10px; }
 /* A form row with a button next to its fields: the button lines up with the inputs, not the labels. */
 main form.flex.items-center { align-items: center; }
 main :is(h1, h2, h3) { text-wrap: balance; }
+
+/* ── One type scale for the whole app ───────────────────────────────────────────────────────────────
+   Page title 28/36 (32/40 on desktop) · Section title 18/26 · Item title 16/24 · Body 15/24 ·
+   Small 14/20 · Caption 13/18. Pages pick a role; they never pick a size. Unlayered so it replaces the
+   one-off text-xs / text-sm / text-base sizes older pages used. */
+main { font-size: 15px; line-height: 24px; }
+main h1, main .t-h1 { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.018em; }
+main h2, main .t-h2 { font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.008em; }
+main h3, main .t-h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
+main .t-body { font-size: 15px; line-height: 24px; }
+main .t-small, main .text-sm { font-size: 14px; line-height: 20px; }
+main .t-caption, main .text-xs { font-size: 13px; line-height: 18px; }
+main .text-base { font-size: 15px; line-height: 24px; }
+main .t-muted { color: var(--text-body); }
+@media (min-width: 640px) { main h1, main .t-h1 { font-size: 32px; line-height: 40px; } }
+/* Table cells follow the Small role; second lines (phone, notes) follow Caption. */
+main table td, main table th { font-size: 14px; line-height: 20px; }
+main table th { font-size: 12px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+main table td .t-sub { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text-body); }
+/* Long text wraps inside its box instead of pushing the layout. */
+main td, main li, main p, main .t-wrap { overflow-wrap: anywhere; }
+main table td { vertical-align: top; }
+main table td:has(.badge-cell), main table td[data-center] { vertical-align: middle; }
+/* Matching boxes: stat tiles and cards in one row share one height and one padding. */
+main .tile-row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: stretch; }
+main .tile { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--v-surface); padding: 20px; }
+main .tile .tile-label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text-body); }
+main .tile .tile-value { font-size: 26px; line-height: 34px; font-weight: 600; letter-spacing: -0.012em; color: var(--text-title); }
+main .tile .tile-hint { font-size: 13px; line-height: 18px; color: var(--text-body); }
+/* Drop zone for file uploads */
+.dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface-sunken); padding: 28px 16px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+.dropzone:hover, .dropzone[data-over="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.dropzone[data-filled="true"] { border-style: solid; border-color: var(--brand); background: var(--brand-soft); }

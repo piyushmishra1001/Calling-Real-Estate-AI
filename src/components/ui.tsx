@@ -16,7 +16,7 @@ export function Card({ title, children, action }: { title?: string; children: Re
     <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)]">
       {(title || action) && (
         <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-          <h2 className="text-[15px] font-semibold text-[var(--text-title)]">{title}</h2>
+          <h2 className="t-h2 text-[var(--text-title)]">{title}</h2>
           {action}
         </header>
       )}
@@ -53,10 +53,10 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "red" | 
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
-        <h1 className="font-[family-name:var(--v-display)] text-[28px] font-semibold leading-9 tracking-tight text-[var(--text-title)] sm:text-[36px] sm:leading-[44px]">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-[60ch] text-[15px] text-[var(--text-body)]">{subtitle}</p>}
+        <h1 className="t-h1 font-[family-name:var(--v-display)] text-[var(--text-title)]">{title}</h1>
+        {subtitle && <p className="t-body mt-1 max-w-[62ch] text-[var(--text-body)]">{subtitle}</p>}
       </div>
       {actions}
     </div>
@@ -93,3 +93,38 @@ const WORDS: Record<string, string> = {
   granted: "Given", unknown: "Not recorded", revoked: "Withdrawn",
 };
 export const words = (s: string | null | undefined) => (s == null || s === "" ? "—" : WORDS[s] ?? pretty(s));
+
+/** A summary tile. Tiles in one `.tile-row` share a height, padding and type sizes. */
+export function Tile({ label: l, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+  return (
+    <div className="tile">
+      <div className="tile-label">{l}</div>
+      <div className="tile-value figure">{value}</div>
+      {hint && <div className="tile-hint">{hint}</div>}
+    </div>
+  );
+}
+
+/** Page numbers under a long list. `href(p)` builds the link for page p. */
+export function Pager({ page, pageSize, total, href }: { page: number; pageSize: number; total: number; href: (p: number) => string }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (total === 0) return null;
+  const from = (page - 1) * pageSize + 1, to = Math.min(total, page * pageSize);
+  const nums: (number | "…")[] = [];
+  for (let n = 1; n <= pages; n++) if (n === 1 || n === pages || Math.abs(n - page) <= 1) nums.push(n); else if (nums[nums.length - 1] !== "…") nums.push("…");
+  const cell = "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium";
+  return (
+    <nav aria-label="Pages" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-[var(--text-body)]">Showing {from.toLocaleString("en-IN")}–{to.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")}</p>
+      {pages > 1 && (
+        <div className="flex flex-wrap items-center gap-1">
+          {page > 1 ? <a href={href(page - 1)} className={`${cell} border border-[var(--border-default)] bg-white text-[var(--text-title)] hover:bg-[var(--surface-sunken)]`}>Previous</a> : <span className={`${cell} border border-[var(--border-subtle)] text-[var(--text-disabled)]`}>Previous</span>}
+          {nums.map((n, i) => n === "…" ? <span key={`e${i}`} className={`${cell} text-[var(--text-body)]`}>…</span> : n === page
+            ? <span key={n} aria-current="page" className={`${cell} bg-[var(--brand)] text-[var(--brand-ink,#fff)]`}>{n}</span>
+            : <a key={n} href={href(n)} className={`${cell} text-[var(--text-title)] hover:bg-[var(--surface-sunken)]`}>{n}</a>)}
+          {page < pages ? <a href={href(page + 1)} className={`${cell} border border-[var(--border-default)] bg-white text-[var(--text-title)] hover:bg-[var(--surface-sunken)]`}>Next</a> : <span className={`${cell} border border-[var(--border-subtle)] text-[var(--text-disabled)]`}>Next</span>}
+        </div>
+      )}
+    </nav>
+  );
+}

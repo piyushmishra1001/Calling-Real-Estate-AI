@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Notice, PageHeader } from "@/components/ui";
+import { Notice, PageHeader, Tile } from "@/components/ui";
 import { RunFlow, type RunProject } from "@/components/run-flow";
 import { consentRequired } from "@/lib/campaign-safety";
 import { INDUSTRIES, industryOf } from "@/lib/product-industries";
@@ -38,10 +38,10 @@ export default async function RunPage() {
   return (
     <>
       <PageHeader title="Start calling" subtitle="Four steps: pick a project, add your leads, choose an agent, start. Your agent calls only people who agreed to be contacted." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-[14px] border border-[var(--border-subtle)] bg-white p-4"><div className="text-xs font-medium text-slate-500">Talktime left</div><div className="mt-1 text-2xl font-semibold">{left === null ? "Not set up" : `${left.toLocaleString("en-IN")} min`}</div><div className="text-xs text-slate-500">Balance {paiseToInr(bal)}{price ? ` · ${paiseToInr(price)}/min` : ""}. <Link className="underline" href="/billing">Billing</Link></div></div>
-        <div className="rounded-[14px] border border-[var(--border-subtle)] bg-white p-4"><div className="text-xs font-medium text-slate-500">Phone line</div><div className="mt-1 text-2xl font-semibold">{telOk ? "Ready" : "Being set up"}</div><div className="text-xs text-slate-500">{telOk ? "Your calling number is verified." : "Calls start once your number is verified by our team."}</div></div>
-        <div className="rounded-[14px] border border-[var(--border-subtle)] bg-white p-4"><div className="text-xs font-medium text-slate-500">Industries enabled for calling</div><div className="mt-1 text-2xl font-semibold">{industryCallingAllowed() ? "All" : "Real estate"}</div><div className="text-xs text-slate-500">{industryCallingAllowed() ? "Other industries are switched on." : "Others can be set up and tested in the browser now."}</div></div>
+      <div className="tile-row mb-5">
+        <Tile label="Talktime left" value={left === null ? "Not set up" : `${left.toLocaleString("en-IN")} min`} hint={<>Balance {paiseToInr(bal)}{price ? ` · ${paiseToInr(price)}/min` : ""}. <Link className="underline" href="/billing">Billing</Link></>} />
+        <Tile label="Phone line" value={telOk ? "Ready" : "Being set up"} hint={telOk ? "Your calling number is verified." : "Calls start once your number is verified by our team."} />
+        <Tile label="Industries enabled for calling" value={industryCallingAllowed() ? "All" : "Real estate"} hint={industryCallingAllowed() ? "Other industries are switched on." : "Others can be set up and tested in the browser now."} />
       </div>
       {left !== null && left <= 0 && <div className="mb-4"><Notice tone="red">Your talktime is used up. Add credits on the Billing page to continue.</Notice></div>}
       <RunFlow projects={list} industries={INDUSTRIES.map(([id, label]) => ({ id, label }))} />

@@ -5,8 +5,9 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseLeadCsv, type ImportResult } from "@/lib/csv-import";
 import { Notice, btn, btnGhost, input, label } from "./ui";
+import { FileDrop } from "./file-drop";
 import { importLeads } from "@/app/(app)/leads/actions";
-import { addProjectInline, startCalling, type RunState } from "@/app/(app)/run/actions";
+import { addProjectInline, startCalling, startCarrierTestCall, type RunState, type TestCallState } from "@/app/(app)/run/actions";
 
 export type RunProject = { id: string; name: string; industry: string; agent: "riya" | "arjun" | "meera"; leads: number; callable: number; noConsent: number };
 
@@ -18,8 +19,8 @@ const AGENT_CARDS = [
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-[14px] border border-[var(--border-subtle)] bg-white p-5">
-      <h2 className="mb-4 flex items-center gap-3 text-base font-semibold"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--brand-soft)] text-sm text-[var(--brand)]">{n}</span>{title}</h2>
+    <section className="rounded-xl border border-[var(--border-subtle)] bg-white p-5 sm:p-6">
+      <h2 className="mb-4 flex items-center gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)]">{n}</span>{title}</h2>
       {children}
     </section>
   );
@@ -40,6 +41,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
   const [importMsg, setImportMsg] = useState<{ tone: "green" | "red"; text: string } | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [state, action, pending] = useActionState<RunState, FormData>(startCalling, undefined);
+  const [testState, testAction, testPending] = useActionState<TestCallState, FormData>(startCarrierTestCall, undefined);
 
   const p = list.find((x) => x.id === pid);
   const agent = (p && agentPick[p.id]) || p?.agent || "riya";
@@ -109,9 +111,9 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
         {!p ? <p className="text-sm text-slate-500">Choose a project first.</p> : (
           <div className="space-y-3">
             <p className="text-sm text-slate-600"><strong>{p.leads.toLocaleString("en-IN")}</strong> leads in this project, <strong>{p.callable.toLocaleString("en-IN")}</strong> ready to call{p.noConsent > 0 ? <> · {p.noConsent} marked do-not-call</> : null}.</p>
-            <div><label className={label} htmlFor="csvf">Upload a CSV</label>
-              <input id="csvf" type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} className="block text-sm" />
-              <p className="mt-1 text-xs text-slate-500">Needs Name and Phone. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="underline" href="/integrations">Integrations</Link>.</p></div>
+            <div><span className={label}>Upload a CSV</span>
+              <FileDrop id="csvf" fileName={fileName} onFile={onFile} hint="Up to 5,000 rows" />
+              <p className="mt-2 text-xs text-slate-500">Needs Name and Phone. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="underline" href="/integrations">Integrations</Link>.</p></div>
             {preview && !preview.fatal && <Notice tone="blue">{fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} without a consent note.</Notice>}
             {preview?.fatal && <Notice tone="red">{preview.fatal}</Notice>}
             {importMsg && <Notice tone={importMsg.tone}>{importMsg.text}</Notice>}
@@ -150,6 +152,24 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
           </div>
         </Step>
       </form>
+
+      <Step n={5} title="Test with a live call">
+        <form action={testAction} className="space-y-4">
+          <input type="hidden" name="project_id" value={pid} />
+          <Notice tone="blue"><strong>This is a real phone call, connected by the carrier.</strong> It rings the number below through your calling line with the project&rsquo;s agent, exactly as a customer call would. It is not a browser practice call, and it uses talktime like any other call.</Notice>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div><label className={label} htmlFor="tc-phone">Number to call</label><input id="tc-phone" name="phone" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={input} /></div>
+            <div><label className={label} htmlFor="tc-name">Name the agent will use</label><input id="tc-name" name="name" placeholder="Your name" className={input} /></div>
+          </div>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="own_number" className="mt-1" /> This is my own number, or the person has agreed to a test call.</label>
+          {testState?.error && <Notice tone="red">{testState.error}</Notice>}
+          {testState?.message && <Notice tone="green">{testState.message}</Notice>}
+          <div className="flex flex-wrap items-center gap-3">
+            <button className={btn} disabled={testPending || !p}>{testPending ? "Starting the call…" : "Call me now"}</button>
+            {!p && <span className="text-sm text-[var(--text-body)]">Choose a project first.</span>}
+          </div>
+        </form>
+      </Step>
     </div>
   );
 }

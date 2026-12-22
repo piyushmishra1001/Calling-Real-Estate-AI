@@ -1,6 +1,6 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, Notice, PageHeader } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, Tile } from "@/components/ui";
 import { TopupForm } from "@/components/topup-form";
 import { dt } from "@/lib/format";
 import { minutesLeft, paiseToInr } from "@/lib/wallet";
@@ -23,7 +23,7 @@ export default async function BillingPage() {
   if (error) return <Notice tone="amber">Billing is not set up yet. Please contact support.</Notice>;
   const bal = Number(w?.balance_paise ?? 0), price = Number(w?.price_per_min_paise ?? 0), low = Number(w?.low_balance_paise ?? 0);
   const left = minutesLeft(bal, price);
-  const spent = -(monthCharges ?? []).reduce((a, r) => a + Number(r.amount_paise), 0);
+  const spent = Math.max(0, -(monthCharges ?? []).reduce((a, r) => a + Number(r.amount_paise), 0));
 
   const perDay = new Map<string, number>();
   for (const c of calls ?? []) if (c.provider !== "browser_test") perDay.set(istDay(c.started_at), (perDay.get(istDay(c.started_at)) ?? 0) + c.duration_seconds / 60);
@@ -38,10 +38,10 @@ export default async function BillingPage() {
       <PageHeader title="Billing" subtitle="Prepaid talktime. You pay per second of answered calls (15 seconds or more) at your rate. Practice calls in the browser are billed the same way." />
       {w?.enforced && bal < price && <div className="mb-4"><Notice tone="red">Your talktime is used up, so AI calling is paused. Add credits to continue.</Notice></div>}
       {lowNow && <div className="mb-4"><Notice tone="amber">Your balance is running low. Add credits so calling is not interrupted.</Notice></div>}
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-[14px] border border-[var(--border-subtle)] bg-white p-5 sm:col-span-2"><div className="text-xs font-medium text-slate-500">Talktime remaining</div><div className="mt-1 text-4xl font-semibold tracking-tight">{left === null ? "Not set up" : <>{left.toLocaleString("en-IN")} <span className="text-lg font-normal text-slate-500">minutes</span></>}</div><div className="mt-1 text-sm text-slate-500">Credit balance {paiseToInr(bal)}{price ? ` at ${paiseToInr(price)} per minute` : ". Your per-minute rate is set by your account manager."}</div></div>
-        <div className="rounded-[14px] border border-[var(--border-subtle)] bg-white p-5"><div className="text-xs font-medium text-slate-500">Spent this month</div><div className="mt-1 text-2xl font-semibold">{paiseToInr(spent)}</div></div>
-        <div className="rounded-[14px] border border-[var(--border-subtle)] bg-white p-5"><div className="text-xs font-medium text-slate-500">Talk time, last {DAYS} days</div><div className="mt-1 text-2xl font-semibold">{totalMin.toFixed(1)} min</div></div>
+      <div className="tile-row mb-5">
+        <Tile label="Talktime remaining" value={left === null ? "Not set up" : <>{left.toLocaleString("en-IN")} min</>} hint={<>Credit balance {paiseToInr(bal)}{price ? ` at ${paiseToInr(price)} per minute` : ". Your per-minute rate is set by your account manager."}</>} />
+        <Tile label="Spent this month" value={paiseToInr(spent)} />
+        <Tile label={`Talk time, last ${DAYS} days`} value={`${totalMin.toFixed(1)} min`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">

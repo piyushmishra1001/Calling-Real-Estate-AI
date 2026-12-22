@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { parseLeadCsv, type ImportResult } from "@/lib/csv-import";
 import { Badge, Card, Notice, btn, input, label } from "./ui";
+import { FileDrop } from "./file-drop";
 import { importLeads, type ImportState } from "@/app/(app)/leads/actions";
 
 type Opt = { id: string; name: string };
@@ -24,7 +25,7 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
   return (
     <div className="space-y-4">
       <Card>
-        <form action={action} className="space-y-4">
+        <form action={action} className="space-y-5">
           <input type="hidden" name="csv" value={csv} />
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -44,9 +45,9 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
             </div>
           </div>
           <div>
-            <label className={label} htmlFor="file">CSV file</label>
-            <input id="file" type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} className="block text-sm" />
-            <p className="mt-1 text-xs text-slate-500">Columns: Name and Phone are required. Optional: Email, Source, Type, Configuration, Location, Budget, Timeline, Consent. Up to 5,000 rows.</p>
+            <span className={label}>CSV file</span>
+            <FileDrop id="file" fileName={fileName} onFile={onFile} hint="Up to 5,000 rows" />
+            <p className="mt-2 text-xs text-[var(--text-body)]">Name and Phone are required. Optional columns: Email, Source, Type, Configuration, Location, Budget, Timeline, Consent.</p>
           </div>
           {preview && !preview.fatal && (
             <Notice tone="blue">
@@ -56,7 +57,7 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
           )}
           {preview?.fatal && <Notice tone="red">{preview.fatal}</Notice>}
           {state && "error" in state && <Notice tone="red">{state.error}</Notice>}
-          <button className={btn} disabled={pending || !csv || !!preview?.fatal}>{pending ? "Importing…" : "Import leads"}</button>
+          <div className="flex flex-wrap items-center gap-3"><button className={btn} disabled={pending || !csv || !!preview?.fatal}>{pending ? "Importing…" : "Import leads"}</button>{!csv && <span className="text-sm text-[var(--text-body)]">Choose a CSV file to continue.</span>}</div>
         </form>
       </Card>
 
