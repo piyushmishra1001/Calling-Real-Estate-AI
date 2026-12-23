@@ -24,6 +24,7 @@ export default async function BillingPage() {
   const bal = Number(w?.balance_paise ?? 0), price = Number(w?.price_per_min_paise ?? 0), low = Number(w?.low_balance_paise ?? 0);
   const left = minutesLeft(bal, price);
   const spent = Math.max(0, -(monthCharges ?? []).reduce((a, r) => a + Number(r.amount_paise), 0));
+  const spentCalls = (monthCharges ?? []).length;
 
   const perDay = new Map<string, number>();
   for (const c of calls ?? []) if (c.provider !== "browser_test") perDay.set(istDay(c.started_at), (perDay.get(istDay(c.started_at)) ?? 0) + c.duration_seconds / 60);
@@ -36,12 +37,13 @@ export default async function BillingPage() {
   return (
     <>
       <PageHeader title="Billing" subtitle="Prepaid talktime. You pay per second of answered calls (15 seconds or more) at your rate. Practice calls in the browser are billed the same way." />
+      {!price && <div className="mb-3"><Notice tone="amber">No per-minute rate is set on this account, so calls are not being deducted from your balance. Ask your account manager to set the rate.</Notice></div>}
       {w?.enforced && bal < price && <div className="mb-4"><Notice tone="red">Your talktime is used up, so AI calling is paused. Add credits to continue.</Notice></div>}
       {lowNow && <div className="mb-4"><Notice tone="amber">Your balance is running low. Add credits so calling is not interrupted.</Notice></div>}
       <div className="tile-row mb-3">
         <Tile label="Talktime remaining" value={left === null ? "Not set up" : <>{left.toLocaleString("en-IN")} min</>} hint={<>Credit balance {paiseToInr(bal)}{price ? ` at ${paiseToInr(price)} per minute` : ". Your per-minute rate is set by your account manager."}</>} />
-        <Tile label="Spent this month" value={paiseToInr(spent)} />
-        <Tile label={`Talk time, last ${DAYS} days`} value={`${totalMin.toFixed(1)} min`} />
+        <Tile label="Spent this month" value={paiseToInr(spent)} hint={price ? `${spentCalls} charged call${spentCalls === 1 ? "" : "s"}` : "No rate is set, so calls are not being charged"} />
+        <Tile label={`Talk time, last ${DAYS} days`} value={`${totalMin.toFixed(1)} min`} hint={price ? undefined : "Used, but not charged until a rate is set"} />
       </div>
 
       <div className="grid items-stretch gap-4 lg:grid-cols-5">

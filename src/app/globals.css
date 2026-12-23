@@ -106,6 +106,9 @@ table td { padding: 12px; vertical-align: middle; }
 table tbody tr { border-top: 1px solid var(--border-subtle); }
 table tbody tr:first-child { border-top: 0; }
 table tbody tr:hover td { background: var(--surface-sunken); }
+/* Header and cells of one column must line up: the plain th rule above would otherwise beat the text-right / text-center utilities. */
+main table :is(th, td).text-right { text-align: right; font-variant-numeric: tabular-nums; }
+main table :is(th, td).text-center { text-align: center; }
 
 /* Links inside content */
 main a:not([class*="rounded"]):hover { text-decoration: underline; text-underline-offset: 3px; }
