@@ -23,3 +23,6 @@ export const GATE_MESSAGES: Record<string, string> = {
 
 /** Minutes of calling a balance buys at a price, rounded down. */
 export const minutesLeft = (balancePaise: number, pricePaise: number) => (pricePaise > 0 ? Math.max(0, Math.floor(balancePaise / pricePaise)) : null);
+
+/** "₹5" for a whole-rupee rate, "₹4.50" otherwise: the per-minute price as a person would say it. */
+export const rateInr = (paise: number) => paiseToInr(paise, paise % 100 === 0 ? 0 : 2);

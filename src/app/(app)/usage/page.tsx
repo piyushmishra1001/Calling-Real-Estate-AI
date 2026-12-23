@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { Card, Empty, Notice, PageHeader, Stat, Tile } from "@/components/ui";
 import { inr, num, pct } from "@/lib/format";
-import { paiseToInr } from "@/lib/wallet";
+import { paiseToInr, rateInr } from "@/lib/wallet";
 import { GRACE_SECONDS, SHORT_CALL_ALERT_SHARE, priceFloor, summariseUsage } from "@/lib/usage";
 
 function monthRange(m?: string) {
@@ -90,7 +90,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
               <Tile label="Minutes used" value={u.billableMinutes.toFixed(1)} hint={`${num(u.billable)} answered calls of ${GRACE_SECONDS} s or more`} />
               <Tile label="Charged this month" value={paiseToInr(billed.total)} hint={billed.rate ? `${num(billed.calls)} charged call${billed.calls === 1 ? "" : "s"}, taken from your balance` : "Not charged: no rate is set"} />
               <Tile label="Minutes charged" value={(billed.seconds / 60).toFixed(1)} hint={`${(billed.practiceSeconds / 60).toFixed(1)} min practice · ${paiseToInr(billed.practiceTotal)}`} />
-              <Tile label="Your rate" value={billed.rate ? `${paiseToInr(billed.rate)} / min` : "Not set"} hint="per second of answered calls" />
+              <Tile label="Your rate" value={billed.rate ? `${rateInr(billed.rate)} per min` : "Not set"} hint="charged per second" />
             </div>
             <p className="mt-3 text-xs text-slate-500">Every charge is listed on the Billing page with your running balance.</p>
           </Card>
