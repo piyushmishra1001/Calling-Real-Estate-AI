@@ -1,4 +1,4 @@
-/** Billing rule: a connected call under 15 seconds is free; from 15 seconds up the whole call is billed per second. */
+/** Billing rule: a connected call under 15 seconds is free; from 15 seconds up the call is billed in 30-second steps (33 s is billed as 60 s). */
 export const GRACE_SECONDS = 15;
 export const SHORT_CALL_ALERT_SHARE = 0.3; // flag a customer when over 30% of connected calls are free
 export const SHORT_CALL_ALERT_MIN_CALLS = 10; // ...but only once there are enough calls to mean something

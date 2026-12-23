@@ -44,7 +44,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
     ]);
     billed.rate = Number(w?.price_per_min_paise ?? 0);
     for (const c of charges ?? []) {
-      const paise = -Number(c.amount_paise), sec = Number(/(\d+)s at/.exec(c.note ?? "")?.[1] ?? 0), practice = (c.note ?? "").startsWith("Practice");
+      const paise = -Number(c.amount_paise), sec = Number(/billed (\d+)s/.exec(c.note ?? "")?.[1] ?? /(\d+)s at/.exec(c.note ?? "")?.[1] ?? 0), practice = (c.note ?? "").startsWith("Practice");
       billed.total += paise; billed.seconds += sec; billed.calls += 1;
       if (practice) { billed.practiceTotal += paise; billed.practiceSeconds += sec; }
     }
@@ -54,7 +54,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Usage and billing"
-        subtitle={isAdmin ? `${r.label}. Our costs, across all clients. Only answered calls of ${GRACE_SECONDS} seconds or more are billed to clients; practice calls are billed too.` : `${r.label}. You are billed per second at your rate for answered calls of ${GRACE_SECONDS} seconds or more, including practice calls.`}
+        subtitle={isAdmin ? `${r.label}. Our costs, across all clients. Only answered calls of ${GRACE_SECONDS} seconds or more are billed to clients; practice calls are billed too.` : `${r.label}. You are billed in 30-second steps at your rate for answered calls of ${GRACE_SECONDS} seconds or more, including practice calls.`}
         actions={<div className="flex gap-3 text-sm"><a className="underline" href={`/usage?m=${r.prev}`}>Earlier month</a><a className="underline" href={`/usage?m=${r.next}`}>Later month</a></div>}
       />
       {isAdmin && <div className="mb-3 tile-row"><Tile label="Practice sessions" value={num(u.testCalls)} hint={`${u.testMinutes.toFixed(1)} recorded minutes · billed to the client`} /><Tile label="Awaiting carrier verification" value={num(u.unverifiedConnected)} hint="Not billed until the carrier confirms the duration" /></div>}
@@ -90,7 +90,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
               <Tile label="Minutes used" value={u.billableMinutes.toFixed(1)} hint={`${num(u.billable)} answered calls of ${GRACE_SECONDS} s or more`} />
               <Tile label="Charged this month" value={paiseToInr(billed.total)} hint={billed.rate ? `${num(billed.calls)} charged call${billed.calls === 1 ? "" : "s"}, taken from your balance` : "Not charged: no rate is set"} />
               <Tile label="Minutes charged" value={(billed.seconds / 60).toFixed(1)} hint={`${(billed.practiceSeconds / 60).toFixed(1)} min practice · ${paiseToInr(billed.practiceTotal)}`} />
-              <Tile label="Your rate" value={billed.rate ? `${rateInr(billed.rate)} per min` : "Not set"} hint="charged per second" />
+              <Tile label="Your rate" value={billed.rate ? `${rateInr(billed.rate)} per min` : "Not set"} hint="billed in 30-second steps" />
             </div>
             <p className="mt-3 text-xs text-slate-500">Every charge is listed on the Billing page with your running balance.</p>
           </Card>
