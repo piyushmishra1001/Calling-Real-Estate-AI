@@ -14,6 +14,7 @@ export const MAX_TOPUP_PAISE = 10_000_000_00; // ₹1 crore in one entry: anythi
 export const GATE_MESSAGES: Record<string, string> = {
   insufficient_balance: "Your calling balance is too low to place another call. Please recharge.",
   kill_switch: "Calling is paused platform-wide right now.",
+  no_rate: "No per-minute rate is set on this account yet, so calling is switched off. Ask your account manager to set it.",
   organisation_not_active: "This organisation is not active.",
   no_ai_entitlement: "AI calling has not been enabled for this organisation yet.",
   monthly_limit_reached: "The monthly minute limit has been reached.",
