@@ -4,12 +4,12 @@ import { NextResponse, type NextRequest } from "next/server";
 /** Paths reachable without a session. Everything else requires sign-in. */
 // /api/voice/events has no user session: the voice worker authenticates with an HMAC signature that the route verifies itself.
 // /api/dialer/tick (CRON_SECRET bearer) and /api/telephony/status (per-call HMAC key) are called by machines and verify their own secret.
-const SEO_PATHS = ["/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/icon.svg", "/opengraph-image", "/privacy", "/terms", "/acceptable-use", "/ai-calling", "/ai-voice-agents", "/real-estate", "/lead-qualification", "/appointment-booking"];
+const SEO_PATHS = ["/sitemap.xml", "/robots.txt", "/manifest.webmanifest", "/icon.svg", "/opengraph-image", "/privacy", "/terms", "/acceptable-use", "/ai-calling", "/ai-voice-agents", "/real-estate", "/lead-qualification", "/appointment-booking", "/blog", "/feed.xml", "/llms.txt", "/favicon.ico", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 const PUBLIC = ["/api/v1", "/", "/login", "/forgot-password", "/auth/callback", "/auth/confirm", "/api/voice/events", "/api/voice/session", "/api/dialer/tick", "/api/admin/vobiz-sync", "/api/telephony/status"];
 
 export async function proxy(request: NextRequest) {
   // The demo form is a server action that posts back to whichever public page it is on, so these paths allow any method.
-  if (SEO_PATHS.includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith("/industries/")) return NextResponse.next();
+  if (SEO_PATHS.includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith("/industries/") || request.nextUrl.pathname.startsWith("/blog/")) return NextResponse.next();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {

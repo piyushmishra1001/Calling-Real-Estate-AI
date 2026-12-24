@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { INDUSTRY_PAGES, bySlug } from "@/components/site/industry-pages";
+import { postsForIndustry } from "@/content/blog";
 import { SolutionPage, solutionMetadata, type Solution } from "@/components/site/SolutionPage";
 
 export const dynamicParams = false;
@@ -19,7 +20,7 @@ function toSolution(slug: string): Solution | null {
       { h: "What it will not do", p: i.limits },
     ],
     qa: i.qa,
-    related: [["/", "Home"], ["/ai-voice-agents", "AI voice agents"], ["/lead-qualification", "AI lead qualification"], ["/appointment-booking", "AI appointment requests"], ...INDUSTRY_PAGES.filter((x) => x.slug !== slug).slice(0, 4).map((x): [string, string] => [x.slug === "real-estate" ? "/real-estate" : `/industries/${x.slug}`, x.name])],
+    related: [...postsForIndustry(i.slug).map((p): [string, string] => [`/blog/${p.slug}`, p.title]), ["/", "Home"], ["/ai-voice-agents", "AI voice agents"], ["/lead-qualification", "AI lead qualification"], ["/appointment-booking", "AI appointment requests"], ...INDUSTRY_PAGES.filter((x) => x.slug !== slug).slice(0, 4).map((x): [string, string] => [x.slug === "real-estate" ? "/real-estate" : `/industries/${x.slug}`, x.name])],
   };
 }
 

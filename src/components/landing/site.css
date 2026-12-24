@@ -439,3 +439,32 @@ html.vl-lock{overflow:hidden}
 .vl .vp-playing .vp-note{color:var(--brand)}
 @keyframes vpwave{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}
 @media (prefers-reduced-motion:reduce){.vl .vp-playing .vp-wave i{animation:none}}
+
+/* Blog */
+.vl .post-list{list-style:none;padding:0;display:grid;gap:14px}
+.vl .post-list li a{display:block;padding:20px 22px;border:1px solid var(--brand-line);border-radius:14px;text-decoration:none;background:#fff}
+.vl .post-list li a:hover{border-color:var(--brand)}
+.vl .prose .post-list h2{margin:0 0 6px;font-size:21px;color:var(--ink,#1B2B25)}
+.vl .prose .post-list p{margin:0 0 8px;font-size:15.5px}
+.vl .post-list time,.vl .post-meta{font-size:13.5px;color:var(--muted)}
+.vl .post-meta{margin-top:14px}
+.vl .answer-box{border-left:4px solid var(--brand);background:var(--brand-soft);padding:16px 20px;border-radius:0 12px 12px 0;margin-bottom:24px}
+.vl .answer-box strong{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--brand);margin-bottom:4px}
+.vl .prose .answer-box p{margin:0}
+.vl .toc{font-size:15px;margin-bottom:8px}.vl .toc strong{font-size:14px}
+.vl .prose .toc ul{margin:6px 0 0;gap:4px}.vl .prose .toc li{font-size:15px}
+.vl .prose ol.steps-list{list-style:decimal;padding-left:24px;display:grid;gap:8px;margin-bottom:18px}
+.vl .table-wrap{overflow-x:auto;margin:4px 0 22px}
+.vl .prose table{width:100%;border-collapse:collapse;font-size:15px}
+.vl .prose th,.vl .prose td{padding:10px 12px;border-bottom:1px solid var(--brand-line);text-align:left;vertical-align:top;color:#33423C}
+.vl .prose thead th{background:var(--brand-soft);font-weight:600}
+.vl .prose tbody th{font-weight:600}
+.vl .script{margin:4px 0 22px;border:1px solid var(--brand-line);border-radius:12px;overflow:hidden}
+.vl .script>div{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid var(--brand-line)}
+.vl .script>div:last-child{border-bottom:0}
+.vl .script dt{font-size:13px;font-weight:600;color:var(--brand);padding-top:3px}
+.vl .script dd{margin:0;font-size:16px;line-height:1.6;color:#33423C}
+@media (max-width:560px){.vl .script>div{grid-template-columns:1fr;gap:2px}}
+.vl .prose .faq-item h3{margin-top:20px}
+.vl .prose ul.post-list{list-style:none;padding-left:0}
+.vl .prose th{text-transform:none;letter-spacing:0;font-size:15px;color:#1B2B25}

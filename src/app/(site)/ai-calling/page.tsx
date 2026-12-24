@@ -10,7 +10,7 @@ const S: Solution = {
     { h: "Where it is today", p: "CallWale AI is now onboarding its first customers. Calling availability depends on the telephony and voice services configured for your account, and we agree the workflow and contact list with you before any call is placed." },
   ],
   qa: [["Is this a robocall system?", "It is not a recorded robocall. It holds a two-way conversation, stops when asked, and only calls leads you have the right to contact. Under TRAI rules an AI voice call is still an automated call, so its use must be declared to the telecom operator in advance."], ["Which languages are supported?", "English and Hindi today. More Indian languages are coming soon."], ["How is it priced?", "Per minute of connected call from a prepaid balance. We share the current rate in the demo."]],
-  related: [["/","Home"],["/ai-calling","AI calling software for businesses in India"],["/ai-voice-agents","AI voice agents for sales teams"],["/real-estate","AI calling for real estate"],["/lead-qualification","AI lead qualification"],["/appointment-booking","AI appointment requests"]]
+  related: [["/blog/what-is-ai-calling","What is AI calling? A plain guide"],["/blog/trai-rules-ai-calling","TRAI rules for AI calling in India"],["/","Home"],["/ai-calling","AI calling software for businesses in India"],["/ai-voice-agents","AI voice agents for sales teams"],["/real-estate","AI calling for real estate"],["/lead-qualification","AI lead qualification"],["/appointment-booking","AI appointment requests"]]
 };
 
 export const metadata = solutionMetadata(S);
