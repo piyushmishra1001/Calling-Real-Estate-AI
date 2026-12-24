@@ -84,7 +84,7 @@ async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admi
   const rows: Row[] = [];
   for (const t of tasks.data ?? []) {
     const l = one(t.leads as { id: string; name: string } | { id: string; name: string }[] | null);
-    if (l) rows.push({ key: `t${t.id}`, icon: "ri-phone-line", title: `Call back ${l.name}`, href: `/leads/${l.id}`, chip: <Badge tone="amber">{dt(t.due_at)}</Badge> });
+    if (l) rows.push({ key: `t${t.id}`, icon: "ri-phone-line", title: `Call back ${l.name}`, href: `/leads/${l.id}`, chip: t.due_at ? <Badge tone="amber">{dt(t.due_at)}</Badge> : <Badge tone="slate">No time set</Badge> });
   }
   for (const v of visits.data ?? []) {
     const l = one(v.leads as { id: string; name: string } | { id: string; name: string }[] | null);
@@ -168,11 +168,18 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
   const supabase = await createClient();
   const [{ data: st, error }, { data: employees }, { data: campaigns }, { data: leadRows }] = await Promise.all([
     supabase.rpc("partner_stats", { p_org: orgId }),
-    supabase.from("profiles").select("id, full_name, email").eq("role", "partner_employee"),
+    supabase.from("profiles").select("id, full_name, email, role").in("role", ["partner_admin", "partner_employee"]),
     supabase.from("campaigns").select("id, name, status").order("created_at", { ascending: false }).limit(5),
     supabase.from("leads").select("assigned_to, status"),
   ]);
   const { data: level } = await supabase.rpc("usage_alert_level", { p_org: orgId });
+  const mStart = new Date(); mStart.setUTCDate(1); mStart.setUTCHours(0, 0, 0, 0);
+  const [{ data: charges }, { count: visitsBooked }, { count: answeredCalls }] = await Promise.all([
+    supabase.from("wallet_ledger").select("amount_paise").eq("org_id", orgId).eq("kind", "call_charge").gte("created_at", mStart.toISOString()).limit(20_000),
+    supabase.from("site_visits").select("id", { count: "exact", head: true }).in("status", ["requested", "pending_confirmation", "confirmed", "attended"]).gte("created_at", mStart.toISOString()),
+    supabase.from("calls").select("id", { count: "exact", head: true }).eq("connected", true).neq("provider", "browser_test").gte("started_at", mStart.toISOString()),
+  ]);
+  const chargedInr = Math.max(0, -(charges ?? []).reduce((a, r) => a + Number(r.amount_paise), 0)) / 100;
   if (error || !st) return <Notice tone="amber">We could not load your home page just now. Please refresh in a minute.</Notice>;
 
   const used = Number(st.minutes_used);
@@ -219,12 +226,12 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
           ) : <p className="text-sm text-[var(--text-body)]">Your plan does not include AI calling minutes yet.</p>}
         </Card>}
         <Card title="Your team">
-          {byEmployee.size === 0 ? <Empty>No leads are assigned to your team yet. <Link href="/leads" className="font-medium text-[var(--brand)] underline">Click here to assign leads</Link>.</Empty> : (
+          {(employees ?? []).length === 0 ? <Empty>No team members yet. <Link href="/team" className="font-medium text-[var(--brand)] underline">Add your team</Link>.</Empty> : (
             <table className="stack w-full text-sm">
-              <thead><tr className="text-left text-xs text-slate-500"><th className="pb-2">Team member</th><th>Leads</th><th>Interested</th></tr></thead>
+              <thead><tr className="text-left text-xs text-slate-500"><th className="pb-2">Team member</th><th>Role</th><th>Leads</th><th>Interested</th></tr></thead>
               <tbody>
-                {(employees ?? []).filter((e) => byEmployee.has(e.id)).map((e) => (
-                  <tr key={e.id} className="border-t border-slate-100"><td className="py-2">{e.full_name ?? e.email}</td><td data-label="Leads">{byEmployee.get(e.id)!.total}</td><td data-label="Interested">{byEmployee.get(e.id)!.interested}</td></tr>
+                {(employees ?? []).map((e) => (
+                  <tr key={e.id} className="border-t border-slate-100"><td className="py-2">{e.full_name ?? e.email}</td><td data-label="Role">{e.role === "partner_admin" ? "Admin" : "Team"}</td><td data-label="Leads">{byEmployee.get(e.id)?.total ?? 0}</td><td data-label="Interested">{byEmployee.get(e.id)?.interested ?? 0}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -237,11 +244,12 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
             </ul>
           )}
         </Card>}
-        {calling && <Card title="What calls cost">
+        {calling && <Card title="What calls cost" action={<Link href="/billing" className="text-sm font-medium text-[var(--brand)]">Billing</Link>}>
           <dl className="space-y-1 text-sm">
-            <div className="flex justify-between"><dt className="text-[var(--text-body)]">AI (listening, speaking, thinking)</dt><dd>{inr(st.ai_cost_inr)}</dd></div>
-            <div className="flex justify-between"><dt className="text-[var(--text-body)]">Phone line</dt><dd>{inr(st.telephony_cost_inr)}</dd></div>
-            <div className="flex justify-between border-t pt-1 font-medium"><dt>Cost per site visit done</dt><dd>{(() => { const c = costPerAttendedVisit(Number(st.ai_cost_inr) + Number(st.telephony_cost_inr), st.visits_attended); return c == null ? "—" : inr(c); })()}</dd></div>
+            <div className="flex justify-between"><dt className="text-[var(--text-body)]">Charged this month</dt><dd>{inr(chargedInr)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[var(--text-body)]">Answered calls</dt><dd>{answeredCalls ?? 0}</dd></div>
+            <div className="flex justify-between"><dt className="text-[var(--text-body)]">Cost per answered call</dt><dd>{answeredCalls ? inr(chargedInr / answeredCalls) : "No calls yet"}</dd></div>
+            <div className="flex justify-between border-t pt-1 font-medium"><dt>Cost per site visit booked</dt><dd>{visitsBooked ? inr(chargedInr / visitsBooked) : "No visits yet"}</dd></div>
           </dl>
         </Card>}
       </div>
