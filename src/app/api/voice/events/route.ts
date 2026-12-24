@@ -81,7 +81,9 @@ export async function POST(req: Request) {
       }
       // What the customer said they want goes onto the lead, so the team sees it without reading the transcript.
       if (!practice && !["do_not_contact", "wrong_number"].includes(lead.status)) {
-        const fields = leadFieldsFromQualification(q);
+        const fields: Record<string, string | number> = leadFieldsFromQualification(q);
+        // A conversation is a contact: keep "last contact" and the recency part of the score current.
+        if (spoke) fields.last_interaction_at = new Date().toISOString();
         if (Object.keys(fields).length) await admin.from("leads").update(fields).eq("id", lead.id);
       }
       // Measured costs are saved only for parts whose rate is configured; an unknown cost stays 0 here and null in the usage record.
