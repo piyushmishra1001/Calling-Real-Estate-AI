@@ -1,3 +1,4 @@
+import { Bars } from "@/components/bar-chart";
 import { StatementTable } from "@/components/statement-table";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -36,6 +37,8 @@ export default async function BillingPage() {
   const series = days.map((d) => ({ d, m: perDay.get(d) ?? 0 }));
   const max = Math.max(1, ...series.map((x) => x.m));
   const totalMin = series.reduce((a, x) => a + x.m, 0);
+  const busiest = series.reduce((b, x) => (x.m > b.m ? x : b), series[0]);
+  const dayName = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
   const lowNow = w?.enforced && bal >= price && bal < low;
 
   return (
@@ -53,10 +56,15 @@ export default async function BillingPage() {
 
       <div className="grid items-stretch gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3"><Card className="h-full" title={`Daily talktime, last ${DAYS} days`}>
-          <div className="flex h-32 items-end gap-1.5" role="img" aria-label="Minutes of answered calls per day">
-            {series.map((x) => <div key={x.d} className="group flex flex-1 flex-col items-center justify-end" title={`${x.d}: ${x.m.toFixed(1)} min`}><div className="w-full rounded-t bg-[var(--brand)] opacity-80 group-hover:opacity-100" style={{ height: `${Math.max(4, Math.round((x.m / max) * 128))}px` }} /></div>)}
-          </div>
-          <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{days[0].slice(5)}</span><span>{days[DAYS - 1].slice(5)}</span></div>
+          <p className="mb-2 text-sm text-[var(--text-body)]">{totalMin > 0 ? <>{totalMin.toFixed(1)} min talked in {DAYS} days. Busiest day: <strong>{dayName(busiest.d)}</strong> ({busiest.m.toFixed(1)} min).</> : "No answered calls in this period."}</p>
+          <Bars
+            max={max}
+            single
+            format={(n) => (n >= 10 ? String(Math.round(n)) : n.toFixed(1))}
+            empty="No answered calls in this period."
+            items={series.map((x, i) => ({ key: x.d, label: i === 0 || x.d.endsWith("-01") ? dayName(x.d) : String(Number(x.d.slice(8))), show: true, value: Math.round(x.m * 10) / 10, tip: `${dayName(x.d)}: ${x.m.toFixed(1)} min`, highlight: x.d === busiest.d }))}
+          />
+          <p className="mt-2 text-xs text-slate-500">Minutes of answered calls per day (practice calls not included). Darkest bar is the busiest day.</p>
         </Card></div>
         <div className="lg:col-span-2"><Card className="h-full" title="Add credits">
           <TopupForm presets={[1000, 5000, 10000, 25000]} />

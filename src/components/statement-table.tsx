@@ -9,7 +9,7 @@ export function StatementTable({ rows, startedAt, showClient = false }: { rows: 
   return (
     <div className="overflow-x-auto"><table className="w-full text-sm">
       <thead><tr><th>When</th>{showClient && <th>Client</th>}<th>What</th><th className="text-right">Talk time</th><th className="text-right">Billed</th><th className="text-right">Amount</th><th className="text-right">Balance</th></tr></thead>
-      <tbody>{rows.map((r, i) => {
+      <tbody>{[...rows].sort((x, y) => +new Date(startedAt.get(y.call_id ?? "") ?? y.created_at) - +new Date(startedAt.get(x.call_id ?? "") ?? x.created_at)).map((r, i) => {
         const note = r.note ?? "";
         const talk = /(\d+)s at/.exec(note), billed = /billed (\d+)s/.exec(note);
         const practice = note.startsWith("Practice");
