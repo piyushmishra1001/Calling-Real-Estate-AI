@@ -1,8 +1,8 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { StatementTable } from "@/components/statement-table";
 import { ActionForm } from "@/components/simple-form";
 import { Badge, Card, Empty, Notice, PageHeader, input, label } from "@/components/ui";
-import { dt } from "@/lib/format";
 import { minutesLeft, paiseToInr } from "@/lib/wallet";
 import { setWalletPrice, topUpWallet } from "../actions";
 
@@ -12,11 +12,15 @@ export default async function WalletsPage() {
   const [{ data: orgs }, { data: wallets, error }, { data: ledger }] = await Promise.all([
     supabase.from("organizations").select("id, name, status").order("name"),
     supabase.from("org_wallet").select("*"),
-    supabase.from("wallet_ledger").select("org_id, kind, amount_paise, balance_after_paise, note, created_at").order("created_at", { ascending: false }).limit(30),
+    supabase.from("wallet_ledger").select("org_id, kind, amount_paise, balance_after_paise, note, created_at, call_id").order("created_at", { ascending: false }).limit(30),
   ]);
   if (error) return <Notice tone="amber">The wallet tables are not set up yet. Run migration 0014_wallet.sql in Supabase, then refresh.</Notice>;
   const by = new Map((wallets ?? []).map((w) => [w.org_id, w]));
   const name = new Map((orgs ?? []).map((o) => [o.id, o.name]));
+  const callIds = (ledger ?? []).map((l) => l.call_id).filter(Boolean) as string[];
+  const { data: callRows } = callIds.length ? await supabase.from("calls").select("id, started_at").in("id", callIds) : { data: [] as { id: string; started_at: string }[] };
+  const startedAt = new Map((callRows ?? []).map((c) => [c.id, c.started_at]));
+  const entries = (ledger ?? []).map((l) => ({ ...l, client: name.get(l.org_id) })).sort((a, b) => (startedAt.get(b.call_id ?? "") ?? b.created_at).localeCompare(startedAt.get(a.call_id ?? "") ?? a.created_at));
   return (
     <>
       <PageHeader title="Client wallets" subtitle="Set each client's price per minute, and record the money they pay. Calls stop by themselves when a client's balance cannot cover a minute." />
@@ -55,10 +59,7 @@ export default async function WalletsPage() {
       )}
       <div className="mt-6"><Card title="Latest wallet entries">
         {(ledger ?? []).length === 0 ? <Empty>Nothing yet.</Empty> : (
-          <table className="w-full text-sm"><thead><tr className="text-left text-xs text-slate-500"><th className="py-1">When</th><th>Client</th><th>Type</th><th className="text-right">Amount</th><th className="text-right">Balance</th><th>Note</th></tr></thead>
-            <tbody>{(ledger ?? []).map((l, i) => (
-              <tr key={i} className="border-t"><td className="py-1">{dt(l.created_at)}</td><td>{name.get(l.org_id) ?? "—"}</td><td>{l.kind.replace("_", " ")}</td>
-                <td className="text-right">{paiseToInr(l.amount_paise)}</td><td className="text-right">{paiseToInr(l.balance_after_paise)}</td><td className="text-slate-500">{l.note}</td></tr>))}</tbody></table>
+          <StatementTable rows={entries} startedAt={startedAt} showClient />
         )}
       </Card></div>
     </>

@@ -1,3 +1,4 @@
+import { StatementTable } from "@/components/statement-table";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, Notice, PageHeader, Tile } from "@/components/ui";
@@ -66,14 +67,7 @@ export default async function BillingPage() {
 
       <div className="mt-3"><Card title="Statement" action={<Badge tone="slate">Latest 15 entries</Badge>}>
         {(ledger ?? []).length === 0 ? <Empty>No entries yet.</Empty> : (
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th>When</th><th>What</th><th className="text-right">Length</th><th className="text-right">Amount</th><th className="text-right">Balance</th></tr></thead>
-            <tbody>{ledger!.slice(0, 15).map((r, i) => {
-              const m = /(\d+)s at/.exec(r.note ?? ""), secs = m ? Number(m[1]) : null;
-              const practice = (r.note ?? "").startsWith("Practice");
-              const amt = Number(r.amount_paise);
-              const what = r.kind === "call_charge" ? (practice ? "Practice call" : "Phone call") : r.kind === "topup" ? "Credits added" : r.kind === "refund" ? "Refund" : r.note ?? r.kind;
-              return <tr key={i}><td className="nowrap">{dt(startedAt.get(r.call_id ?? "") ?? r.created_at)}</td><td>{what}</td><td className="text-right nowrap">{secs === null ? "" : `${Math.floor(secs / 60)}m ${String(secs % 60).padStart(2, "0")}s`}</td><td className={`text-right nowrap ${amt < 0 ? "text-[var(--text-title)]" : "text-emerald-700"}`}>{amt < 0 ? "−" : "+"}{paiseToInr(Math.abs(amt))}</td><td className="text-right nowrap">{paiseToInr(r.balance_after_paise)}</td></tr>;
-            })}</tbody></table></div>
+          <StatementTable rows={ledger!.slice(0, 15)} startedAt={startedAt} />
         )}
       </Card></div>
     </>

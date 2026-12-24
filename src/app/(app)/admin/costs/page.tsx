@@ -5,14 +5,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge, Card, Notice, PageHeader, Stat } from "@/components/ui";
 import { ledgerRow, rangeStart, summarise, VOBIZ_RATES, type LedgerCall } from "@/lib/cost-ledger";
 
-const RANGES = { today: "Today", "7d": "Last 7 days", all: "All time" } as const;
-const inr = (n: number | null, d = 2) => (n === null ? "—" : `₹${n.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })}`);
+const RANGES = { all: "All time", "7d": "Last 7 days", today: "Today" } as const;
+const inr = (n: number | null, d = 2) => (n === null || n === 0 ? "—" : `₹${n.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })}`);
 const ist = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
 
 export default async function CostsPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   await requireRole("super_admin");
-  const range = ((await searchParams).range ?? "today") as keyof typeof RANGES;
-  const r = range in RANGES ? range : "today";
+  const range = ((await searchParams).range ?? "all") as keyof typeof RANGES;
+  const r = range in RANGES ? range : "all";
   const supabase = await createClient();
 
   // Row-level security gives the Super Admin no call rows (privacy by design), so the platform owner reads with the server-side client.
@@ -35,12 +35,12 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Cost per conversation" value={inr(s.perConversation)} hint={`${s.conversations} real conversation${s.conversations === 1 ? "" : "s"} (answered, AI ran, 15 s or more)`} />
-        <Stat label="Cost per talk minute" value={inr(s.perTalkMinute)} hint={`${s.talkMinutes.toFixed(1)} talk minutes. Few calls, so not a pricing basis yet.`} />
+        <Stat label="Cost per conversation" value={inr(s.perConversation)} hint={`${s.conversations || "No"} real conversation${s.conversations === 1 ? "" : "s"} (answered, AI ran, 15 s or more)`} />
+        <Stat label="Cost per talk minute" value={inr(s.perTalkMinute)} hint={s.talkMinutes ? `${s.talkMinutes.toFixed(1)} talk minutes. Few calls, so not a pricing basis yet.` : "No talk time in this period"} />
         <Stat label="Total spent" value={inr(s.total)} hint={`AI ${inr(s.ai)} · Vobiz ${inr(s.telephony)}`} />
-        <Stat label="Wasted on non-conversations" value={inr(s.wasted)} hint={`${s.wastedCalls} dial${s.wastedCalls === 1 ? "" : "s"}: unanswered or hung up before the AI ran`} />
+        <Stat label="Wasted on non-conversations" value={inr(s.wasted)} hint={s.wastedCalls ? `${s.wastedCalls} dial${s.wastedCalls === 1 ? "" : "s"}: unanswered or hung up before the AI ran` : "No wasted dials"} />
       </div>
-      <div className="mt-4"><Notice tone="blue">Dials {s.dials} · answered {s.answered}. AI cost uses Sarvam&apos;s published rates and may differ from your Sarvam balance. Vobiz uses ₹{VOBIZ_RATES.perBlock.toFixed(2)} per 60 s block + about ₹{VOBIZ_RATES.streamPerMinute.toFixed(2)}/min stream + ₹{VOBIZ_RATES.unanswered.toFixed(2)} per unanswered dial, read from the Vobiz wallet on 17 Dec. Confirm these with Vobiz.</Notice></div>
+      <div className="mt-4"><Notice tone="blue">{s.dials ? `Dials ${s.dials} · answered ${s.answered}.` : "No calls in this period; try All time."} AI cost uses Sarvam&apos;s published rates and may differ from your Sarvam balance. Vobiz uses ₹{VOBIZ_RATES.perBlock.toFixed(2)} per 60 s block + about ₹{VOBIZ_RATES.streamPerMinute.toFixed(2)}/min stream + ₹{VOBIZ_RATES.unanswered.toFixed(2)} per unanswered dial, read from the Vobiz wallet on 17 Dec. Confirm these with Vobiz.</Notice></div>
       <div className="mt-4">
         <Card title={`Calls (${rows.length}${rows.length === 1000 ? "+" : ""})`}>
           <div className="overflow-x-auto px-4 pb-4 sm:px-5">
