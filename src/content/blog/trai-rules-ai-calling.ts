@@ -8,6 +8,7 @@ export const post: Post = {
   summary: "Under TRAI's Third Amendment of 18 September 2026, an AI or artificial-voice call is an A2P call and must be declared to your telecom operator in advance, or it is treated as unsolicited commercial communication. A customer's enquiry allows commercial calls for only seven days, and must be kept as a verifiable written or digital record. Promotional calls use 140 numbers; banks, insurers and other financial regulated entities use 1600 numbers for service calls to existing customers.",
   published: "2026-12-24",
   updated: "2026-12-24",
+  category: "Compliance",
   topic: "TRAI rules for AI calling",
   industries: ["banking-finance", "insurance", "education"],
   blocks: [

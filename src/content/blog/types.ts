@@ -26,6 +26,8 @@ export type Post = {
   /** ISO dates. */
   published: string;
   updated: string;
+  /** Shown as the card tag and used for the category filter. Keep to the existing set where possible: AI calling, Compliance, Education, Lending, Insurance. */
+  category: string;
   /** Main search phrase, used for internal linking and llms.txt. */
   topic: string;
   /** Industry page slugs this post supports (see industry-pages.ts). */

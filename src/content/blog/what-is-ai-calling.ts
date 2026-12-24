@@ -8,6 +8,7 @@ export const post: Post = {
   summary: "AI calling is when software, not a person, phones your customers and holds a real two-way conversation. An AI voice agent listens, answers from information you approve, asks a few questions and records the outcome, so your team only speaks to people who are ready. In India it can speak Hindi and English, and it still has to follow TRAI rules for automated calls.",
   published: "2026-12-24",
   updated: "2026-12-24",
+  category: "AI calling",
   topic: "AI calling",
   industries: ["sales-teams", "education", "banking-finance", "insurance"],
   blocks: [

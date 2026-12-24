@@ -8,6 +8,7 @@ export const post: Post = {
   summary: "A good admission enquiry call is short: greet the family by name, ask five questions (course, current class, start date, online or classroom, and who decides), answer only from approved course details, and end with a clear next step such as a counselling slot. Make the first call within hours of the enquiry, and write down every answer so the next call does not start from zero.",
   published: "2026-12-24",
   updated: "2026-12-24",
+  category: "Education",
   topic: "admission enquiry call script",
   industries: ["education"],
   blocks: [

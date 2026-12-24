@@ -53,3 +53,11 @@ export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-"
 export function plainText(blocks: Block[]) {
   return blocks.map((b) => ("text" in b ? b.text : "items" in b ? b.items.join(" ") : b.type === "table" ? b.rows.flat().join(" ") : b.lines.map((l) => l[1]).join(" "))).join(" ");
 }
+
+/** Reading time in minutes, at about 200 words a minute. */
+export function readMinutes(p: { blocks: Block[]; faq: [string, string][] }) {
+  const words = plainText(p.blocks).split(/\s+/).length + p.faq.flat().join(" ").split(/\s+/).length;
+  return { words, minutes: Math.max(2, Math.round(words / 200)) };
+}
+
+export const fmtDate = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });

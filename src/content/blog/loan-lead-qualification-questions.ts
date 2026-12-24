@@ -8,6 +8,7 @@ export const post: Post = {
   summary: "Before a loan enquiry reaches your advisor, ask three questions: what the loan is for, roughly how much is needed, and by when. These sort serious enquiries from casual ones without making eligibility promises. Leave eligibility, rates and documents to the advisor, and never ask for an OTP, PIN, card details or ID numbers on a qualification call.",
   published: "2026-12-24",
   updated: "2026-12-24",
+  category: "Lending",
   topic: "loan lead qualification questions",
   industries: ["banking-finance"],
   blocks: [
