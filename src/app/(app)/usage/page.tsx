@@ -6,7 +6,7 @@ import { inr, num, pct } from "@/lib/format";
 import { paiseToInr, rateInr } from "@/lib/wallet";
 import { loadPlatformMonth } from "@/lib/platform-report";
 import { PlatformOverview } from "@/components/platform-overview";
-import { GRACE_SECONDS, SHORT_CALL_ALERT_SHARE, priceFloor, summariseUsage } from "@/lib/usage";
+import { priceFloor, summariseUsage } from "@/lib/usage";
 
 function monthRange(m?: string) {
   const ok = m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
@@ -56,7 +56,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Usage and billing"
-        subtitle={isAdmin ? `${r.label}. Our costs, across all clients. Only answered calls of ${GRACE_SECONDS} seconds or more are billed to clients; practice calls are billed too.` : `${r.label}. You are billed in 30-second steps at your rate for answered calls of ${GRACE_SECONDS} seconds or more, including practice calls.`}
+        subtitle={isAdmin ? `${r.label}. Our costs, across all clients. Every answered call is billed to clients in 30-second steps; practice calls too.` : `${r.label}. You are billed for every answered call, in 30-second steps at your rate, including practice calls.`}
         actions={<div className="flex gap-3 text-sm"><a className="underline" href={`/usage?m=${r.prev}`}>Earlier month</a><a className="underline" href={`/usage?m=${r.next}`}>Later month</a></div>}
       />
       {!isAdmin && !billed.rate && <div className="mb-3"><Notice tone="amber">No per-minute rate is set on your account, so this month&rsquo;s calls were used but not charged. Ask your account manager to set the rate; it applies to calls from then on.</Notice></div>}
@@ -71,7 +71,6 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
             <div className="tile-row">
               <Tile label="Our cost per billed minute" value={cpm == null ? "—" : inr(cpm)} hint={platform.carrierRecorded ? "AI + carrier, from records" : "AI only; carrier not recorded yet"} />
               <Tile label="Price for a 50% margin" value={fl == null ? "—" : inr(fl)} hint="per minute, at least" />
-              <Tile label="Free calls (under 15 s)" value={u.free ? num(u.free) : "—"} hint={u.connected ? `${pct(u.free, u.connected)} of answered phone calls` : "No answered calls"} />
             </div>
             <p className="mt-2 text-xs text-slate-500">Recorded costs, not reconciled provider invoices. Only you see this. Not a cost target; that needs 100+ real calls.</p>
           </Card>
@@ -79,21 +78,15 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
       })()}
       {!isAdmin && (u.attempted === 0 ? <Card><Empty>No phone calls in {r.label}.</Empty></Card> : (
         <>
-          {u.shortCallAlert && (
-            <div className="mb-4"><Notice tone="amber">
-              {pct(u.free, u.verifiedConnected)} of answered calls ended under {GRACE_SECONDS} seconds (we flag anything over {Math.round(SHORT_CALL_ALERT_SHARE * 100)}%). Review the call outcomes and lead quality before drawing conclusions.
-            </Notice></div>
-          )}
           <div className="tile-row mb-3">
             <Tile label="Calls placed" value={num(u.attempted)} hint={`${num(u.attempted - u.connected)} not answered`} />
             <Tile label="Answered" value={num(u.connected)} hint={u.verifiedConnected ? `verified average ${Math.round(u.averageSeconds)} seconds` : "Carrier verification pending"} />
             <Tile label="Billable calls" value={num(u.billable)} hint={`${u.billableMinutes.toFixed(1)} minutes used`} />
-            <Tile label="Free calls (under 15 s)" value={num(u.free)} hint={`${pct(u.free, u.connected)} of answered, ${u.freeMinutes.toFixed(1)} min`} />
             {!isAdmin && <Tile label="Practice sessions" value={num(u.testCalls)} hint={`${(billed.practiceSeconds / 60).toFixed(1)} min charged`} />}
           </div>
           <Card title="What you were billed">
             <div className="tile-row">
-              <Tile label="Minutes used" value={u.billableMinutes.toFixed(1)} hint={`${num(u.billable)} answered calls of ${GRACE_SECONDS} s or more`} />
+              <Tile label="Minutes used" value={u.billableMinutes.toFixed(1)} hint={`${num(u.billable)} answered calls`} />
               <Tile label="Charged this month" value={paiseToInr(billed.total)} hint={billed.rate ? `${num(billed.calls)} charged call${billed.calls === 1 ? "" : "s"}, taken from your balance` : "Not charged: no rate is set"} />
               <Tile label="Minutes charged" value={(billed.seconds / 60).toFixed(1)} hint={`${(billed.practiceSeconds / 60).toFixed(1)} min practice · ${paiseToInr(billed.practiceTotal)}`} />
               <Tile label="Your rate" value={billed.rate ? `${rateInr(billed.rate)} per min` : "Not set"} hint="billed in 30-second steps" />

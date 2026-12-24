@@ -135,7 +135,7 @@ export default function Home() {
         <div className="cards3">
           <article className="card-plain"><i className="ri-timer-line" aria-hidden="true" /><h3>Per minute of conversation</h3><p>You pay for time spent talking to customers. No per-seat licence for each agent.</p></article>
           <article className="card-plain"><i className="ri-wallet-3-line" aria-hidden="true" /><h3>A prepaid balance</h3><p>Top up when you like and watch your balance and statement in the workspace.</p></article>
-          <article className="card-plain"><i className="ri-hourglass-line" aria-hidden="true" /><h3>Very short calls are free</h3><p>A call that ends within 15 seconds of being answered is not charged. Practice calls are always free.</p></article>
+          <article className="card-plain"><i className="ri-hourglass-line" aria-hidden="true" /><h3>Billed in 30-second steps</h3><p>Every answered call is billed in 30-second steps at your per-minute rate. Calls nobody answers are never charged.</p></article>
         </div>
         <div className="center"><BookDemo className="btn btn-primary btn-lg" where="pricing">Get your rate in a demo</BookDemo></div>
       </div></section>

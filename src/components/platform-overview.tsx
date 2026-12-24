@@ -57,7 +57,7 @@ export function PlatformOverview({ d, label }: { d: PlatformMonth; label: string
           </div>
         )}
       </Card>
-      <p className="mt-2 text-xs text-[var(--text-body)]">Billed ₹ is what was taken from client wallets (answered calls of 15 s or more, practice included). Costs are our recorded costs, not provider invoices. “—” means none this month.</p>
+      <p className="mt-2 text-xs text-[var(--text-body)]">Billed ₹ is what was taken from client wallets (every answered call, practice included, in 30-second steps). Costs are our recorded costs, not provider invoices. “—” means none this month.</p>
       {!d.rows.some((r) => r.placed) && <div className="mt-3"><Notice tone="blue">No phone calls this month yet.</Notice></div>}
     </>
   );

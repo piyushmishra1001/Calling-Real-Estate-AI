@@ -40,8 +40,8 @@ export default async function BillingPage() {
 
   return (
     <>
-      <PageHeader title="Billing" subtitle="Prepaid talktime. Answered calls of 15 seconds or more are billed in 30-second steps at your rate. Practice calls in the browser are billed the same way." />
-      {price > 0 && <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] px-4 py-3"><span className="text-[13px] text-[var(--text-body)]">Your rate</span><span className="font-[family-name:var(--v-display)] text-[26px] font-semibold leading-8 text-[var(--text-title)]">{rateInr(price)} per minute</span><span className="text-[13px] text-[var(--text-body)]">Billed in 30-second steps: a 33-second call is charged as 60 seconds. Calls under 15 seconds are free.</span></div>}
+      <PageHeader title="Billing" subtitle="Prepaid talktime. Every answered call is billed in 30-second steps at your rate. Practice calls in the browser are billed the same way." />
+      {price > 0 && <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] px-4 py-3"><span className="text-[13px] text-[var(--text-body)]">Your rate</span><span className="font-[family-name:var(--v-display)] text-[26px] font-semibold leading-8 text-[var(--text-title)]">{rateInr(price)} per minute</span><span className="text-[13px] text-[var(--text-body)]">Billed in 30-second steps: a 33-second call is charged as 60 seconds. Calls nobody answers are not charged.</span></div>}
       {!price && <div className="mb-3"><Notice tone="amber">No per-minute rate is set on this account, so calls are not being deducted from your balance. Ask your account manager to set the rate.</Notice></div>}
       {w?.enforced && bal < price && <div className="mb-4"><Notice tone="red">Your talktime is used up, so AI calling is paused. Add credits to continue.</Notice></div>}
       {lowNow && <div className="mb-4"><Notice tone="amber">Your balance is running low. Add credits so calling is not interrupted.</Notice></div>}

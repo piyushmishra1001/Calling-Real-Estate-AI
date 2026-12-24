@@ -1,5 +1,7 @@
-/** Billing rule: a connected call under 15 seconds is free; from 15 seconds up the call is billed in 30-second steps (33 s is billed as 60 s). */
-export const GRACE_SECONDS = 15;
+/** Billing rule: every answered call is billed, in 30-second steps (3 s and 30 s are billed as 30 s; 33 s as 60 s). No free seconds. */
+export const GRACE_SECONDS = 1;
+export const PULSE_SECONDS = 30;
+export const billedSeconds = (duration: number) => (duration > 0 ? Math.ceil(duration / PULSE_SECONDS) * PULSE_SECONDS : 0);
 export const SHORT_CALL_ALERT_SHARE = 0.3; // flag a customer when over 30% of connected calls are free
 export const SHORT_CALL_ALERT_MIN_CALLS = 10; // ...but only once there are enough calls to mean something
 
@@ -28,7 +30,7 @@ export function summariseUsage(calls: UsageCall[]) {
   const verified = connected.filter(c=>c.outcome?.duration_source==="carrier_cdr");
   const billable = verified.filter(isBillable);
   const free = verified.length - billable.length;
-  const billableSeconds = billable.reduce((a, c) => a + c.duration_seconds, 0);
+  const billableSeconds = billable.reduce((a, c) => a + billedSeconds(c.duration_seconds), 0);
   const freeSeconds = verified.filter((c) => !isBillable(c)).reduce((a, c) => a + c.duration_seconds, 0);
   const totalCost = commercial.reduce((a, c) => a + cost(c), 0);
   const shortShare = verified.length ? free / verified.length : 0;

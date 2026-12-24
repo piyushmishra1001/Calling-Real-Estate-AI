@@ -33,7 +33,7 @@ export default function Terms() {
       <p>The voice agent introduces itself by name and company. If a person sincerely asks whether they are speaking with a person or an AI, the agent answers honestly. You agree not to configure the agent to claim to be human.</p>
 
       <h2>Fees</h2>
-      <p>Pricing is per minute of conversation, set for your business and agreed before you use the product. Calls are paid from a prepaid balance. Calls that end within 15 seconds of being answered are not charged, and practice calls are not charged. Taxes such as GST are extra where applicable. Calling pauses when the balance cannot cover another minute.</p>
+      <p>Pricing is per minute of conversation, set for your business and agreed before you use the product. Calls are paid from a prepaid balance. Answered calls, including practice calls, are billed in 30-second steps; calls that are not answered are not charged. Taxes such as GST are extra where applicable. Calling pauses when the balance cannot cover another minute.</p>
 
       <h2>Your data</h2>
       <p>You keep ownership of your leads, knowledge and call records. We process them to provide the service as described in our <a href="/privacy">privacy policy</a>.</p>
