@@ -10,22 +10,26 @@ export default async function LiveTestPage({ searchParams }: { searchParams: Pro
   const error = (await searchParams).error;
   // The super admin login deliberately cannot read client leads, so this list is read on the server and only names are shown.
   const supabase = createAdminClient();
-  const [{ data: projects }, { data: orgs }] = await Promise.all([
-    supabase.from("projects").select("id, name, org_id").order("name"),
+  const [{ data: projectRows }, { data: assigns }, { data: orgs }] = await Promise.all([
+    supabase.from("projects").select("id, name").order("name"),
+    supabase.from("project_assignments").select("project_id, org_id"),
     supabase.from("organizations").select("id, name"),
   ]);
+  // A project is tested as one of the clients it is assigned to, so each (project, client) pair is one choice.
+  const projectName = new Map((projectRows ?? []).map((p) => [p.id, p.name]));
+  const projects = (assigns ?? []).filter((a) => projectName.has(a.project_id)).map((a) => ({ id: a.project_id, org_id: a.org_id, name: projectName.get(a.project_id)! })).sort((a, b) => a.name.localeCompare(b.name));
   const orgName = new Map((orgs ?? []).map((o) => [o.id, o.name]));
   return (
     <>
       <PageHeader title="Live test call" subtitle="Talk to an agent in your browser in any language. No phone call is made and nothing is dialled." />
       {error && <Notice tone="red">{error}</Notice>}
       <Card title="Start a live test">
-        {(projects ?? []).length === 0 ? <Empty>No projects yet. Add a project first.</Empty> : (
+        {projects.length === 0 ? <Empty>No project is assigned to a client yet. Assign one under Products &amp; projects.</Empty> : (
           <form action={startLiveTest} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
             <div>
               <label className={label} htmlFor="project">Project</label>
               <select id="project" name="project_id" className={input} required>
-                {(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}{(orgs ?? []).length > 1 ? ` (${orgName.get(p.org_id) ?? "Client"})` : ""}</option>)}
+                {projects.map((p) => <option key={`${p.id}|${p.org_id}`} value={`${p.id}|${p.org_id}`}>{p.name}{(orgs ?? []).length > 1 ? ` (${orgName.get(p.org_id) ?? "Client"})` : ""}</option>)}
               </select>
             </div>
             <div><label className={label} htmlFor="name">Name</label><input id="name" name="name" className={input} required maxLength={80} placeholder="Person's name" autoComplete="off" /></div>

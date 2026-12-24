@@ -11,18 +11,18 @@ const back = (msg: string): never => redirect(`/admin/live-test?error=${encodeUR
 /** Live test from four fields: project, person's name, language, number. Finds or creates the test lead in that project, then starts the browser call. No phone call is made. */
 export async function startLiveTest(form: FormData) {
   await requireRole("super_admin");
-  const projectId = String(form.get("project_id") ?? "");
+  const [projectId, orgId] = String(form.get("project_id") ?? "").split("|");
   const name = String(form.get("name") ?? "").trim().slice(0, 80);
   const phone = normalizePhone(String(form.get("phone") ?? ""));
   const language = String(form.get("language") ?? "project");
-  if (!projectId) back("Choose a project.");
+  if (!projectId || !orgId) back("Choose a project.");
   if (!name) back("Enter the person's name.");
   if (!phone) back("Enter a valid phone number.");
 
   const admin = createAdminClient();
-  const { data: project } = await admin.from("projects").select("id, org_id").eq("id", projectId).maybeSingle();
-  if (!project) back("That project was not found.");
-  const { data: existing } = await admin.from("leads").select("id").eq("project_id", projectId).eq("phone", phone!).limit(1).maybeSingle();
+  const { data: project } = await admin.from("project_assignments").select("project_id, org_id").eq("project_id", projectId).eq("org_id", orgId).maybeSingle();
+  if (!project) back("That project is not assigned to that client.");
+  const { data: existing } = await admin.from("leads").select("id").eq("org_id", orgId).eq("project_id", projectId).eq("phone", phone!).limit(1).maybeSingle();
   let leadId = existing?.id as string | undefined;
   if (leadId) {
     await admin.from("leads").update({ name }).eq("id", leadId);
