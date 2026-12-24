@@ -66,7 +66,7 @@ export default function Home() {
         <div className="hero-copy">
           <p className="status-pill"><span className="status-dot" /> AI voice agents for Indian businesses</p>
           <h1>Call every lead while they are <em>still interested.</em></h1>
-          <p className="lead">CallWale AI&rsquo;s voice agents, Riya, Arjun and Meera, phone your new enquiries in Hindi and English, answer from facts you have approved, and hand warm leads to your team with the conversation attached.</p>
+          <p className="lead">CallWale AI&rsquo;s voice agents call your enquiries in Hindi and English, answer from facts you approve, and hand warm leads to your team.</p>
           <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><a className="btn btn-line btn-lg" href="#how">See how it works</a></div>
           <ul className="ticks"><li>Hindi and English</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
         </div>
@@ -74,24 +74,24 @@ export default function Home() {
       </div></section>
 
       <section className="problem" id="problem"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">The problem</span><h2>Enquiries do not wait. Teams cannot call everyone.</h2></div><p className="lead">Every new enquiry is a customer who is interested right now. Most teams lose some of them in the gap between interest and the first good conversation.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">The problem</span><h2>Leads don&rsquo;t wait</h2></div><p className="lead">Every enquiry is interested right now. Most teams can&rsquo;t call them all in time.</p></div>
         <div className="cards3">{problems.map(([icon, t, c]) => <article className="card-plain" key={t}><i className={icon} aria-hidden="true" /><h3>{t}</h3><p>{c}</p></article>)}</div>
         <p className="bridge"><span>So we built voice agents.</span> They take the first conversation, so your people can spend their time on the customers who are ready to talk.</p>
       </div></section>
 
       <section className="meet" id="meet"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>A first conversation that never gets skipped.</h2></div><p className="lead">Choose the agent that suits your brand. Each one is polite, brief and prepared, and knows where its job ends and your team&rsquo;s begins.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>Meet Riya, Arjun and Meera</h2></div><p className="lead">AI voice agents that speak Hindi and English, and know when to hand over to your team.</p></div>
         <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p><VoicePlayer src={sampleSrc(a.key)} label={a.name} /></article>)}</div>
         <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 
       <section id="how" className="how"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">How it works</span><h2>From your information to a booked next step.</h2></div><p className="lead">Your business information is the foundation of every conversation. Setup is mostly one upload and one approval.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">How it works</span><h2>Live in four simple steps</h2></div><p className="lead">Share your facts, approve them, and let the agent make the calls.</p></div>
         <HowSteps steps={steps} />
       </div></section>
 
       <section className="workspace" id="workspace"><div className="wrap workspace-grid">
-        <div className="workspace-copy"><span className="eyebrow">The workspace</span><h2>Clarity after every call.</h2><p className="lead">Know what each customer needs, what was said and what your team should do next, all in one place.</p>
+        <div className="workspace-copy"><span className="eyebrow">The workspace</span><h2>Every call, on record</h2><p className="lead">Outcome, transcript and next step, right beside each lead.</p>
           <div className="feature-lines">
             <div><i className="ri-list-check-3" aria-hidden="true" /><span><strong>Conversations in context</strong><small>Call history, outcome and transcript beside each lead.</small></span></div>
             <div><i className="ri-calendar-event-line" aria-hidden="true" /><span><strong>Visible next steps</strong><small>Requested visits and callbacks waiting for your team.</small></span></div>
@@ -110,28 +110,28 @@ export default function Home() {
       </div></section>
 
       <section id="usecases" className="usecases"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Use cases</span><h2>One agent, the job you need done.</h2></div><p className="lead">Pick a job to see what the agent does and what it passes to your team.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Use cases</span><h2>Pick a job. We&rsquo;ll make the calls.</h2></div><p className="lead">See what the agent does, and what it hands to your team.</p></div>
         <UseCases />
       </div></section>
 
       <section id="who" className="solutions"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Industries</span><h2>For every team that talks to customers.</h2></div><p className="lead">Pick your industry to see what the agent does for it, what it hands to your team and what it will never do.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Industries</span><h2>Built for your industry</h2></div><p className="lead">Education, lending, insurance, clinics and more.</p></div>
         <div className="ind-grid">{INDUSTRY_PAGES.map((i) => <a className="ind-card box-link" key={i.slug} href={hrefFor(i)}><i className={i.icon} aria-hidden="true" /><h3>{i.name}</h3><p>{i.card}</p><span className="more">See how it works <span aria-hidden="true">→</span></span></a>)}</div>
         <p className="ind-more">Do not see your industry? <BookDemo className="" where="industries">Tell us what you need</BookDemo>, and we will show you how an agent would handle it.</p>
       </div></section>
 
       <section id="save" className="value"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">The value of time</span><h2>What could your team do with more time?</h2></div><p className="lead">Use your own numbers to estimate the hours spent on first calls, and the lead spend that waits too long for one.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">The value of time</span><h2>What slow follow-up costs you</h2></div><p className="lead">Try it with your own numbers.</p></div>
         <Calculator />
       </div></section>
 
       <section id="trust" className="band"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Trust by design</span><h2>Your business. Your rules.</h2></div><p className="lead">A voice agent speaks in your name. These are built into how our agents and the workspace work, not settings to remember.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Trust by design</span><h2>Your business. Your rules.</h2></div><p className="lead">Built into every call, not a setting to remember.</p></div>
         <div className="grid4">{trust.map(([icon, t, c]) => <article className="principle" key={t}><i className={icon} aria-hidden="true" /><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 
       <section id="pricing" className="pricing"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Pricing</span><h2>Pay for conversations, not seats.</h2></div><p className="lead">Simple per-minute pricing, set for your business. We share your rate in the demo, before you commit to anything.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Pricing</span><h2>Pay only for talk time</h2></div><p className="lead">No seat licences. Per-minute pricing from a prepaid balance, shared in your demo.</p></div>
         <div className="cards3">
           <article className="card-plain"><i className="ri-timer-line" aria-hidden="true" /><h3>Per minute of conversation</h3><p>You pay for time spent talking to customers. No per-seat licence for each agent.</p></article>
           <article className="card-plain"><i className="ri-wallet-3-line" aria-hidden="true" /><h3>A prepaid balance</h3><p>Top up when you like and watch your balance and statement in the workspace.</p></article>
@@ -141,14 +141,14 @@ export default function Home() {
       </div></section>
 
       <section id="faq" className="faq"><div className="wrap faq-grid">
-        <div className="faq-head"><span className="eyebrow">Good to know</span><h2>Questions, answered.</h2><p className="lead">Short answers to what teams ask us before they book a demo.</p>
+        <div className="faq-head"><span className="eyebrow">Good to know</span><h2>Questions? Answered.</h2><p className="lead">Quick answers before you book a demo.</p>
           <div className="faq-help"><i className="ri-chat-smile-3-line" aria-hidden="true" /><div><strong>Still have a question?</strong><p>Book a short demo and ask us directly.</p></div><BookDemo className="btn btn-primary" where="faq">Book a demo</BookDemo></div>
         </div>
         <div className="faq-list">{FAQ.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
       </div></section>
 
       <section className="final"><div className="wrap">
-        <div className="final-card"><div><h2>Meet your next sales agent.</h2><p>Tell us about your business and we will arrange a short, personal demo of our agents on a use case like yours.</p></div><BookDemo className="btn btn-accent btn-lg" where="final">Book a demo <span aria-hidden="true">→</span></BookDemo></div>
+        <div className="final-card"><div><h2>Ready to call every lead?</h2><p>Book a short, personal demo on a use case like yours.</p></div><BookDemo className="btn btn-accent btn-lg" where="final">Book a demo <span aria-hidden="true">→</span></BookDemo></div>
       </div></section>
     </>
   );
