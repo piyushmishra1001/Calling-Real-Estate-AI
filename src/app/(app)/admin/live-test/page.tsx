@@ -1,5 +1,5 @@
 import { requireRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, Empty, Notice, PageHeader, btn, input, label } from "@/components/ui";
 import { LANGS } from "@/lib/training";
 import { startTestCall } from "../../leads/actions";
@@ -8,7 +8,8 @@ import { startTestCall } from "../../leads/actions";
 export default async function LiveTestPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireRole("super_admin");
   const error = (await searchParams).error;
-  const supabase = await createClient();
+  // The super admin login deliberately cannot read client leads, so this list is read on the server and only names are shown.
+  const supabase = createAdminClient();
   const [{ data: leads }, { data: orgs }] = await Promise.all([
     supabase.from("leads").select("id, name, org_id, projects(name)").neq("status", "do_not_contact").order("created_at", { ascending: false }).limit(100),
     supabase.from("organizations").select("id, name"),
@@ -19,7 +20,7 @@ export default async function LiveTestPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Live test call" subtitle="Talk to an agent in your browser in any language. No phone call is made and nothing is dialled." />
       {error && <Notice tone="red">{error}</Notice>}
       <Card title="Start a live test">
-        {(leads ?? []).length === 0 ? <Empty>Add a lead to a project with an approved knowledge base first.</Empty> : (
+        {(leads ?? []).length === 0 ? <Empty>No leads exist on the platform yet. Add a lead to a project first.</Empty> : (
           <form action={startTestCall} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="from" value="admin" />
             <div className="sm:col-span-2">
