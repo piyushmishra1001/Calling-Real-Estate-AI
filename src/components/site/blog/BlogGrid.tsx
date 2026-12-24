@@ -21,7 +21,7 @@ export function BlogGrid({ cards }: { cards: Card[] }) {
       <ul className="blog-grid">
         {shown.map((c) => (
           <li key={c.slug}>
-            <Link href={`/blog/${c.slug}`} className="blog-card">
+            <Link href={`/blog/${c.slug}`} className="blog-card box-link">
               <span className="blog-tag">{c.category}</span>
               <Cover />
               <h2>{c.title}</h2>

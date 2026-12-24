@@ -71,7 +71,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             <div className="side-list">
               <strong>Related guides</strong>
               <ul>{related.map((r) => (
-                <li key={r.slug}><Link href={`/blog/${r.slug}`}><span>{r.title}</span><small>{readMinutes(r).minutes} min read · {fmtDate(r.updated)}</small></Link></li>
+                <li key={r.slug}><Link className="box-link" href={`/blog/${r.slug}`}><span>{r.title}</span><small>{readMinutes(r).minutes} min read · {fmtDate(r.updated)}</small></Link></li>
               ))}</ul>
             </div>
           )}

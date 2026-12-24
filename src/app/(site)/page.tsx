@@ -116,7 +116,7 @@ export default function Home() {
 
       <section id="who" className="solutions"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">Industries</span><h2>For every team that talks to customers.</h2></div><p className="lead">Pick your industry to see what the agent does for it, what it hands to your team and what it will never do.</p></div>
-        <div className="ind-grid">{INDUSTRY_PAGES.map((i) => <article className="ind-card" key={i.slug}><i className={i.icon} aria-hidden="true" /><h3>{i.name}</h3><p>{i.card}</p><a className="more" href={hrefFor(i)}>See how it works <span aria-hidden="true">→</span></a></article>)}</div>
+        <div className="ind-grid">{INDUSTRY_PAGES.map((i) => <a className="ind-card box-link" key={i.slug} href={hrefFor(i)}><i className={i.icon} aria-hidden="true" /><h3>{i.name}</h3><p>{i.card}</p><span className="more">See how it works <span aria-hidden="true">→</span></span></a>)}</div>
         <p className="ind-more">Do not see your industry? <BookDemo className="" where="industries">Tell us what you need</BookDemo>, and we will show you how an agent would handle it.</p>
       </div></section>
 

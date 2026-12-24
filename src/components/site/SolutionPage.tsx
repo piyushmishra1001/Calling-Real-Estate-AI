@@ -33,7 +33,7 @@ export function SolutionPage({ s }: { s: Solution }) {
       <h2>Common questions</h2>
       {s.qa.map(([q, a]) => <div key={q}><h3>{q}</h3><p>{a}</p></div>)}
       <h2>Related</h2>
-      <ul>{s.related.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}</ul>
+      <ul className="related-grid">{s.related.map(([href, label]) => <li key={href}><a className="box-link" href={href}><span>{label}</span><span aria-hidden="true">→</span></a></li>)}</ul>
     </DocPage>
   );
 }

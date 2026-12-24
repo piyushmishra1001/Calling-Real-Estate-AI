@@ -294,7 +294,7 @@ html.vl-lock{overflow:hidden}
 .vl .ind-card:hover{border-color:var(--brand);box-shadow:var(--shadow-sm)}
 .vl .ind-card>i{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--brand-soft);color:var(--brand);font-size:22px}
 .vl .ind-card h3{font-size:18px}.vl .ind-card p{color:var(--muted);font-size:15px;flex:1}
-.vl .ind-card .more{font-weight:600;font-size:14px;color:var(--brand);text-decoration:none;align-self:flex-start}.vl .ind-card .more:hover{text-decoration:underline}
+.vl .ind-card .more{font-weight:600;font-size:14px;color:var(--brand);align-self:flex-start}
 .vl .ind-more{margin-top:28px;text-align:center;color:var(--muted)}
 .vl .ind-more a,.vl .ind-more button{font:inherit;font-weight:600;color:var(--brand);background:none;border:0;cursor:pointer;text-decoration:underline;padding:0}
 /* agent voice samples */
@@ -503,3 +503,17 @@ html.vl-lock{overflow:hidden}
 .vl .side-list span{font-size:15px;font-weight:600;line-height:1.4;color:var(--ink)}
 .vl .side-list a:hover span{color:var(--brand)}
 .vl .side-list small{font-size:12.5px;color:var(--muted)}
+
+/* Clickable boxes: the whole box highlights on hover, never an underline (Groww-style). */
+.vl a.box-link,.vl main a.box-link:hover,.vl main a.box-link:hover *{text-decoration:none}
+.vl a.box-link{cursor:pointer;transition:border-color .15s,background-color .15s,box-shadow .15s,transform .15s}
+.vl .ind-card.box-link:hover,.vl .blog-card.box-link:hover,.vl .related-grid a.box-link:hover{border-color:var(--brand);background:#F4FAF7;box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+.vl a.box-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.vl .blog-card.box-link:hover .post-cover{background:linear-gradient(135deg,#D9EEE3,var(--paper-2))}
+.vl .side-list a.box-link{margin-inline:-10px;padding:12px 10px;border-radius:10px}
+.vl .side-list a.box-link:hover{background:var(--brand-soft)}
+.vl .side-list a.box-link:hover span{color:var(--ink)}
+.vl .prose ul.related-grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.vl .related-grid a.box-link{display:flex;align-items:center;justify-content:space-between;gap:12px;height:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:15px;font-weight:600;line-height:1.35}
+.vl .related-grid a.box-link span:last-child{color:var(--brand);flex:none}
+@media (prefers-reduced-motion:reduce){.vl a.box-link{transition:none}.vl a.box-link:hover{transform:none!important}}
