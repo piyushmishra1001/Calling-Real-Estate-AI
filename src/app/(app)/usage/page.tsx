@@ -1,9 +1,11 @@
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { Card, Empty, Notice, PageHeader, Stat, Tile } from "@/components/ui";
+import { Card, Empty, Notice, PageHeader, Tile } from "@/components/ui";
 import { inr, num, pct } from "@/lib/format";
 import { paiseToInr, rateInr } from "@/lib/wallet";
+import { loadPlatformMonth } from "@/lib/platform-report";
+import { PlatformOverview } from "@/components/platform-overview";
 import { GRACE_SECONDS, SHORT_CALL_ALERT_SHARE, priceFloor, summariseUsage } from "@/lib/usage";
 
 function monthRange(m?: string) {
@@ -49,7 +51,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
       if (practice) { billed.practiceTotal += paise; billed.practiceSeconds += sec; }
     }
   }
-  const floor = priceFloor(u.costPerBillableMinute, 0.5);
+  const platform = isAdmin ? await loadPlatformMonth(r.start, r.end) : null;
   return (
     <>
       <PageHeader
@@ -57,9 +59,25 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
         subtitle={isAdmin ? `${r.label}. Our costs, across all clients. Only answered calls of ${GRACE_SECONDS} seconds or more are billed to clients; practice calls are billed too.` : `${r.label}. You are billed in 30-second steps at your rate for answered calls of ${GRACE_SECONDS} seconds or more, including practice calls.`}
         actions={<div className="flex gap-3 text-sm"><a className="underline" href={`/usage?m=${r.prev}`}>Earlier month</a><a className="underline" href={`/usage?m=${r.next}`}>Later month</a></div>}
       />
-      {isAdmin && <div className="mb-3 tile-row"><Tile label="Practice sessions" value={num(u.testCalls)} hint={`${u.testMinutes.toFixed(1)} recorded minutes · billed to the client`} /><Tile label="Awaiting carrier verification" value={num(u.unverifiedConnected)} hint="Not billed until the carrier confirms the duration" /></div>}
       {!isAdmin && !billed.rate && <div className="mb-3"><Notice tone="amber">No per-minute rate is set on your account, so this month&rsquo;s calls were used but not charged. Ask your account manager to set the rate; it applies to calls from then on.</Notice></div>}
-      {u.attempted === 0 ? <Card><Empty>No commercial calls in {r.label}.</Empty></Card> : (
+      {isAdmin && (platform ? <div className="mb-3"><PlatformOverview d={platform} label={r.label} /></div> : <Notice tone="amber">Totals are unavailable or incomplete this month. Do not use them for billing.</Notice>)}
+      {isAdmin && u.unverifiedConnected > 0 && <div className="mb-3"><Notice tone="blue">{num(u.unverifiedConnected)} answered call{u.unverifiedConnected === 1 ? "" : "s"} awaiting carrier confirmation of duration; not billed until confirmed.</Notice></div>}
+      {isAdmin && platform && (() => {
+        const billedMin = platform.totals.billedSeconds / 60;
+        const cpm = billedMin > 0 ? (platform.totals.aiCost + platform.totals.carrierCost) / billedMin : null;
+        const fl = priceFloor(cpm, 0.5);
+        return (
+          <Card title="Pricing guide">
+            <div className="tile-row">
+              <Tile label="Our cost per billed minute" value={cpm == null ? "—" : inr(cpm)} hint={platform.carrierRecorded ? "AI + carrier, from records" : "AI only; carrier not recorded yet"} />
+              <Tile label="Price for a 50% margin" value={fl == null ? "—" : inr(fl)} hint="per minute, at least" />
+              <Tile label="Free calls (under 15 s)" value={u.free ? num(u.free) : "—"} hint={u.connected ? `${pct(u.free, u.connected)} of answered phone calls` : "No answered calls"} />
+            </div>
+            <p className="mt-2 text-xs text-slate-500">Recorded costs, not reconciled provider invoices. Only you see this. Not a cost target; that needs 100+ real calls.</p>
+          </Card>
+        );
+      })()}
+      {!isAdmin && (u.attempted === 0 ? <Card><Empty>No phone calls in {r.label}.</Empty></Card> : (
         <>
           {u.shortCallAlert && (
             <div className="mb-4"><Notice tone="amber">
@@ -73,18 +91,6 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
             <Tile label="Free calls (under 15 s)" value={num(u.free)} hint={`${pct(u.free, u.connected)} of answered, ${u.freeMinutes.toFixed(1)} min`} />
             {!isAdmin && <Tile label="Practice sessions" value={num(u.testCalls)} hint={`${(billed.practiceSeconds / 60).toFixed(1)} min charged`} />}
           </div>
-          {isAdmin ? (
-          <Card title="Our recorded costs (not reconciled)">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Stat label="Total cost" value={inr(u.totalCost)} />
-              <Stat label="Cost per billable minute" value={u.costPerBillableMinute == null ? "—" : inr(u.costPerBillableMinute)} hint="includes the free calls you absorbed" />
-              <Stat label="Price for a 50% margin" value={floor == null ? "—" : inr(floor)} hint="per billable minute, at least" />
-            </div>
-            <p className="mt-3 text-xs text-slate-500">
-              These are recorded costs, not reconciled provider invoices. Only you see this. Clients see what they are billed.
-            </p>
-          </Card>
-          ) : (
           <Card title="What you were billed">
             <div className="tile-row">
               <Tile label="Minutes used" value={u.billableMinutes.toFixed(1)} hint={`${num(u.billable)} answered calls of ${GRACE_SECONDS} s or more`} />
@@ -94,9 +100,8 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
             </div>
             <p className="mt-3 text-xs text-slate-500">Every charge is listed on the Billing page with your running balance.</p>
           </Card>
-          )}
         </>
-      )}
+      ))}
     </>
   );
 }

@@ -2,14 +2,17 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { realName, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { summariseUsage } from "@/lib/usage";
-import { Badge, Card, Empty, Notice, PageHeader, Stat, LEAD_TONE, words } from "@/components/ui";
+import { istMonth, loadPlatformMonth } from "@/lib/platform-report";
+import { PlatformOverview } from "@/components/platform-overview";
+import { Badge, Card, Empty, Notice, PageHeader, Stat, Tile, LEAD_TONE, words } from "@/components/ui";
 import { dt, inr, num, pct } from "@/lib/format";
 import { costPerAttendedVisit } from "@/lib/voice/cost";
 import { loadInsights } from "@/lib/insights/load";
 import { BAND_LABEL, BAND_TONE } from "@/lib/insights/score";
 import { loadApprovals, waitingLabel, type Group } from "@/lib/approvals";
+
+const dash = (n: number) => (n ? num(n) : "—");
 
 /** The short list a salesperson should act on today: highest-scoring leads that have a clear next step. */
 async function DoNext() {
@@ -117,10 +120,9 @@ async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admi
 }
 
 /** Only aggregate counters are rendered; never send platform-wide call records to the browser. */
-async function UsageCounters({ platform = false }: { platform?: boolean }) {
-  const session = await requireRole("super_admin", "partner_admin");
-  if (platform && session.role !== "super_admin") return null;
-  const supabase = platform ? createAdminClient() : await createClient();
+async function UsageCounters() {
+  await requireRole("super_admin", "partner_admin");
+  const supabase = await createClient();
   const now = new Date(Date.now() + 5.5 * 3600000);
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 5.5 * 3600000);
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 5.5 * 3600000);
@@ -142,41 +144,22 @@ async function UsageCounters({ platform = false }: { platform?: boolean }) {
 }
 
 async function SuperAdminDashboard() {
-  const supabase = await createClient();
-  const { data: st, error } = await supabase.rpc("platform_stats");
-  if (error || !st) return <Notice tone="amber">We could not load the numbers just now. Please refresh in a minute.</Notice>;
-  const totalCost = Number(st.ai_cost_inr) + Number(st.telephony_cost_inr);
-  const minutes = Number(st.connected_minutes);
-  const perAttended = costPerAttendedVisit(totalCost, st.visits_attended);
-  const { data: orgs } = await supabase.from("org_entitlements").select("org_id, monthly_minute_limit");
-  const withLimit = (orgs ?? []).filter((o) => o.monthly_minute_limit > 0).length;
-
+  const m = istMonth();
+  const d = await loadPlatformMonth(m.start, m.end);
+  if (!d) return <Notice tone="amber">We could not load the numbers just now. Please refresh in a minute.</Notice>;
+  const t = d.totals;
   return (
     <>
-      <PageHeader title="Platform overview" subtitle="Totals only. Each partner's customer records stay private to them." />
+      <PageHeader title="Platform overview" subtitle={`${m.label} (IST). Totals and client-wise usage; customer records stay private to each client.`} actions={<Link href="/usage" className="text-sm font-medium text-[var(--brand)]">Other months</Link>} />
       <ApprovalsCard role="super_admin" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Partners using CallWale" value={num(st.partners_active)} hint={`${st.partners_suspended} paused or switched off`} />
-        <Stat label="Projects" value={num(st.projects)} />
-        <Stat label="Leads" value={num(st.leads)} />
-        <Stat label="Partners with AI calling" value={num(withLimit)} />
-        <Stat label="Calls made" value={num(st.calls_attempted)} />
-        <Stat label="Calls answered" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
-        <Stat label="All-time recorded connected minutes" value={num(minutes.toFixed(1))} hint="Legacy aggregate; includes practice" />
-        <Stat label="Site visits done" value={num(st.visits_attended)} hint={`${st.visits_confirmed} booked, ${st.visits_requested} requested`} />
+      <div className="tile-row mb-3">
+        <Tile label="Clients" value={num(d.clients)} hint={d.clientsPaused ? `${d.clientsPaused} paused` : "All active"} />
+        <Tile label="Projects · Leads" value={`${num(d.projects)} · ${num(d.leads)}`} />
+        <Tile label="Phone calls" value={dash(t.placed)} hint={t.placed ? `${num(t.answered)} answered (${pct(t.answered, t.placed)})` : "None this month"} />
+        <Tile label="Practice sessions" value={dash(t.practice)} hint="Billed to the client like calls" />
+        <Tile label="Site visits" value={`${d.visits.done} done`} hint={`${d.visits.booked} booked, ${d.visits.requested} requested (all time)`} />
       </div>
-      <UsageCounters platform />
-      <h2 className="mb-3 mt-8 text-base font-semibold text-[var(--text-title)]">Recorded costs (including practice sessions)</h2>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="AI cost" value={inr(st.ai_cost_inr)} hint="Listening, speaking and thinking" />
-        <Stat label="Phone line cost" value={inr(st.telephony_cost_inr)} hint="Shown separately" />
-        <Stat label="Recorded AI cost per session minute" value={minutes > 0 ? inr(Number(st.ai_cost_inr) / minutes) : "—"} hint="Our goal is ₹1.70. We will only claim it after 100+ real calls." />
-        <Stat label="Recorded total per session minute" value={minutes > 0 ? inr(totalCost / minutes) : "—"} />
-        <Stat label="Cost per site visit done" value={perAttended == null ? "—" : inr(perAttended)} hint="The number that matters most" />
-      </div>
-      {Number(st.calls_attempted) === 0 && (
-        <div className="mt-6"><Notice tone="blue">No calls have been made yet, so there is no cost data. These figures fill in from real calls only.</Notice></div>
-      )}
+      <PlatformOverview d={d} label={m.label} />
     </>
   );
 }
