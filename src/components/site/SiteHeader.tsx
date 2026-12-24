@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AGENTS } from "./agents";
 import { BookDemo } from "./DemoProvider";
 import { INDUSTRY_PAGES, hrefFor } from "./industry-pages";
 import { Mark } from "./Mark";
 import { BRAND } from "./config";
 
-/** One row in a menu. Hovering or tapping it changes the panel on the right; only the panel's button leaves the page. */
+/** One row in a menu. Each row is a link straight to its page. */
 type Item = {
   icon: string; title: string; desc: string;
   eyebrow: string; heading: string; text: string; points?: string[]; foot?: string;
@@ -50,7 +49,6 @@ export function SiteHeader() {
   const [menu, setMenu] = useState(false);
   const [raised, setRaised] = useState(false);
   const [open, setOpen] = useState<MenuKey | null>(null);
-  const [sel, setSel] = useState<Record<MenuKey, number>>({ product: 0, industries: 0, resources: 0 });
   const [active, setActive] = useState("");
   const [mobileOpen, setMobileOpen] = useState<MenuKey | null>(null);
   const root = useRef<HTMLElement>(null);
@@ -86,7 +84,6 @@ export function SiteHeader() {
   const hideSoon = () => { cancel(); timer.current = setTimeout(() => setOpen(null), 180); };
   const cur = (k: MenuKey) => (MENUS[k].spy.includes(active) ? "cur" : "");
   const m = open ? MENUS[open] : null;
-  const it = open && m ? m.items[sel[open]] : null;
   const trig = (k: MenuKey) => (
     <button type="button" className={`nav-trig ${cur(k)} ${open === k ? "open" : ""}`} aria-expanded={open === k} aria-controls="mega" onMouseEnter={() => show(k)} onClick={() => (open === k ? setOpen(null) : show(k))}>
       {MENUS[k].label} <i className="ri-arrow-down-s-line" aria-hidden="true" />
@@ -112,30 +109,20 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {open && m && it && (
+      {open && m && (
         <div className="mega" id="mega" role="region" aria-label={m.label}>
           <div className="wrap mega-in">
-            <div className="mega-list" role="listbox" aria-label={m.label}>
-              <p className="mega-head">{m.head}</p>
-              {m.items.map((x, i) => (
-                <button key={x.title} type="button" role="option" aria-selected={i === sel[open]} className={i === sel[open] ? "on" : ""}
-                  onMouseEnter={() => setSel((s) => ({ ...s, [open]: i }))} onFocus={() => setSel((s) => ({ ...s, [open]: i }))} onClick={() => setSel((s) => ({ ...s, [open]: i }))}>
-                  <i className={x.icon} aria-hidden="true" />
-                  <span><strong>{x.title}</strong><small>{x.desc}</small></span>
-                </button>
+            <p className="mega-head">{m.head}</p>
+            <ul className="mega-list">
+              {m.items.map((x) => (
+                <li key={x.title}>
+                  <a className="mega-link" href={x.href} onClick={() => setOpen(null)}>
+                    <i className={x.icon} aria-hidden="true" />
+                    <span><strong>{x.title}</strong><small>{x.desc}</small></span>
+                  </a>
+                </li>
               ))}
-            </div>
-            <div className={`mega-prev ${it.agents ? "dark" : ""}`} key={`${open}-${sel[open]}`} aria-live="polite">
-              <span className="mp-eyebrow"><i className={it.icon} aria-hidden="true" /> {it.eyebrow}</span>
-              <h3>{it.heading}</h3>
-              <p>{it.text}</p>
-              {it.agents && (
-                <ul className="mp-agents">{AGENTS.map((a) => <li key={a.key}><span className="mp-av" aria-hidden="true">{a.name[0]}</span><span><strong>{a.name}</strong><small>{a.voice} · English and Hindi</small></span></li>)}</ul>
-              )}
-              {it.points && <ul className="mp-points">{it.points.map((p) => <li key={p}>{p}</li>)}</ul>}
-              {it.foot && <p className="mp-foot"><b>Result:</b> {it.foot}</p>}
-              <a className="mp-cta" href={it.href} onClick={() => setOpen(null)}>{it.cta} <span aria-hidden="true">→</span></a>
-            </div>
+            </ul>
           </div>
         </div>
       )}
