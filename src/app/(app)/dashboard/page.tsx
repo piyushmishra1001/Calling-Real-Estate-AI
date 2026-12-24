@@ -282,7 +282,7 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
           {(tasks ?? []).length === 0 ? <Empty>You are all caught up.</Empty> : (
             <ul className="divide-y divide-slate-100 text-sm">
               {tasks!.map((t) => { const l = Array.isArray(t.leads) ? t.leads[0] : t.leads; return (
-                <li key={t.id} className="flex justify-between py-2"><Link href={`/leads/${l?.id}`} className="text-[var(--brand)]">{l?.name}</Link><span className="text-slate-500">{dt(t.due_at)}</span></li>
+                <li key={t.id} className="flex justify-between py-2"><Link href={`/leads/${l?.id}`} className="text-[var(--brand)]">{l?.name}</Link><span className="text-slate-500">{t.due_at ? dt(t.due_at) : "No time set"}</span></li>
               ); })}
             </ul>
           )}

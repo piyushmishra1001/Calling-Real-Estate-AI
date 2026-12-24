@@ -195,7 +195,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             </Card>
           )}
           <Card title="Follow-up">
-            {(tasks ?? []).filter((t) => t.status === "open").map((t) => <div key={t.id} className="mb-2 text-sm">Due {dt(t.due_at)}{t.notes ? ` — ${t.notes}` : ""}</div>)}
+            {(tasks ?? []).filter((t) => t.status === "open").map((t) => <div key={t.id} className="mb-2 text-sm">{t.due_at ? `Due ${dt(t.due_at)}` : "Callback, no time set"}{t.notes ? ` — ${t.notes}` : ""}</div>)}
             <form action={createCallback} className="space-y-2"><input type="hidden" name="id" value={id} />
               <input type="datetime-local" name="due_at" className={input} />
               <input name="notes" placeholder="What is it about?" className={input} />
