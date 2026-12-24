@@ -70,3 +70,24 @@ export function istToIso(date: string, time: string): string | null {
   const d = new Date(`${date}T${time}:00+05:30`);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : null);
+const text = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+
+/**
+ * The lead columns a call's record_qualification answers may fill. Only what the customer actually said is used.
+ * A budget range saves its upper end. A "timeline" that is really a price is dropped, as it is not a buying date.
+ */
+export function leadFieldsFromQualification(q: Record<string, unknown>): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  const budget = num(q.budget_max_inr) ?? num(q.budget_inr) ?? num(q.budget_min_inr);
+  if (budget) out.budget = budget;
+  const config = text(q.configuration, 80);
+  if (config) out.preferred_config = config;
+  const where = text(q.preferred_location, 120);
+  if (where) out.preferred_location = where;
+  if (q.property_type === "residential" || q.property_type === "commercial") out.enquiry_type = q.property_type;
+  const when = text(q.purchase_timeline, 120);
+  if (when && !/lakh|lac|crore|\bcr\b|budget|₹|rs\.?\s?\d/i.test(when)) out.purchase_timeline = when;
+  return out;
+}

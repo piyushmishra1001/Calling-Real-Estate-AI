@@ -74,23 +74,27 @@ export async function importLeads(_: ImportState, form: FormData): Promise<Impor
   return { done: true, inserted, rejected: result.rejected, optedOut: result.summary.optedOut, consentUnknown: result.summary.consentUnknown };
 }
 
-export async function updateLead(form: FormData) {
+export async function updateLead(_: FormState, form: FormData): Promise<FormState> {
   const s = await requireRole("partner_admin", "partner_employee");
   const id = String(form.get("id"));
   const status = String(form.get("status") ?? "");
   const notes = String(form.get("notes") ?? "");
   const followUp = String(form.get("next_follow_up_at") ?? "");
-  if (!(MANUAL_STATUSES as readonly string[]).includes(status)) return;
+  if (!(MANUAL_STATUSES as readonly string[]).includes(status)) return { error: "Choose one of the listed statuses." };
+  // The date box has no time zone; people enter Indian time.
+  const followUpAt = followUp ? new Date(`${followUp.slice(0, 16)}:00+05:30`) : null;
+  if (followUpAt && Number.isNaN(followUpAt.getTime())) return { error: "That follow-up date and time is not valid." };
 
   const supabase = await createClient();
-  const patch: Record<string, unknown> = { status, notes: notes || null, next_follow_up_at: followUp ? new Date(followUp).toISOString() : null };
+  const patch: Record<string, unknown> = { status, notes: notes || null, next_follow_up_at: followUpAt ? followUpAt.toISOString() : null };
   const { data, error } = await supabase.from("leads").update(patch).eq("id", id).select("id").maybeSingle();
-  if (error || !data) return; // RLS: not your lead
+  if (error || !data) return { error: "Could not save. This lead may no longer be assigned to you." };
   await supabase.from("lead_activities").insert({
     org_id: s.orgId!, lead_id: id, actor_id: s.userId, kind: "update", payload: { notes: notes || null, next_follow_up_at: patch.next_follow_up_at },
   });
   revalidatePath(`/leads/${id}`);
   revalidatePath("/leads");
+  return { message: "Saved." };
 }
 
 export async function addNote(form: FormData) {

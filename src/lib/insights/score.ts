@@ -19,6 +19,8 @@ export type ScoreInput = {
   recent_activity_count: number;
   /** Strongest site-visit state for this lead, if any. */
   visit_status: string | null;
+  /** Lowest starting price of the lead's product, when known. A budget far below it cannot be a hot lead. */
+  price_floor?: number | null;
 };
 
 export type Band = "hot" | "warm" | "cold" | "low" | "excluded";
@@ -90,8 +92,16 @@ export function scoreLead(l: ScoreInput, now: Date = new Date()): ScoreResult {
   const tl = timelinePoints(parseTimelineMonths(l.purchase_timeline));
   reasons.push({ label: tl.label, points: tl.points, max: 20 });
 
-  const budgetPts = l.budget && l.budget > 0 ? 15 : 0;
-  reasons.push({ label: budgetPts ? "Budget stated" : "Budget not captured", points: budgetPts, max: 15 });
+  let budgetPts = l.budget && l.budget > 0 ? 15 : 0;
+  let budgetLabel = budgetPts ? "Budget stated" : "Budget not captured";
+  let budgetMismatch = false;
+  if (budgetPts && l.price_floor && l.price_floor > 0) {
+    const ratio = Number(l.budget) / l.price_floor;
+    if (ratio >= 0.9) { budgetLabel = "Budget fits the product price"; }
+    else if (ratio >= 0.7) { budgetPts = 8; budgetLabel = "Budget slightly below the product price"; }
+    else { budgetPts = 2; budgetLabel = "Budget well below the product price"; budgetMismatch = true; }
+  }
+  reasons.push({ label: budgetLabel, points: budgetPts, max: 15 });
 
   let engagement = 0;
   let engagementLabel = "No engagement yet";
@@ -126,11 +136,18 @@ export function scoreLead(l: ScoreInput, now: Date = new Date()): ScoreResult {
   let score = reasons.reduce((n, r) => n + r.points, 0);
   // A lead that said no is never "hot", whatever else is true of it.
   if (l.status === "not_interested") score = Math.min(score, 15);
+  // Interest without the money for it is warm at best, however keen the lead is.
+  if (budgetMismatch) score = Math.min(score, 69);
+  // A customer who has agreed a time to visit is hot, as long as the budget is not far below the price.
+  else if (l.visit_status && ["requested", "pending_confirmation", "confirmed", "attended"].includes(l.visit_status) && l.status !== "not_interested") score = Math.max(score, 70);
   score = Math.max(0, Math.min(100, Math.round(score)));
 
   const band: Band = score >= 70 ? "hot" : score >= 45 ? "warm" : score >= 20 ? "cold" : "low";
 
-  return { score, band, reasons, nextAction: nextAction(l, band, daysSinceTouch, now) };
+  const action = budgetMismatch && band !== "low" && l.status !== "visit_attended"
+    ? "Budget is below the product price: discuss options or a lower-priced product"
+    : nextAction(l, band, daysSinceTouch, now);
+  return { score, band, reasons, nextAction: action };
 }
 
 function nextAction(l: ScoreInput, band: Band, daysSinceTouch: number | null, now: Date): string | null {

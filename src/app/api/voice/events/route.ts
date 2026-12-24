@@ -1,7 +1,7 @@
 import { emitWebhook } from "@/lib/webhooks";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { istToIso, leadStatusForCallEnd, PROTECTED_LEAD_STATUSES, verifySignature, workerEvent } from "@/lib/voice/worker-events";
+import { leadFieldsFromQualification, istToIso, leadStatusForCallEnd, PROTECTED_LEAD_STATUSES, verifySignature, workerEvent } from "@/lib/voice/worker-events";
 
 export const runtime = "nodejs";
 
@@ -78,6 +78,11 @@ export async function POST(req: Request) {
           const { error } = await admin.from("callback_tasks").insert({org_id:call.org_id,lead_id:lead.id,assigned_to:lead.assigned_to,notes,due_at:new Date().toISOString()});
           if (error) return NextResponse.json({error:"handoff could not be saved"},{status:500});
         }
+      }
+      // What the customer said they want goes onto the lead, so the team sees it without reading the transcript.
+      if (!practice && !["do_not_contact", "wrong_number"].includes(lead.status)) {
+        const fields = leadFieldsFromQualification(q);
+        if (Object.keys(fields).length) await admin.from("leads").update(fields).eq("id", lead.id);
       }
       // Measured costs are saved only for parts whose rate is configured; an unknown cost stays 0 here and null in the usage record.
       const costColumns = ev.usage ? { stt_cost_inr: ev.usage.stt_cost_inr ?? 0, tts_cost_inr: ev.usage.tts_cost_inr ?? 0, llm_cost_inr: ev.usage.llm_cost_inr ?? 0 } : {};

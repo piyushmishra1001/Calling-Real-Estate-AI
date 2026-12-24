@@ -6,6 +6,7 @@ import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input
 import { daysAgoIso, dt, inr } from "@/lib/format";
 import { ActionForm } from "@/components/simple-form";
 import { LeadFields } from "@/components/lead-fields";
+import { loadPriceFloors } from "@/lib/insights/price";
 import { BAND_LABEL, BAND_TONE, scoreLead, strongestVisitStatus } from "@/lib/insights/score";
 import { MANUAL_STATUSES } from "@/lib/lead-status";
 import { LANGS } from "@/lib/training";
@@ -33,7 +34,9 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   ]);
   const proj = Array.isArray(lead.projects) ? lead.projects[0] : lead.projects;
   const since = daysAgoIso(30);
+  const floors = await loadPriceFloors(supabase, [lead.project_id]);
   const score = scoreLead({
+    price_floor: floors.get(lead.project_id) ?? null,
     status: lead.status,
     budget: lead.budget == null ? null : Number(lead.budget),
     purchase_timeline: lead.purchase_timeline,
@@ -84,7 +87,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                 Status <strong>{words(lead.status)}</strong> updates by itself {lead.status.startsWith("visit") ? "as the site visit moves along" : lead.status === "do_not_contact" ? "because this person asked for no calls (this cannot be changed here)" : "while the AI is calling"}.
               </p>
             ) : (
-              <form action={updateLead} className="space-y-3">
+              <ActionForm action={updateLead} submit="Save" className="space-y-3">
                 <input type="hidden" name="id" value={id} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div><label className={label}>Status</label>
@@ -92,11 +95,10 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                       {MANUAL_STATUSES.map((x) => <option key={x} value={x}>{words(x)}</option>)}
                     </select></div>
                   <div><label className={label}>Next follow-up</label>
-                    <input type="datetime-local" name="next_follow_up_at" defaultValue={lead.next_follow_up_at ? new Date(lead.next_follow_up_at).toISOString().slice(0, 16) : ""} className={input} /></div>
+                    <input type="datetime-local" name="next_follow_up_at" defaultValue={lead.next_follow_up_at ? new Date(new Date(lead.next_follow_up_at).getTime() + 19_800_000).toISOString().slice(0, 16) : ""} className={input} /></div>
                 </div>
                 <div><label className={label}>Notes</label><textarea name="notes" defaultValue={lead.notes ?? ""} rows={3} className={input} /></div>
-                <button className={btn}>Save</button>
-              </form>
+              </ActionForm>
             )}
           </Card>
 

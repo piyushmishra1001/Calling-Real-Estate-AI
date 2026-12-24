@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, PageHeader, Pager, btn, btnGhost, input, LEAD_TONE, words } from "@/components/ui";
 import { daysAgoIso, dt } from "@/lib/format";
+import { loadPriceFloors } from "@/lib/insights/price";
 import { BAND_LABEL, BAND_TONE, scoreLead, strongestVisitStatus } from "@/lib/insights/score";
 import { bulkAssign } from "./actions";
 
@@ -20,7 +21,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   let query = supabase
     .from("leads")
-    .select("id, name, phone, status, consent_status, budget, purchase_timeline, source, created_at, last_interaction_at, next_follow_up_at, projects(name), profiles:assigned_to(full_name, email)", { count: "exact" })
+    .select("id, name, project_id, phone, status, consent_status, budget, purchase_timeline, source, created_at, last_interaction_at, next_follow_up_at, projects(name), profiles:assigned_to(full_name, email)", { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   if (status) query = query.eq("status", status);
@@ -41,12 +42,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         supabase.from("site_visits").select("lead_id, status").in("lead_id", ids),
       ])
     : [{ data: [] as { lead_id: string }[] }, { data: [] as { lead_id: string; status: string }[] }];
+  const floors = await loadPriceFloors(supabase, (leads ?? []).map((l) => l.project_id));
   const actCount = new Map<string, number>();
   for (const a of acts ?? []) actCount.set(a.lead_id, (actCount.get(a.lead_id) ?? 0) + 1);
   const visitsBy = new Map<string, string[]>();
   for (const v of vis ?? []) visitsBy.set(v.lead_id, [...(visitsBy.get(v.lead_id) ?? []), v.status]);
   const scoreOf = (l: NonNullable<typeof leads>[number]) =>
     scoreLead({
+      price_floor: floors.get(l.project_id) ?? null,
       status: l.status, budget: l.budget == null ? null : Number(l.budget), purchase_timeline: l.purchase_timeline, source: l.source,
       created_at: l.created_at, last_interaction_at: l.last_interaction_at, next_follow_up_at: l.next_follow_up_at,
       recent_activity_count: actCount.get(l.id) ?? 0, visit_status: strongestVisitStatus(visitsBy.get(l.id) ?? []),

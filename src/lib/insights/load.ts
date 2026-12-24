@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { daysAgoIso } from "@/lib/format";
 import { buildInsights, type LeadRow } from "./metrics";
 import { strongestVisitStatus } from "./score";
+import { loadPriceFloors } from "./price";
 
 export const MAX_INSIGHT_LEADS = 5000;
 
@@ -22,8 +23,10 @@ export async function loadInsights(supabase: SupabaseClient) {
   for (const a of actsRes.data ?? []) activity.set(a.lead_id, (activity.get(a.lead_id) ?? 0) + 1);
   const visitsByLead = new Map<string, string[]>();
   for (const v of visitsRes.data ?? []) visitsByLead.set(v.lead_id, [...(visitsByLead.get(v.lead_id) ?? []), v.status]);
+  const floors = await loadPriceFloors(supabase, (leadsRes.data ?? []).map((l) => l.project_id));
   const rows: LeadRow[] = (leadsRes.data ?? []).map((l) => ({
     ...l,
+    price_floor: floors.get(l.project_id) ?? null,
     budget: l.budget == null ? null : Number(l.budget),
     recent_activity_count: activity.get(l.id) ?? 0,
     visit_status: strongestVisitStatus(visitsByLead.get(l.id) ?? []),

@@ -42,8 +42,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
      "properties": {
          "property_type": {"type": "string", "enum": ["residential", "commercial"]},
          "configuration": {"type": "string", "description": "e.g. 2 BHK"},
-         "purchase_timeline": {"type": "string", "description": "When they plan to buy, in their words"},
-         "budget_inr": {"type": "number", "description": "Budget in rupees, if they stated one"},
+         "purchase_timeline": {"type": "string", "description": "WHEN they plan to buy (e.g. 'within 3 months'), in their words. Never put a budget or price here"},
+         "budget_inr": {"type": "number", "description": "Budget in rupees, if they stated one. For a range give the upper end here"},
+         "budget_min_inr": {"type": "number", "description": "Lower end of a budget range in rupees, if they gave a range"},
+         "budget_max_inr": {"type": "number", "description": "Upper end of a budget range in rupees, if they gave a range"},
+         "preferred_location": {"type": "string", "description": "Area or locality they want, if they said one"},
      }, "required": []},
     {"name": "request_site_visit", "description": "The customer agreed to a day and time to visit. This only REQUESTS the visit; a person confirms it.",
      "properties": {
