@@ -47,7 +47,9 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     recent_activity_count: (activities ?? []).filter((a) => a.created_at >= since).length,
     visit_status: strongestVisitStatus((visits ?? []).map((v) => v.status)),
   });
-  const locked = ["visit_confirmed", "visit_attended", "do_not_contact", "queued", "calling"].includes(lead.status);
+  // queued/calling lock the lead only while a call is plausibly live; an old one is a call that never started.
+  const staleDial = ["queued", "calling"].includes(lead.status) && Date.now() - new Date(lead.last_interaction_at ?? lead.created_at).getTime() > 3_600_000;
+  const locked = ["visit_confirmed", "visit_attended", "do_not_contact"].includes(lead.status) || (["queued", "calling"].includes(lead.status) && !staleDial);
 
   return (
     <>
