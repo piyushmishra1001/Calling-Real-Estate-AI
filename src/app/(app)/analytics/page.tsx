@@ -37,6 +37,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const byOrg = admin ? groupBy(rows, (r) => r.orgId, true) : [];
   const byHour = groupBy(rows.filter((r) => r.provider !== "browser_test"), (r) => String(r.hour).padStart(2, "0"), false).sort((a, b) => a.key.localeCompare(b.key));
   const maxHour = Math.max(1, ...byHour.map((h) => h.answered));
+  const totalPlaced = trend.reduce((x, d) => x + d.dials, 0), totalAnswered = trend.reduce((x, d) => x + d.answered, 0);
+  const busiestDay = trend.reduce<(typeof trend)[number] | null>((best, d) => (!best || d.dials > best.dials ? d : best), null);
+  const bestHour = byHour.reduce<(typeof byHour)[number] | null>((best, h) => (!best || h.answered > best.answered ? h : best), null);
   const page = Math.min(f.page, Math.max(1, Math.ceil(rows.length / PAGE)));
   const shown = rows.slice((page - 1) * PAGE, page * PAGE);
   const leadIds = [...new Set(shown.map((r) => r.leadId).filter(Boolean) as string[])];
@@ -83,19 +86,21 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       </div>}
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Card title="Calls per day">
-          <div className="px-4 pb-3">
-            <div className="flex h-24 items-end gap-1" role="img" aria-label="Calls per day">
-              {trend.map((d) => <div key={d.day} className="group relative flex h-full flex-1 flex-col justify-end" title={`${d.day}: ${d.dials} calls, ${d.answered} answered`}>
-                <div className="rounded-t bg-slate-200" style={{ height: `${(d.dials / maxDay) * 100}%` }}><div className="w-full rounded-t bg-[var(--brand)]" style={{ height: d.dials ? `${(d.answered / d.dials) * 100}%` : 0 }} /></div></div>)}
-            </div>
-            <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{trend[0]?.day}</span><span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-[var(--brand)]" />answered <span className="ml-2 mr-1 inline-block h-2 w-2 rounded-sm bg-slate-200" />placed</span><span>{trend[trend.length - 1]?.day}</span></div>
-          </div>
+          <p className="mb-2 text-sm text-[var(--text-body)]">{totalPlaced} call{totalPlaced === 1 ? "" : "s"} placed, {totalAnswered} answered{busiestDay && busiestDay.dials ? `. Busiest day: ${dayLabel(busiestDay.day)} (${busiestDay.dials}).` : "."}</p>
+          <Bars
+            items={trend.map((d, i) => ({ key: d.day, label: dayLabel(d.day), show: trend.length <= 10 || i % Math.ceil(trend.length / 8) === 0, value: d.dials, inner: d.answered, tip: `${dayLabel(d.day)}: ${d.dials} placed, ${d.answered} answered` }))}
+            max={maxDay}
+          />
+          <div className="mt-2 flex gap-4 text-xs text-slate-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-[var(--brand)]" />Answered</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-slate-300" />Not answered</span><span>Number on top = calls placed</span></div>
         </Card>
-        <Card title="Best time to call (answered by hour, IST)">
-          <div className="px-4 pb-3">
-            <div className="flex h-24 items-end gap-1">{byHour.map((h) => <div key={h.key} className="flex h-full flex-1 flex-col justify-end" title={`${h.key}:00 — ${h.answered} answered of ${h.dials}`}><div className="rounded-t bg-emerald-500" style={{ height: `${(h.answered / maxHour) * 100}%` }} /></div>)}</div>
-            <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{byHour[0]?.key}:00</span><span>{byHour[byHour.length - 1]?.key}:00</span></div>
-          </div>
+        <Card title="Best time to call (answered calls by hour, IST)">
+          <p className="mb-2 text-sm text-[var(--text-body)]">{bestHour && bestHour.answered ? `Most calls were answered around ${hourLabel(bestHour.key)} (${bestHour.answered} of ${bestHour.dials}).` : "No answered calls in this period yet."}</p>
+          <Bars
+            items={byHour.map((h, i) => ({ key: h.key, label: hourLabel(h.key), show: byHour.length <= 12 || i % 2 === 0, value: h.answered, tip: `${hourLabel(h.key)}: ${h.answered} answered of ${h.dials} placed`, highlight: bestHour?.key === h.key && h.answered > 0 }))}
+            max={maxHour}
+            single
+          />
+          <div className="mt-2 text-xs text-slate-500">Number on top = calls answered in that hour.</div>
         </Card>
       </div>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -117,5 +122,33 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         </Card>
       </div>
     </>
+  );
+}
+
+const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const hourLabel = (h: string) => { const n = Number(h); return `${n % 12 === 0 ? 12 : n % 12}${n < 12 ? "am" : "pm"}`; };
+
+/** Simple labelled bar chart: the value sits on each bar, the label under it, so it reads without hovering. */
+function Bars({ items, max, single = false }: { items: { key: string; label: string; show: boolean; value: number; inner?: number; tip: string; highlight?: boolean }[]; max: number; single?: boolean }) {
+  const H = 96;
+  if (items.length === 0) return <p className="py-6 text-center text-sm text-slate-500">No calls in this period.</p>;
+  return (
+    <div className="flex items-end gap-1" role="img" aria-label="Bar chart">
+      {items.map((d) => {
+        const h = d.value ? Math.max(4, Math.round((d.value / max) * H)) : 2;
+        const ih = d.inner && d.value ? Math.round((d.inner / d.value) * h) : 0;
+        return (
+          <div key={d.key} className="flex min-w-0 flex-1 flex-col items-center" title={d.tip}>
+            <div className="mb-0.5 text-[11px] font-medium leading-4 text-[var(--text-title)]">{d.value || ""}</div>
+            <div className="flex w-full max-w-9 flex-col justify-end" style={{ height: H }}>
+              <div className={`flex w-full flex-col justify-end rounded-t ${single ? (d.highlight ? "bg-[var(--brand)]" : "bg-emerald-300") : "bg-slate-300"} ${d.value ? "" : "bg-slate-200"}`} style={{ height: h }}>
+                {!single && ih > 0 && <div className="w-full rounded-t bg-[var(--brand)]" style={{ height: ih }} />}
+              </div>
+            </div>
+            <div className="mt-1 h-4 whitespace-nowrap text-[11px] leading-4 text-slate-500">{d.show ? d.label : ""}</div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
