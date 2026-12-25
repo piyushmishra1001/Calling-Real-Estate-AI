@@ -13,9 +13,9 @@ export const label = "mb-1.5 block text-sm font-medium text-[var(--text-title)]"
 
 export function Card({ title, children, action, className = "" }: { title?: string; children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)] ${className}`}>
+    <section className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] ${className}`}>
       {(title || action) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
           <h2 className="t-h2 text-[var(--text-title)]">{title}</h2>
           {action}
         </header>
@@ -27,9 +27,9 @@ export function Card({ title, children, action, className = "" }: { title?: stri
 
 export function Stat({ label: l, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: string }) {
   return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--v-surface)] px-4 py-3 shadow-[0_1px_2px_rgba(16,35,28,0.04),0_4px_14px_-6px_rgba(16,35,28,0.06)]">
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4">
       <div className="flex items-center gap-2 text-[13px] text-[var(--text-body)]">{icon && <i className={`${icon} text-[16px] text-[var(--brand)]`} aria-hidden="true" />}{l}</div>
-      <div className="figure mt-1 font-[family-name:var(--v-display)] text-[26px] font-semibold leading-8 tracking-tight text-[var(--text-title)]">{value}</div>
+      <div className="figure mt-1 font-[family-name:var(--v-display)] text-[24px] font-[550] leading-8 tracking-tight text-[var(--text-title)]">{value}</div>
       {hint && <div className="mt-1 text-[13px] text-[var(--text-body)]">{hint}</div>}
     </div>
   );

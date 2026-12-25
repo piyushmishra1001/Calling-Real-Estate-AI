@@ -178,3 +178,32 @@ main .tile .tile-hint { font-size: 13px; line-height: 18px; color: var(--text-bo
 .dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface-sunken); padding: 16px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
 .dropzone:hover, .dropzone[data-over="true"] { border-color: var(--brand); background: var(--brand-soft); }
 .dropzone[data-filled="true"] { border-style: solid; border-color: var(--brand); background: var(--brand-soft); }
+
+/* ── Groww-style app type and surfaces (measured from Groww's web app, Dec 2026) ─────────────────────
+   Page title 28/38 · Section title 20/30 · Item title 16/24 · Body 16/24 · Small 14/20 · Caption 12/18.
+   Headings weight 550, text 440 (Inter variable). White page, hairline #e7e8e9 borders, 16px corners, no shadows.
+   Tables: plain grey headers (no fill, no capitals), 14px cells, 12px x 16px padding. Placed last so it wins. */
+body { background: var(--v-surface); }
+main { font-size: 16px; line-height: 24px; font-weight: 440; color: var(--text-title); }
+main h1, main .t-h1 { font-size: 24px; line-height: 32px; font-weight: 550; letter-spacing: -0.012em; }
+@media (min-width: 640px) { main h1, main .t-h1 { font-size: 28px; line-height: 38px; } }
+main h2, main .t-h2 { font-size: 20px; line-height: 30px; font-weight: 550; letter-spacing: -0.008em; }
+main h3, main .t-h3 { font-size: 16px; line-height: 24px; font-weight: 550; letter-spacing: 0; }
+main .t-body, main .text-base { font-size: 16px; line-height: 24px; }
+main .t-small, main .text-sm { font-size: 14px; line-height: 20px; }
+main .t-caption, main .text-xs { font-size: 12px; line-height: 18px; }
+main :is(.font-semibold, strong, b) { font-weight: 550; }
+main .font-medium { font-weight: 500; }
+main table { border-collapse: separate; border-spacing: 0; }
+main table th, main table td { padding: 12px 16px; font-size: 14px; line-height: 20px; }
+main table th { background: transparent; color: var(--text-body); font-weight: 540; text-transform: none; letter-spacing: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0 !important; }
+main table td { font-weight: 440; color: var(--text-title); border-bottom: 1px solid var(--border-subtle); }
+main table tbody tr:last-child td { border-bottom: 0; }
+main table tbody tr:hover td { background: #f8f9f9; }
+main table td .t-sub { font-size: 12px; line-height: 18px; }
+main .tile { border-radius: 16px; padding: 16px; gap: 4px; }
+main .tile .tile-label { font-size: 14px; line-height: 20px; font-weight: 440; }
+main .tile .tile-value { font-size: 24px; line-height: 32px; font-weight: 550; }
+main .tile .tile-hint { font-size: 12px; line-height: 18px; }
+@media (max-width: 640px) { main table.stack td::before { font-size: 12px; } }
+main .rounded-xl.border { border-radius: 16px; }

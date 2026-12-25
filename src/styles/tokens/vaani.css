@@ -1,12 +1,12 @@
 /* CallWale AI — one identity for the website and the CRM. Warm white, deep emerald, saffron for the single highlight. */
 :root {
-  --v-bg: #fbfaf6;
+  --v-bg: #f7f8f8;
   --v-surface: #ffffff;
-  --v-sunken: #f4f2ea;
-  --v-ink: #10231c;
-  --v-muted: #52655d;
-  --v-soft: #7d8d86;
-  --v-line: #e3e8e3;
+  --v-sunken: #f3f4f4;
+  --v-ink: #353839;
+  --v-muted: #6b7071;
+  --v-soft: #8f9394;
+  --v-line: #e7e8e9;
   --v-brand: #0f5c45;
   --v-brand-hover: #0b4735;
   --v-brand-soft: #e4f2eb;
