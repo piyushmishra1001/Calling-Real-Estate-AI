@@ -20,6 +20,6 @@
   --v-warn-soft: #fdf1df;
   --v-err: #b42318;
   --v-err-soft: #fdecea;
-  --v-display: var(--font-display), Georgia, "Times New Roman", serif;
+  --v-display: var(--font-display), system-ui, sans-serif;
   --v-text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
