@@ -207,3 +207,8 @@ main .tile .tile-value { font-size: 24px; line-height: 32px; font-weight: 550; }
 main .tile .tile-hint { font-size: 12px; line-height: 18px; }
 @media (max-width: 640px) { main table.stack td::before { font-size: 12px; } }
 main .rounded-xl.border { border-radius: 16px; }
+/* Tables inside a box run edge to edge, like Groww: the first column lines up with the box title (16px). */
+main section.rounded-2xl > .p-4 > :is(.overflow-x-auto, table) { margin-inline: -16px; padding-inline: 0; }
+main section.rounded-2xl > .p-4 > :is(.overflow-x-auto, table):last-child { margin-bottom: -16px; padding-bottom: 0; }
+main section.rounded-2xl > .p-4 > :is(.overflow-x-auto, table) tbody tr:last-child td:first-child { border-bottom-left-radius: 16px; }
+main section.rounded-2xl > .p-4 > :is(.overflow-x-auto, table) tbody tr:last-child td:last-child { border-bottom-right-radius: 16px; }
