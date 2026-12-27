@@ -114,7 +114,8 @@ async def list_voices(short: str, gender: str) -> list[dict[str, Any]]:
                 break
     if items:
         _voices[key] = items
-    logger.info("Plivo voice list {} {}: {} voices in {:.2f}s", short, gender, len(items), time.monotonic() - began)
+    logger.info("Plivo voice list {} {}: {} voices in {:.2f}s: {}", short, gender, len(items), time.monotonic() - began,
+                ", ".join(f"{v.get('name')}={v.get('voice_id') or v.get('id')}" for v in items[:12]))
     return items
 
 
