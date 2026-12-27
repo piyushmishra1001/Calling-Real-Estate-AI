@@ -28,7 +28,7 @@ export default async function TelephonyPage() {
           return (
             <Card key={o.id} title={o.name}>
               <div className="mb-3 flex gap-2 text-sm"><Badge tone={l?.kyc_status === "verified" ? "green" : l ? "amber" : "slate"}>{l ? `KYC ${l.kyc_status}` : "No line yet"}</Badge>{l && <span>{l.provider === "vobiz" ? "Vobiz" : l.provider === "plivo" ? "Plivo" : "Exotel"} · {l.caller_id} · {l.mode === "byot" ? "client\u2019s own account" : "CallWale account"}</span>}</div>
-              <ActionForm action={saveTelephony} submit="Save" className="grid gap-2 sm:grid-cols-3">
+              <ActionForm key={`${o.id}-${l?.provider}-${l?.caller_id}-${l?.kyc_status}`} action={saveTelephony} submit="Save" className="grid gap-2 sm:grid-cols-3">
                 <input type="hidden" name="org_id" value={o.id} />
                 <div><label className={label}>Carrier</label><select name="provider" defaultValue={l?.provider ?? "exotel"} className={input}><option value="exotel">Exotel</option><option value="vobiz">Vobiz</option><option value="plivo">Plivo</option></select></div>
                 <div><label className={label}>Caller number / ExoPhone</label><input name="caller_id" defaultValue={l?.caller_id ?? ""} className={input} /></div>
