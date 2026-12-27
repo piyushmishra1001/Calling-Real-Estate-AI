@@ -19,7 +19,15 @@ export function ActionForm({
   submit: string;
   className?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  // A server action that throws would blank the whole page: turn it into an error message instead (redirects still pass through).
+  const safe = async (prev: State, f: FormData): Promise<State> => {
+    try { return await action(prev, f); } catch (e) {
+      const d = String((e as { digest?: string })?.digest ?? "");
+      if (d.startsWith("NEXT_REDIRECT") || d.startsWith("NEXT_NOT_FOUND") || d.startsWith("NEXT_HTTP_ERROR")) throw e;
+      return { error: "That did not go through. Your details are still here, please try again." };
+    }
+  };
+  const [state, formAction, pending] = useActionState(safe, undefined);
   return (
     <form action={formAction} className={className}>
       {children}

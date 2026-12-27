@@ -212,3 +212,9 @@ main section.rounded-2xl > .p-4 > :is(.overflow-x-auto, table) { margin-inline: 
 main section.rounded-2xl > .p-4 > :is(.overflow-x-auto, table):last-child { margin-bottom: -16px; padding-bottom: 0; }
 main section.rounded-2xl > .p-4 > :is(.overflow-x-auto, table) tbody tr:last-child td:first-child { border-bottom-left-radius: 16px; }
 main section.rounded-2xl > .p-4 > :is(.overflow-x-auto, table) tbody tr:last-child td:last-child { border-bottom-right-radius: 16px; }
+
+/* A field an error is about: red outline, nothing else changes. */
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border-color: var(--state-error-base) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-error-base) 20%, transparent) !important;
+}

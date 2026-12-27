@@ -14,7 +14,14 @@ export function AuthForm({
   submit: string;
   hidden?: Record<string, string>;
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const safe = async (prev: FormState, f: FormData): Promise<FormState> => {
+    try { return await action(prev, f); } catch (e) {
+      const d = String((e as { digest?: string })?.digest ?? "");
+      if (d.startsWith("NEXT_REDIRECT") || d.startsWith("NEXT_NOT_FOUND") || d.startsWith("NEXT_HTTP_ERROR")) throw e;
+      return { error: "That did not go through. Your details are still here, please try again." };
+    }
+  };
+  const [state, formAction, pending] = useActionState(safe, undefined);
   return (
     <form action={formAction} className="space-y-4">
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
