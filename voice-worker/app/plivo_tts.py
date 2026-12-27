@@ -79,6 +79,22 @@ def _api_language(short: str) -> str:
     return "en-IN" if short == "en" else short
 
 
+def _transport() -> httpx.AsyncHTTPTransport:
+    """IPv4 only: a cold worker's first connect to api.plivo.com took ~15 s (ConnectTimeout) when it tried IPv6 first."""
+    return httpx.AsyncHTTPTransport(local_address="0.0.0.0", retries=2)
+
+
+async def prewarm() -> None:
+    """Open (and drop) one connection to Plivo as the worker starts, so DNS and TLS are warm before the first call needs them."""
+    began = time.monotonic()
+    try:
+        async with httpx.AsyncClient(timeout=20, transport=_transport()) as c:
+            await c.get(PLIVO_API)
+        logger.info("Plivo prewarm connected in {:.2f}s", time.monotonic() - began)
+    except Exception as e:
+        logger.warning("Plivo prewarm failed after {:.2f}s: {}", time.monotonic() - began, type(e).__name__)
+
+
 _logged: set[tuple[str, str]] = set()
 _voices: dict[tuple[str, str], list[dict[str, Any]]] = {}  # (language, gender) -> voices from Plivo's list, cached for the process
 
@@ -104,7 +120,7 @@ async def list_voices(short: str, gender: str) -> list[dict[str, Any]]:
     auth_id, token = credentials()
     items: list[dict[str, Any]] = []
     began = time.monotonic()
-    async with httpx.AsyncClient(timeout=10) as c:
+    async with httpx.AsyncClient(timeout=10, transport=_transport()) as c:
         for code in _CANDIDATES.get(short, [_api_language(short)]):
             r = await c.get(f"{PLIVO_API}/v1/Account/{auth_id}/TTS/Voices/", params={"language": code, "gender": gender}, auth=(auth_id, token))
             if r.status_code >= 500:
@@ -153,7 +169,7 @@ async def stream_pcm(text: str, *, voice_id: str, short: str, speed: float | Non
     first_at = None
     total = 0
     carry = b""
-    async with httpx.AsyncClient(timeout=httpx.Timeout(15, read=20)) as c:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15, read=20), transport=_transport()) as c:
         async with c.stream("POST", f"{PLIVO_API}/v1/Account/{auth_id}/TTS", json=body, auth=(auth_id, token)) as r:
             if r.status_code != 200:
                 detail = (await r.aread()).decode(errors="replace")[:160]
