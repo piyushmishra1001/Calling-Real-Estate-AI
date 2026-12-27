@@ -54,7 +54,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
                     <td className="pr-3">{c.provider === "browser_test" ? "Browser test" : c.provider === "vobiz" ? "Vobiz" : c.provider === "plivo" ? "Plivo" : c.provider}</td>
                     <td className="pr-3"><Badge tone={c.conversation ? "green" : c.connected ? "amber" : "slate"}>{c.conversation ? "Conversation" : c.connected ? "Connected, no AI" : c.status.replace("_", " ")}</Badge></td>
                     <td className="pr-3 text-right">{c.talkSeconds}s</td>
-                    <td className="pr-3 text-right">{c.billedBlocks ? `${c.billedBlocks} min` : "—"}</td>
+                    <td className="pr-3 text-right">{c.billedSeconds ? `${+(c.billedSeconds / 60).toFixed(1)} min` : "—"}</td>
                     <td className="pr-3 text-right">{inr(c.ai)}</td>
                     <td className="pr-3 text-right">{inr(c.telephony)}</td>
                     <td className="text-right font-medium">{inr(c.total)}</td>

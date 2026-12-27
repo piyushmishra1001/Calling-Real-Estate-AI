@@ -15,7 +15,7 @@ export type LedgerCall = {
 };
 export type LedgerRow = {
   id: string; orgId: string; provider: string; status: string; connected: boolean; startedAt: string;
-  talkSeconds: number; billedBlocks: number; ai: number; telephony: number; total: number; conversation: boolean; hasUsage: boolean;
+  talkSeconds: number; billedBlocks: number; billedSeconds: number; ai: number; telephony: number; total: number; conversation: boolean; hasUsage: boolean;
 };
 
 export const PLIVO_RATES = { perMinute: 0.38 }; // published India outbound rate, 30-second pulses (unconfirmed with Plivo in writing)
@@ -52,7 +52,7 @@ export function ledgerRow(c: LedgerCall): LedgerRow {
   const hasUsage = usage !== null;
   return {
     id: c.id, orgId: c.org_id, provider: c.provider, status: c.status, connected: c.connected, startedAt: c.started_at,
-    talkSeconds: talk, billedBlocks: blocks, ai, telephony, total: ai + telephony, hasUsage,
+    talkSeconds: talk, billedBlocks: blocks, billedSeconds: blocks * (c.provider === "plivo" ? 30 : 60), ai, telephony, total: ai + telephony, hasUsage,
     // a real conversation: someone answered and the AI actually ran (it recorded usage) for at least 15 seconds
     conversation: c.connected && hasUsage && talk >= 15,
   };
