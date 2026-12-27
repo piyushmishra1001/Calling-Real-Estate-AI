@@ -222,6 +222,8 @@ class NavanaTTSService(TTSService):
         voice = assert_given(self._settings.voice) or "bhavana"
         language = assert_given(self._settings.language) or "hi"
         speed = assert_given(self._settings.speed)
+        from .pronunciation import pronounce
+        text = pronounce(text, language)
         try:
             await self.start_tts_usage_metrics(text)  # billed on characters sent
             if self._names:

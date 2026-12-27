@@ -385,6 +385,15 @@ def build_transcript(messages: list[Any]) -> list[dict[str, str]]:
     return out
 
 
+def _say_brand(language):
+    """Pipecat text transform: respell the brand for the voice (same rule as the Plivo and Navana paths)."""
+    from .pronunciation import pronounce
+
+    async def fn(text: str, _type: str) -> str:
+        return pronounce(text, str(getattr(language, "value", language)))
+    return fn
+
+
 async def run_call(websocket, transport_type: str, call_data: Any, session: CallSession, settings: Settings, *,
                    sample_rate: int = SAMPLE_RATE, events: Any = None) -> None:
     state = CallState()
@@ -424,7 +433,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     else:
         tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
         model=model, voice=voice, language=languages[session.language],
-        pace=tts_pace(), temperature=0.7, min_buffer_size=30, max_chunk_length=int(os.environ.get("TTS_MAX_CHUNK_CHARS", "120"))))
+        pace=tts_pace(), temperature=0.7, min_buffer_size=30, max_chunk_length=int(os.environ.get("TTS_MAX_CHUNK_CHARS", "120"))),
+        text_transforms=[("*", _say_brand(languages[session.language]))])
     llm = _build_llm(settings)
 
     holder: dict[str, PipelineTask] = {}

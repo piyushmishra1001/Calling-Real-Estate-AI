@@ -182,6 +182,8 @@ class PlivoTTSService(TTSService):
         persona = assert_given(self._settings.voice) or "riya"
         short = lang_code(assert_given(self._settings.language) or "hi")
         speed = assert_given(self._settings.speed)
+        from .pronunciation import pronounce
+        text = pronounce(text, short)
         try:
             await self.start_tts_usage_metrics(text)  # billed on characters sent
             voice_id = await voice_for(persona, short)

@@ -84,6 +84,8 @@ def pop_billed(call_id: str) -> int:
 
 async def synthesize(text: str, voice: Voice, api_key: str, *, timeout: float = 8.0, call_id: str | None = None) -> Clip | None:
     """One Sarvam REST call. Returns None on any failure; the caller then speaks the line live instead."""
+    from .pronunciation import pronounce
+    text = pronounce(text, voice.language)  # how the brand is said, in the voice's language
     if voice.model == "navana":
         return await _synthesize_navana(text, voice, call_id=call_id) if text.strip() else None
     if voice.model == "plivo":
