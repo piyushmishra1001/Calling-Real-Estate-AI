@@ -27,7 +27,7 @@ export type PlaceLeadCallInput = {
   /** One-off choices for a single call (the test call): the agent picked on screen and the name to use, without changing the lead or the saved project. */
   agent?: string; customerName?: string;
 };
-export type PlaceLeadCallResult = { ok: true; callId: string } | { ok: false; why: string; callId?: string };
+export type PlaceLeadCallResult = { ok: true; callId: string } | { ok: false; why: string; callId?: string; detail?: string };
 
 /**
  * Prepares the lead's approved-knowledge session, records the call, registers it with the voice worker and asks the carrier to dial.
@@ -40,9 +40,9 @@ export async function placeLeadCall(i: PlaceLeadCallInput): Promise<PlaceLeadCal
 
   const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: i.orgId, lead_id: i.leadId, project_id: i.projectId, campaign_id: i.campaignId, provider: i.providerName, status: "initiated" }).select("id").single();
   if (callErr || !call) return { ok: false, why: "call_row_refused" }; // includes "already a live call for this lead"
-  const fail = async (why: string): Promise<PlaceLeadCallResult> => {
-    await admin.from("calls").update({ status: "failed", ended_at: new Date().toISOString(), outcome: { duration_source: "none", error: why } }).eq("id", call.id);
-    return { ok: false, why, callId: call.id };
+  const fail = async (why: string, detail?: string): Promise<PlaceLeadCallResult> => {
+    await admin.from("calls").update({ status: "failed", ended_at: new Date().toISOString(), outcome: { duration_source: "none", error: why, ...(detail ? { carrier_error: detail } : {}) } }).eq("id", call.id);
+    return { ok: false, why, callId: call.id, detail };
   };
 
   const session = prepared.session(call.id);
@@ -54,7 +54,7 @@ export async function placeLeadCall(i: PlaceLeadCallInput): Promise<PlaceLeadCal
     to: i.phone, callerId: i.callerId, callId: call.id, streamToken: reg.token, maxSeconds: MAX_CALL_SECONDS,
     statusUrl: `${i.site.replace(/\/$/, "")}/api/telephony/status?call=${call.id}&k=${statusKey(i.secret, call.id)}`,
   });
-  if (!placed.ok) return fail("carrier_refused");
+  if (!placed.ok) return fail("carrier_refused", placed.error);
   await admin.from("calls").update({ provider_call_id: placed.providerCallId }).eq("id", call.id);
   return { ok: true, callId: call.id };
 }

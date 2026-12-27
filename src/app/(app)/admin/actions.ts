@@ -444,7 +444,7 @@ export async function testPhoneLine(_: AdminState, form: FormData): Promise<Admi
       worker_unavailable: "The voice worker did not respond. Nothing was dialled.",
       carrier_refused: "The carrier refused the call. Check the Auth ID, token and caller number.",
     };
-    return { error: why[r.why] ?? `The call could not be started (${r.why}).` };
+    return { error: (why[r.why] ?? `The call could not be started (${r.why}).`) + (r.detail ? ` Carrier said: ${r.detail}` : "") };
   }
   revalidatePath("/admin/telephony");
   return { message: `Calling ${phone} now. Pick up in a few seconds. Afterwards the result is on the lead: ${site}/leads/${lead.id}` };

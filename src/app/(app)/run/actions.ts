@@ -149,7 +149,7 @@ export async function startCarrierTestCall(_: TestCallState, form: FormData): Pr
       worker_unavailable: "The voice service did not respond. Nothing was dialled.",
       carrier_refused: "The carrier did not accept the call. Please contact support.",
     };
-    return { error: why[r.why] ?? `The call could not be started (${r.why}).` };
+    return { error: (why[r.why] ?? `The call could not be started (${r.why}).`) + (r.detail && s.role === "super_admin" ? ` Carrier said: ${r.detail}` : "") };
   }
   revalidatePath("/calls");
   return { message: `Calling ${phone} now. Pick up in a few seconds. When it ends, the conversation appears in your Call log.` };

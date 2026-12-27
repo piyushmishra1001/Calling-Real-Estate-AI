@@ -140,7 +140,12 @@ export class PlivoProvider implements TelephonyProvider {
           time_limit: i.maxSeconds, ring_timeout: 40,
         }),
       });
-      if (!res.ok) return { ok: false, error: `Plivo refused the call (${res.status}).` };
+      if (!res.ok) {
+        // Plivo says why in the body ("number not verified", "invalid caller id" ...). Keep that text, never any credential.
+        const b = (await res.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
+        const why = String(b.error ?? b.message ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+        return { ok: false, error: `Plivo refused the call (${res.status})${why ? `: ${why}` : ""}.` };
+      }
       const j = (await res.json().catch(() => ({}))) as { request_uuid?: string };
       return j.request_uuid ? { ok: true, providerCallId: j.request_uuid } : { ok: false, error: "Plivo did not return a call id." };
     } catch {
