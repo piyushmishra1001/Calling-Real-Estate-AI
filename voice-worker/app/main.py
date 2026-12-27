@@ -43,6 +43,9 @@ async def _check_config() -> None:
     missing = settings.missing()
     if missing:
         logger.error("Missing required settings: {}", ", ".join(missing))
+    if os.environ.get("PLIVO_VOICE_DISCOVER") == "1":
+        from . import plivo_tts
+        asyncio.create_task(plivo_tts.discover_all())
 
 
 @app.get("/health")

@@ -10,6 +10,7 @@ parsed defensively. Confirm with the first real call.
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 from collections.abc import AsyncGenerator
@@ -219,3 +220,16 @@ class PlivoTTSService(TTSService):
         except Exception as e:  # the token is never in the message
             logger.warning("Plivo TTS failed: {}: {}", type(e).__name__, str(e)[:200])
             yield ErrorFrame(error=f"TTS Error: Plivo {type(e).__name__}: {str(e)[:150]}")
+
+
+async def discover_all() -> None:
+    """One-off helper (PLIVO_VOICE_DISCOVER=1): fetch every language x gender list at once and log it, so each voice id can be pinned in env."""
+    if not plivo_enabled():
+        return
+    async def one(short: str, gender: str) -> None:
+        try:
+            await list_voices(short, gender)
+        except Exception as e:
+            logger.warning("Plivo voice list {} {} failed: {}: {}", short, gender, type(e).__name__, str(e)[:120])
+    await asyncio.gather(*(one(short, g) for short in sorted(SUPPORTED) for g in ("female", "male")))
+    logger.info("Plivo voice discovery finished")
