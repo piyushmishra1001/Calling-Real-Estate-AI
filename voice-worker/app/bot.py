@@ -132,9 +132,10 @@ class Speech:
 class SafetyGuard(FrameProcessor):
     """Sits between speech-to-text and the model. Opt-outs and friends never reach the model."""
 
-    def __init__(self, session: CallSession, state: CallState, events: EventClient, speak_and_end, speech: Speech | None = None, hangup=None):
+    def __init__(self, session: CallSession, state: CallState, events: EventClient, speak_and_end, speech: Speech | None = None, hangup=None, settings: Settings | None = None):
         super().__init__()
         self._hangup = hangup
+        self._settings = settings
         self._speech = speech
         self._s, self._state, self._events, self._speak_and_end = session, state, events, speak_and_end
         self._ended = False
@@ -192,7 +193,7 @@ class SafetyGuard(FrameProcessor):
                 self._language = devanagari_language(frame.text, code, self._language)
             elif code.startswith("en"):
                 self._language = "en-IN"
-            if self._language != before and self._language in _TTS_LANGUAGES:
+            if self._language != before and self._language in _TTS_LANGUAGES and self._settings is not None:
                 # Speak the customer's language: Kannada text read with an English voice setting sounds wrong.
                 model, _speaker = tts_model_and_speaker(self._s, self._settings)
                 short = self._language.split("-")[0].replace("od", "or")
@@ -488,7 +489,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             ),
         ),
     )
-    guard = SafetyGuard(session, state, events, speak_and_end, speech, hangup)
+    guard = SafetyGuard(session, state, events, speak_and_end, speech, hangup, settings)
 
     async def speak(text: str):
         await holder["task"].queue_frames([speech.frame(text, fixed=True)])
