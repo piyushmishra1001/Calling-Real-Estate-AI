@@ -380,7 +380,7 @@ export async function saveTelephony(_: AdminState, form: FormData): Promise<Admi
   const { error } = await admin.from("org_telephony").upsert(row, { onConflict: "org_id" });
   if (error) return { error: friendlyError(error, "Could not save the phone line.") };
   await audit(s, "telephony.save", "organization", orgId, { provider, mode, kyc, credentials_changed: !!row.credentials_enc });
-  revalidatePath("/admin/telephony");
+  revalidatePath("/admin/telephony", "layout");
   return { message: "Saved." };
 }
 
@@ -446,7 +446,7 @@ export async function testPhoneLine(_: AdminState, form: FormData): Promise<Admi
     };
     return { error: (why[r.why] ?? `The call could not be started (${r.why}).`) + (r.detail ? ` Carrier said: ${r.detail}` : "") };
   }
-  revalidatePath("/admin/telephony");
+  revalidatePath("/admin/telephony", "layout");
   return { message: `Calling ${phone} now. Pick up in a few seconds. Afterwards the result is on the lead: ${site}/leads/${lead.id}` };
 }
 
