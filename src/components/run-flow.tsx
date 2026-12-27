@@ -10,6 +10,7 @@ import { ColumnMatch } from "./column-match";
 import { fileToCsv } from "@/lib/spreadsheet";
 import { LANGS } from "@/lib/training";
 import { importLeads } from "@/app/(app)/leads/actions";
+import { CallProgress } from "./call-progress";
 import { addProjectInline, startCalling, startCarrierTestCall, type RunState, type TestCallState } from "@/app/(app)/run/actions";
 
 export type RunProject = { id: string; name: string; industry: string; agent: "riya" | "arjun" | "meera"; leads: number; callable: number; noConsent: number };
@@ -173,6 +174,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="own_number" className="mt-1" /> This is my own number, or the person has agreed to a test call.</label>
           {testState?.error && <Notice tone="red">{testState.error}</Notice>}
           {testState?.message && <Notice tone="green">{testState.message}</Notice>}
+          {testState?.callId && <CallProgress key={testState.callId} callId={testState.callId} />}
           <div className="flex flex-wrap items-center gap-3">
             <button className={btn} disabled={testPending || !p}>{testPending ? "Starting the call…" : "Call me now"}</button>
             {!p && <span className="text-sm text-[var(--text-body)]">Choose a project first.</span>}

@@ -13,7 +13,7 @@ import { encryptJson } from "@/lib/telephony/crypto";
 import { placeLeadCall, providerFromRow } from "@/lib/dialer";
 import { MAX_TOPUP_PAISE, paiseToInr, rupeesToPaise } from "@/lib/wallet";
 
-export type AdminState = { error?: string; message?: string } | undefined;
+export type AdminState = { error?: string; message?: string; callId?: string } | undefined;
 
 export async function createPartner(_: AdminState, form: FormData): Promise<AdminState> {
   const s = await requireRole("super_admin");
@@ -471,7 +471,7 @@ export async function testPhoneLine(_: AdminState, form: FormData): Promise<Admi
     return { error: (why[r.why] ?? `The call could not be started (${r.why}).`) + (r.detail ? ` Carrier said: ${r.detail}` : "") };
   }
   revalidatePath("/admin/telephony", "layout");
-  return { message: `Calling ${phone} now. Pick up in a few seconds. Afterwards the result is on the lead: ${site}/leads/${lead.id}` };
+  return { message: `Calling ${phone} now. Pick up in a few seconds. Afterwards the result is on the lead: ${site}/leads/${lead.id}`, callId: r.callId };
 }
 
 /**

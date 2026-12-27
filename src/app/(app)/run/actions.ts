@@ -80,7 +80,7 @@ export async function startCalling(_: RunState, form: FormData): Promise<RunStat
 }
 
 
-export type TestCallState = { error?: string; message?: string } | undefined;
+export type TestCallState = { error?: string; message?: string; callId?: string } | undefined;
 
 function normalisePhone(raw: string): string {
   const d = raw.replace(/[^\d+]/g, "");
@@ -152,5 +152,5 @@ export async function startCarrierTestCall(_: TestCallState, form: FormData): Pr
     return { error: (why[r.why] ?? `The call could not be started (${r.why}).`) + (r.detail && s.role === "super_admin" ? ` Carrier said: ${r.detail}` : "") };
   }
   revalidatePath("/calls");
-  return { message: `Calling ${phone} now. Pick up in a few seconds. When it ends, the conversation appears in your Call log.` };
+  return { message: `Calling ${phone} now. Pick up in a few seconds. When it ends, the conversation appears in your Call log.`, callId: r.callId };
 }
