@@ -1,5 +1,7 @@
 import { emitWebhook } from "@/lib/webhooks";
 import { NextResponse } from "next/server";
+import { PlivoProvider, statusKey, type PlivoCreds } from "@/lib/telephony/provider";
+import { decryptJson } from "@/lib/telephony/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { leadFieldsFromQualification, istToIso, leadStatusForCallEnd, PROTECTED_LEAD_STATUSES, verifySignature, workerEvent } from "@/lib/voice/worker-events";
 
@@ -27,7 +29,7 @@ export async function POST(req: Request) {
 
   const admin = createAdminClient();
   // The call row must already exist and match every id the worker claims.
-  const { data: call } = await admin.from("calls").select("id, org_id, lead_id, project_id, ended_at, provider, outcome, duration_seconds, connected, status").eq("id", ev.call_id).maybeSingle();
+  const { data: call } = await admin.from("calls").select("id, org_id, lead_id, project_id, ended_at, provider, provider_call_id, outcome, duration_seconds, connected, status").eq("id", ev.call_id).maybeSingle();
   if (!call) return NextResponse.json({ error: "unknown call" }, { status: 404 });
   if (call.org_id !== ev.org_id || call.lead_id !== ev.lead_id || call.project_id !== ev.project_id) {
     return NextResponse.json({ error: "call does not match" }, { status: 409 });
@@ -39,6 +41,23 @@ export async function POST(req: Request) {
   const practice = call.provider === "browser_test";
   if (practice && ev.type !== "call_ended") return NextResponse.json({ ok: true, practice: true });
   switch (ev.type) {
+    case "call_started": {
+      // The customer picked up: show the call as live until the carrier or the worker reports its end.
+      if (!call.ended_at) await admin.from("calls").update({ status: "in_progress" }).eq("id", call.id).in("status", ["initiated", "calling", "ringing"]);
+      // Plivo calls are recorded by the carrier. A recording problem never affects the call.
+      if (call.provider === "plivo" && call.provider_call_id) {
+        try {
+          const { data: tel } = await admin.from("org_telephony").select("provider, credentials_enc").eq("org_id", call.org_id).maybeSingle();
+          if (tel?.provider === "plivo" && tel.credentials_enc) {
+            const secret = process.env.VOICE_WORKER_SECRET ?? "";
+            const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://callwale.com").replace(/\/$/, "");
+            const r = await new PlivoProvider(decryptJson<PlivoCreds>(tel.credentials_enc)).startRecording(call.provider_call_id, `${site}/api/telephony/recording?call=${call.id}&k=${statusKey(secret, call.id)}`);
+            if (!r.ok) await admin.from("calls").update({ outcome: { ...((call.outcome ?? {}) as Record<string, unknown>), recording_error: r.error } }).eq("id", call.id);
+          }
+        } catch { /* recording is best effort */ }
+      }
+      break;
+    }
     case "opt_out": {
       // The database trigger flips the lead to do_not_contact and records consent denied.
       const { error } = await admin.from("opt_outs").upsert({ org_id: call.org_id, phone: lead.phone, reason: "stated on AI call" }, { onConflict: "org_id,phone", ignoreDuplicates: true });

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { LiveCalls } from "@/components/live-calls";
 import { Badge, Card, Empty, PageHeader, Pager, words } from "@/components/ui";
 import { dt } from "@/lib/format";
 
@@ -15,18 +16,19 @@ export default async function CallLogPage({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const { data: calls, count } = await supabase
     .from("calls")
-    .select("id, started_at, duration_seconds, provider, status, connected, outcome, leads(id, name, phone), projects(name)", { count: "exact" })
+    .select("id, started_at, duration_seconds, provider, status, connected, outcome, recording_url, leads(id, name, phone), projects(name)", { count: "exact" })
     .order("started_at", { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   const rows = calls ?? [];
   return (
     <>
       <PageHeader title="Call log" subtitle="Every call your AI agent has made, with what the customer said and what was agreed." />
+      <div className="mb-4"><LiveCalls supabase={supabase} /></div>
       <Card>
         {rows.length === 0 ? <Empty>No calls yet. They appear here as soon as your agent starts calling.</Empty> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left"><th>When</th><th>Lead</th><th>Project</th><th>Length</th><th>Result</th><th>Next step</th><th></th></tr></thead>
+              <thead><tr className="text-left"><th>When</th><th>Lead</th><th>Project</th><th>Length</th><th>Result</th><th>Next step</th><th>Recording</th><th></th></tr></thead>
               <tbody>
                 {rows.map((c) => {
                   const lead = Array.isArray(c.leads) ? c.leads[0] : c.leads;
@@ -41,6 +43,7 @@ export default async function CallLogPage({ searchParams }: { searchParams: Prom
                       <td className="nowrap">{c.duration_seconds}s</td>
                       <td className="badge-cell"><Badge tone={c.connected ? "green" : "slate"}>{c.provider === "browser_test" ? "Practice" : c.connected ? "Spoke" : words(c.status)}</Badge>{o?.outcome && <span className="t-sub">{words(o.outcome)}</span>}</td>
                       <td className="min-w-[10rem]">{next}</td>
+                      <td className="nowrap">{c.recording_url ? <audio controls preload="none" src={`/api/calls/${c.id}/recording`} className="h-8 w-44" /> : "—"}</td>
                       <td className="nowrap"><Link href={`/calls/${c.id}`} className="font-medium text-[var(--brand)]">Open</Link></td>
                     </tr>
                   );

@@ -12,7 +12,7 @@ export default async function CallDetailPage({ params }: { params: Promise<{ id:
   await requireRole("partner_admin", "partner_employee");
   const { id } = await params;
   const supabase = await createClient();
-  const { data: c } = await supabase.from("calls").select("id, started_at, duration_seconds, provider, status, connected, transcript, outcome, leads(id, name, phone), projects(name)").eq("id", id).maybeSingle();
+  const { data: c } = await supabase.from("calls").select("id, started_at, duration_seconds, provider, status, connected, transcript, outcome, recording_url, leads(id, name, phone), projects(name)").eq("id", id).maybeSingle();
   if (!c) notFound();
   const lead = Array.isArray(c.leads) ? c.leads[0] : c.leads;
   const proj = Array.isArray(c.projects) ? c.projects[0] : c.projects;
@@ -31,6 +31,7 @@ export default async function CallDetailPage({ params }: { params: Promise<{ id:
           </ul>
         </Card></div>
       )}
+      {c.recording_url && <div className="mb-4"><Card title="Recording"><audio controls preload="none" src={`/api/calls/${c.id}/recording`} className="w-full" /></Card></div>}
       <Card title="Conversation">
         {turns.length === 0 ? <p className="text-sm text-slate-500">No transcript was saved for this call.</p> : (
           <ul className="space-y-3 text-sm">

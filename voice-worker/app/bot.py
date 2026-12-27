@@ -514,6 +514,11 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     @transport.event_handler("on_client_connected")
     async def _connected(_t, _c):
         started["at"] = time.monotonic()
+        try:  # tells the app the customer picked up, so it can show the call as live. Never blocks the call.
+            asyncio.get_running_loop().create_task(events.send({"call_id": session.call_id, "org_id": session.org_id, "lead_id": session.lead_id,
+                                                                "project_id": session.project_id, "type": "call_started"}))
+        except Exception:
+            pass
         if hasattr(serializer, "on_stop"):
             serializer.last_inbound = time.monotonic()
             watchdog["t"] = asyncio.get_running_loop().create_task(_watch_carrier())

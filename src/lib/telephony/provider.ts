@@ -96,6 +96,33 @@ export class PlivoProvider implements TelephonyProvider {
   readonly name = "plivo" as const;
   constructor(private creds: PlivoCreds, private fetchImpl: typeof fetch = fetch) {}
 
+  private auth() { return `Basic ${Buffer.from(`${this.creds.authId}:${this.creds.authToken}`).toString("base64")}`; }
+
+  /** Starts recording a live call; Plivo posts the finished file's address to callbackUrl. */
+  async startRecording(callUuid: string, callbackUrl: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const res = await this.fetchImpl(`https://api.plivo.com/v1/Account/${encodeURIComponent(this.creds.authId)}/Call/${encodeURIComponent(callUuid)}/Record/`, {
+        method: "POST", signal: AbortSignal.timeout(10_000),
+        headers: { authorization: this.auth(), "content-type": "application/json" },
+        body: JSON.stringify({ time_limit: 3600, file_format: "mp3", callback_url: callbackUrl, callback_method: "POST" }),
+      });
+      return res.ok ? { ok: true } : { ok: false, error: `Plivo refused the recording (${res.status}).` };
+    } catch { return { ok: false, error: "Could not reach Plivo to start the recording." }; }
+  }
+
+  /** Fetches a finished recording through our server. Plivo's links open without a key; the key is sent only if they do not. */
+  async fetchRecording(url: string, range?: string | null): Promise<Response | null> {
+    let u: URL;
+    try { u = new URL(url); } catch { return null; }
+    if (u.protocol !== "https:" || !/(^|\.)plivo(cdn)?\.com$/.test(u.hostname)) return null;
+    const h: Record<string, string> = range ? { range } : {};
+    try {
+      let r = await this.fetchImpl(u, { headers: h, signal: AbortSignal.timeout(20_000) });
+      if (r.status === 401 || r.status === 403) r = await this.fetchImpl(u, { headers: { ...h, authorization: this.auth() }, signal: AbortSignal.timeout(20_000) });
+      return r.ok || r.status === 206 ? r : null;
+    } catch { return null; }
+  }
+
   async placeCall(i: PlaceCallInput): Promise<PlaceCallResult> {
     let answer: URL;
     try { answer = new URL("/answer", this.creds.workerUrl); } catch { return { ok: false, error: "The worker address for this line is not a valid URL." }; }

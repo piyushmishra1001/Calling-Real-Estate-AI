@@ -7,6 +7,7 @@ import { istMonth, loadPlatformMonth } from "@/lib/platform-report";
 import { PlatformOverview } from "@/components/platform-overview";
 import { Badge, Card, Empty, Notice, PageHeader, Stat, Tile, LEAD_TONE, words } from "@/components/ui";
 import { dt, inr, num, pct } from "@/lib/format";
+import { LiveCalls } from "@/components/live-calls";
 import { costPerAttendedVisit } from "@/lib/voice/cost";
 import { loadInsights } from "@/lib/insights/load";
 import { BAND_LABEL, BAND_TONE } from "@/lib/insights/score";
@@ -196,6 +197,7 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
   return (
     <>
       <TodaySection role="partner_admin" name={name} callbacksOpen={Number(st.callbacks_open)} />
+      {calling && <div className="mt-4"><LiveCalls supabase={supabase} /></div>}
       <div className="mt-6" />
       {level === 100 && <div className="mb-4"><Notice tone="amber">You have used all of this month&apos;s AI minutes, so AI calling is paused. Ask CallWale to add more minutes.</Notice></div>}
       {level === 85 && <div className="mb-4"><Notice tone="amber">85% of this month&apos;s AI minutes are used.</Notice></div>}
