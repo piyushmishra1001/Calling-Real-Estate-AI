@@ -357,8 +357,17 @@ export async function saveTelephony(_: AdminState, form: FormData): Promise<Admi
   const s = await requireRole("super_admin");
   const orgId = String(form.get("org_id"));
   const f = (k: string) => String(form.get(k) ?? "").trim();
-  const callerId = f("caller_id").replace(/[\s-]/g, "");
-  if (!/^\+?[0-9]{8,15}$/.test(callerId)) return { error: "Enter the caller number (the KYC-verified number or ExoPhone) with digits only." };
+  const rawCaller = f("caller_id").replace(/[\s-]/g, "");
+  if (!/^\+?[0-9]{8,15}$/.test(rawCaller)) return { error: "Enter the caller number (the KYC-verified number or ExoPhone) with digits only." };
+  // Carriers want +91XXXXXXXXXX: "08064264631", "8064264631" and "918064264631" all become +918064264631 (Vobiz rejected the "0" form as +8064264631).
+  const callerId = (() => {
+    const d = rawCaller.replace(/\D/g, "");
+    if (rawCaller.startsWith("+")) return rawCaller;
+    if (d.length === 10) return `+91${d}`;
+    if (d.length === 11 && d.startsWith("0")) return `+91${d.slice(1)}`;
+    if (d.length === 12 && d.startsWith("91")) return `+${d}`;
+    return rawCaller;
+  })();
   const kyc = ["pending", "verified", "rejected"].includes(f("kyc_status")) ? f("kyc_status") : "pending";
   const mode = f("mode") === "byot" ? "byot" : "platform";
   const provider = f("provider") === "vobiz" ? "vobiz" : f("provider") === "plivo" ? "plivo" : "exotel";
