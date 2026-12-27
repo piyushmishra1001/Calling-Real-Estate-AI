@@ -24,6 +24,8 @@ export type PlaceLeadCallInput = {
   callerId: string; providerName: string; provider: TelephonyProvider; site: string; secret: string;
   /** "project" uses the project's saved language; otherwise one of the supported language codes. */
   language?: string;
+  /** One-off choices for a single call (the test call): the agent picked on screen and the name to use, without changing the lead or the saved project. */
+  agent?: string; customerName?: string;
 };
 export type PlaceLeadCallResult = { ok: true; callId: string } | { ok: false; why: string; callId?: string };
 
@@ -33,7 +35,7 @@ export type PlaceLeadCallResult = { ok: true; callId: string } | { ok: false; wh
  */
 export async function placeLeadCall(i: PlaceLeadCallInput): Promise<PlaceLeadCallResult> {
   const { admin } = i;
-  const prepared = await prepareCallSession(admin, admin, i.leadId, i.language ?? "project");
+  const prepared = await prepareCallSession(admin, admin, i.leadId, i.language ?? "project", { agent: i.agent, customerName: i.customerName });
   if (!prepared.ok) return { ok: false, why: "not_ready" };
 
   const { data: call, error: callErr } = await admin.from("calls").insert({ org_id: i.orgId, lead_id: i.leadId, project_id: i.projectId, campaign_id: i.campaignId, provider: i.providerName, status: "initiated" }).select("id").single();

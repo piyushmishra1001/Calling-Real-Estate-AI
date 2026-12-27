@@ -5,6 +5,8 @@ import { toWorker, LANGS } from "@/lib/training";
 const ENQUIRY = ["residential", "commercial"] as const;
 const TRAINING_COLS = "intro_line, tone_notes, dos, donts, pricing_reply, handover_line, meeting_options, hours_start, hours_end, cutoff_minutes, examples, agent, language";
 
+const agentFor = (v: unknown): string | null => (["riya", "arjun", "meera"].includes(String(v)) ? String(v) : null);
+
 export type PreparedCall =
   | { ok: false; error: string }
   | { ok: true; lead: { id: string; org_id: string; project_id: string; phone: string; status: string }; session: (callId: string) => Record<string, unknown> };
@@ -14,7 +16,7 @@ export type PreparedCall =
  * Used by both the browser test call and the real dialer so the two can never disagree about what is safe to say.
  * `db` reads the lead and knowledge (RLS client for a person, admin client for the dialer); `admin` reads the training row.
  */
-export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClient, leadId: string, language: string): Promise<PreparedCall> {
+export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClient, leadId: string, language: string, override: { agent?: string; customerName?: string } = {}): Promise<PreparedCall> {
   const { data: lead } = await db.from("leads").select("id, org_id, name, phone, status, project_id, enquiry_type, preferred_config, projects(name, category, developer)").eq("id", leadId).maybeSingle();
   if (!lead) return { ok: false, error: "Lead not found." };
   if (lead.status === "do_not_contact") return { ok: false, error: "This lead asked not to be contacted, so no call can be started." };
@@ -40,8 +42,8 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
     LANGS.some(([code]) => code === trainingRow?.language) ? String(trainingRow?.language) : "en-IN";
   const session = (callId: string) => ({
     call_id: callId, org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id,
-    customer_name: lead.name, company_name: proj.developer || proj.name || "the company", project_name: proj.name,
-    language: callLanguage, agent: ["riya", "arjun", "meera"].includes(String(trainingRow?.agent)) ? trainingRow?.agent : "riya", kb_status: "approved",
+    customer_name: override.customerName || lead.name, company_name: proj.developer || proj.name || "the company", project_name: proj.name,
+    language: callLanguage, agent: agentFor(override.agent) ?? agentFor(trainingRow?.agent) ?? "riya", kb_status: "approved",
     facts: industry === "real_estate" ? facts : Object.fromEntries(Object.entries(facts).filter(([k]) => k === "product_information" || k === "qualification_criteria")),
     faqs, industry, client_brand: proj.developer ?? null, training: toWorker(trainingRow),
     enquiry_type: industry === "real_estate" ? ENQUIRY.find((e) => e === lead.enquiry_type) ?? null : null,

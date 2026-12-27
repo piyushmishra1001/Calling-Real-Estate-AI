@@ -101,6 +101,7 @@ export async function startCarrierTestCall(_: TestCallState, form: FormData): Pr
   const phone = normalisePhone(String(form.get("phone") ?? ""));
   const name = String(form.get("name") ?? "").trim().slice(0, 80) || "Test";
   const language = String(form.get("language") ?? "project");
+  const agent = String(form.get("agent") ?? "");
   if (language !== "project" && !LANGS.some(([code]) => code === language)) return { error: "Choose one of the listed languages." };
   if (!/^[0-9a-f-]{36}$/i.test(projectId)) return { error: "Choose a project first." };
   if (!phone) return { error: "Enter a full mobile number, like 98765 43210." };
@@ -139,7 +140,7 @@ export async function startCarrierTestCall(_: TestCallState, form: FormData): Pr
   }
 
   const site = process.env.NEXT_PUBLIC_SITE_URL || "https://callwale.com";
-  const r = await placeLeadCall({ admin, orgId, projectId, campaignId: null, language, leadId: lead.id, phone, callerId: tel.caller_id, providerName: tel.provider, provider, site, secret: process.env.VOICE_WORKER_SECRET ?? "" });
+  const r = await placeLeadCall({ admin, orgId, projectId, campaignId: null, language, agent: (AGENTS as readonly string[]).includes(agent) ? agent : undefined, customerName: name === "Test" && !String(form.get("name") ?? "").trim() ? undefined : name, leadId: lead.id, phone, callerId: tel.caller_id, providerName: tel.provider, provider, site, secret: process.env.VOICE_WORKER_SECRET ?? "" });
   await audit(s, r.ok ? "run.test_call" : "run.test_call_failed", "organization", orgId, { project_id: projectId, call_id: r.callId ?? null, why: r.ok ? null : r.why });
   if (!r.ok) {
     const why: Record<string, string> = {

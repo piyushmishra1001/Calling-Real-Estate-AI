@@ -163,7 +163,8 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
       <Step n={5} title="Test with a live call">
         <form action={testAction} className="space-y-3">
           <input type="hidden" name="project_id" value={pid} />
-          <Notice tone="blue"><strong>This is a real phone call, connected by the carrier.</strong> It uses talktime like any customer call.</Notice>
+          <input type="hidden" name="agent" value={agent} />
+          <Notice tone="blue"><strong>This is a real phone call, connected by the carrier.</strong> It uses talktime like any customer call. It uses the agent you chose in step 3 ({AGENT_CARDS.find((a) => a.id === agent)?.name}).</Notice>
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label className={label} htmlFor="tc-phone">Number to call</label><input id="tc-phone" name="phone" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={input} /></div>
             <div><label className={label} htmlFor="tc-name">Name the agent will use</label><input id="tc-name" name="name" placeholder="Your name" className={input} /></div>
