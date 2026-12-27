@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
 import { Card, Notice, PageHeader, input, label } from "@/components/ui";
 import { LANGS } from "@/lib/training";
+import { FollowupOptions } from "@/components/followup-options";
 import { createCampaign } from "../actions";
 
 export default async function NewCampaignPage() {
@@ -26,6 +27,7 @@ export default async function NewCampaignPage() {
               <div><label className={label}>Calling window end</label><input type="time" name="window_end" defaultValue="19:00" className={input} /></div>
             </div>
             <p className="text-xs text-slate-500">Times are IST.</p>
+            <FollowupOptions />
             <div className="grid grid-cols-2 gap-3">
               <div><label className={label}>Retries per lead (0–3)</label><input type="number" name="max_retries" min={0} max={3} defaultValue={1} className={input} /></div>
               <div><label className={label}>Concurrent calls (1–20)</label><input type="number" name="concurrency" min={1} max={20} defaultValue={1} className={input} /></div>

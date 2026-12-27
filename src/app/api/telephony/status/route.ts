@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   }
   const admin = createAdminClient();
-  const { data: call } = await admin.from("calls").select("id, campaign_id, lead_id, provider, outcome, ended_at").eq("id", callId).maybeSingle();
+  const { data: call } = await admin.from("calls").select("id, campaign_id, scheduled_call_id, lead_id, provider, outcome, ended_at").eq("id", callId).maybeSingle();
   if (!call || !call.provider || call.provider === "browser_test") return NextResponse.json({ error: "unknown call" }, { status: 404 });
   // Exotel posts a form; Vobiz may post a form or JSON. Read either into one flat record of strings.
   const flat = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v ?? "")]));
@@ -39,5 +39,6 @@ export async function POST(req: Request) {
 
   if (answered) await admin.rpc("wallet_charge_call", { p_call: callId });
   if (call.campaign_id) await admin.rpc("finish_campaign_lead", { p_campaign: call.campaign_id, p_lead: call.lead_id, p_result: result, p_call: callId });
+  if (call.scheduled_call_id) await admin.rpc("finish_scheduled_call", { p_call: callId, p_result: result });
   return NextResponse.json({ ok: true });
 }

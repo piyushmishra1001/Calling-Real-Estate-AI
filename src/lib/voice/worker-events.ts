@@ -28,7 +28,10 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const workerEvent = z.discriminatedUnion("type", [
   z.object({ ...ids, type: z.literal("call_started") }),
   z.object({ ...ids, type: z.literal("opt_out"), source: z.string().max(40).optional() }),
-  z.object({ ...ids, type: z.literal("callback_requested"), reason: z.string().max(300), preferred_time: z.string().max(120).nullable().optional() }),
+  z.object({ ...ids, type: z.literal("callback_requested"), reason: z.string().max(300), preferred_time: z.string().max(120).nullable().optional(),
+    /** agent_call_later: the agent itself calls again. team_meeting: a colleague speaks to them. cancel_meeting: they no longer want it. */
+    kind: z.enum(["agent_call_later", "team_meeting", "cancel_meeting"]).nullable().optional(),
+    date: z.string().regex(DATE).nullable().optional(), time: z.string().regex(TIME).nullable().optional() }),
   z.object({ ...ids, type: z.literal("visit_requested"), date: z.string().regex(DATE), time: z.string().regex(TIME) }),
   z.object({
     ...ids,

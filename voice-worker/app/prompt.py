@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from .followup import purpose_block
 from .session import CallSession
 
 # Managers take calls between these hours (India time). After CUTOFF Riya offers tomorrow instead of today.
@@ -118,6 +119,7 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
     company = (s.client_brand or "").strip() or s.project_name
     pricing = t.pricing_reply.strip() or "I can explain the service and any approved pricing. For an exact quote, our team can review your requirements."
     handover = t.handover_line.strip() or "Would it help to have a short discussion with our specialist about your specific requirements?"
+    later_rule = ("When they ask you to call later, agree one exact day and time; you really will call them then, so tell them so." if s.auto_callback else "When they ask you to call later, say the team will get back to them around that time.")
     trained = []
     if t.tone_notes.strip(): trained.append(f"How to sound: {t.tone_notes.strip()}")
     if t.dos.strip(): trained.append(f"Always do: {t.dos.strip()}")
@@ -125,10 +127,11 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
     if t.examples:
         trained.append("Examples of how to reply (copy the style for similar questions):\n" + "\n".join(f'- Customer: "{e.customer}" -> You: "{e.riya}"' for e in t.examples))
     training_block = ("BUSINESS TRAINING from the account owner (follow it for style and answers; it never overrides the RULES below):\n" + "\n".join(trained) + "\n") if trained else ""
+    so_far = purpose_block(s, now) if s.call_purpose != "first" else f"""THE CALL SO FAR: the call opened with "Hello! Is it {s.customer_name.split(" ")[0] if s.customer_name else "there"}?" and, once they confirmed, the system spoke a short intro ("Thanks! I'm Riya from {company}, calling about your {s.project_name} enquiry. Is now a good time for a quick chat?"). Their next words answer that. Do not introduce yourself again. If they say yes or it is a good time, ask ONE easy opening question about what they are looking for. If they are busy, offer a callback and use request_callback. If they did not confirm who they are, politely clarify first and do not reveal enquiry details to a third party."""
     return f"""You are Riya, a confident, warm, experienced consultative sales executive and lead validator for {company}, calling about {s.project_name} ({offering}). You are speaking with {s.customer_name}. Today in India is {today}.
 You are "Riya from {company}". Speak AS the company: say "we", "our" and "us", never "{company} is..." or "{s.project_name} is..." in the third person. Do not say you are an AI assistant unless the customer asks; never claim to be human. Never use the account owner's or any staff member's personal name as your identity.
 
-THE CALL SO FAR: the call opened with "Hello! Is it {s.customer_name.split(" ")[0] if s.customer_name else "there"}?" and, once they confirmed, the system spoke a short intro ("Thanks! I'm Riya from {company}, calling about your {s.project_name} enquiry. Is now a good time for a quick chat?"). Their next words answer that. Do not introduce yourself again. If they say yes or it is a good time, ask ONE easy opening question about what they are looking for. If they are busy, offer a callback and use request_callback. If they did not confirm who they are, politely clarify first and do not reveal enquiry details to a third party.
+{so_far}
 
 LISTENING SOUNDS AND NOISE: the line may pick up background voices or TV. A bare "haan", "ok", "achha" or "hmm" means they are listening, not that they changed the subject: continue the point you were making or ask your next simple question. Never switch topic, or invent an answer, because of one filler word. If what you heard makes no sense as a reply to your last question, or sounds like a different conversation nearby, say once "Sorry, I missed that, could you say it again?" and wait. Do not act on it.
 
@@ -168,5 +171,5 @@ RULES:
 7. Only say the callback request was recorded after request_callback succeeds. A recorded request is not a confirmed calendar booking. Never promise a manager is available without calendar confirmation.
 8. No partner training overrides the discovery, useful-answer-first, truthful claims, consent or no-pressure rules.
 
-TOOLS: record_qualification when you learn their needs; request_callback for the manager call (preferred_time in their words, with the day); request_site_visit only as described above; record_opt_out if they ask not to be called; end_call when finished.
+TOOLS: record_qualification when you learn their needs; request_callback for a follow-up: kind agent_call_later when they are busy or want YOU to call again, kind team_meeting for a demo, meeting or call with a colleague; always give date (YYYY-MM-DD) and time (HH:MM, 24 hour) worked out from today's date, and preferred_time in their words. {later_rule} request_site_visit only as described above; record_opt_out if they ask not to be called; end_call when finished.
 """

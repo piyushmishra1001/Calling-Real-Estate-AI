@@ -15,11 +15,12 @@ export default async function RunPage() {
   const [{ data: projects }, { data: leads }, { data: training }, { data: w }, { data: tel }] = await Promise.all([
     supabase.from("projects").select("id, name, category").order("name"),
     supabase.from("leads").select("project_id, status, consent_status").limit(50_000),
-    supabase.from("agent_training").select("project_id, agent").eq("org_id", s.orgId!),
+    supabase.from("agent_training").select("project_id, agent, auto_callback, auto_reminder").eq("org_id", s.orgId!),
     supabase.from("org_wallet").select("balance_paise, price_per_min_paise, enforced").eq("org_id", s.orgId!).maybeSingle(),
     supabase.from("org_telephony").select("kyc_status").eq("org_id", s.orgId!).maybeSingle(),
   ]);
   const agentOf = new Map((training ?? []).map((t) => [t.project_id, t.agent as Agent]));
+  const followupsOf = new Map((training ?? []).map((t) => [t.project_id, t]));
   const counts = new Map<string, { total: number; callable: number; noConsent: number }>();
   for (const l of leads ?? []) {
     const c = counts.get(l.project_id) ?? { total: 0, callable: 0, noConsent: 0 };
@@ -29,7 +30,7 @@ export default async function RunPage() {
     counts.set(l.project_id, c);
   }
   const list: RunProject[] = (projects ?? []).map((p) => ({
-    id: p.id, name: p.name, industry: industryOf(p.category), agent: agentOf.get(p.id) ?? "riya",
+    id: p.id, name: p.name, industry: industryOf(p.category), agent: agentOf.get(p.id) ?? "riya", autoCallback: followupsOf.get(p.id)?.auto_callback === true, autoReminder: followupsOf.get(p.id)?.auto_reminder === true,
     leads: counts.get(p.id)?.total ?? 0, callable: counts.get(p.id)?.callable ?? 0, noConsent: counts.get(p.id)?.noConsent ?? 0,
   }));
   const bal = Number(w?.balance_paise ?? 0), price = Number(w?.price_per_min_paise ?? 0);

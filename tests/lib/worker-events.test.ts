@@ -56,3 +56,13 @@ describe("IST conversion", () => {
     expect(istToIso("2026-13-45", "11:00")).toBeNull();
   });
 });
+
+describe("follow-up requests", () => {
+  const cb = (o: object) => workerEvent.safeParse({ ...base, type: "callback_requested", reason: "Busy", ...o }).success;
+  it("accepts an exact time and kind, and still accepts the older form without them", () => {
+    expect(cb({ kind: "agent_call_later", date: "2026-12-29", time: "17:00" })).toBe(true);
+    expect(cb({ preferred_time: "tomorrow 5 PM" })).toBe(true);
+    expect(cb({ kind: "something_else" })).toBe(false);
+    expect(cb({ kind: "team_meeting", date: "tomorrow", time: "5 PM" })).toBe(false);
+  });
+});

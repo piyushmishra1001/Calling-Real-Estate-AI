@@ -40,6 +40,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 from .config import Settings
 from .events import EventClient
 from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language
+from .followup import purpose_intro
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -88,6 +89,10 @@ def opening_text(session: CallSession) -> str:
 
 
 def intro_text(session: CallSession, language: str) -> str:
+    """Empty = no fixed line for this language on a follow-up call; the model opens it instead."""
+    purpose = purpose_intro(session, language)
+    if purpose is not None:
+        return personalise(purpose, get_persona(session.agent))
     return personalise(intro_after_confirmation(language=language, project=session.project_name, customer_name=session.customer_name,
                                                 brand=session.client_brand, template=session.training.intro_line), get_persona(session.agent))
 
@@ -237,10 +242,10 @@ class SafetyGuard(FrameProcessor):
                 return
             if self._awaiting_confirm:
                 self._awaiting_confirm = False
-                if is_affirmative(frame.text):
+                line = intro_text(self._s, self._language) if is_affirmative(frame.text) else ""
+                if line:
                     # Fixed line, spoken at once: no language-model wait between "yes" and Riya's introduction.
                     # Made while the phone rang, when possible, so it plays the instant the customer says "yes".
-                    line = intro_text(self._s, self._language)
                     if self._speech:
                         clip = await speech_cache.per_call.take(self._s.call_id, "intro", line, wait=1.0)
                         await self.push_frame(self._speech.frame(line, language=self._language, clip=clip))
@@ -548,7 +553,9 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             logger.info("Opening not ready in advance; speaking it live")
         if opening_asks_identity(session.customer_name):
             # Answered, so make the line for "yes" now, while the opening is still being spoken and the customer is replying.
-            speech_cache.per_call.add(session.call_id, "intro", intro_text(session, session.language), call_voice(session, settings), settings.sarvam_api_key)
+            intro = intro_text(session, session.language)
+            if intro:
+                speech_cache.per_call.add(session.call_id, "intro", intro, call_voice(session, settings), settings.sarvam_api_key)
         await task.queue_frames([speech.frame(line, clip=clip)])
 
         async def _no_speech_watch():

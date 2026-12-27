@@ -36,6 +36,8 @@ export async function createDb() {
     $$;
     grant usage on schema auth to authenticated, anon;
     grant execute on function auth.uid() to authenticated, anon;
+    -- Exists on the live Supabase project (created by the dashboard), and a migration revokes access to it.
+    create function public.rls_auto_enable() returns void language sql as 'select';
   `);
 
   for (const file of fs.readdirSync(MIGRATIONS_DIR).sort()) {

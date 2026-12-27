@@ -29,7 +29,7 @@ export async function createCampaign(_: CampaignState, form: FormData): Promise<
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("campaigns")
-    .insert({ org_id: s.orgId!, project_id: projectId, name, window_start: start, window_end: end, max_retries: retries, concurrency, auto_enroll: autoEnroll, language, created_by: s.userId })
+    .insert({ org_id: s.orgId!, project_id: projectId, name, window_start: start, window_end: end, max_retries: retries, concurrency, auto_enroll: autoEnroll, language, auto_callback: form.get("auto_callback") === "yes", auto_reminder: form.get("auto_reminder") === "yes", created_by: s.userId })
     .select("id")
     .single();
   if (error || !data) return { error: "Could not create the campaign. Is the project assigned to your organisation?" };

@@ -50,6 +50,12 @@ class CallSession(BaseModel):
     enquiry_type: Literal["residential", "commercial"] | None = None
     configuration: str | None = None
     training: Training = Field(default_factory=Training)
+    # Why this call is being made. "callback" = the customer asked us to call again; "reminder" = a meeting or visit is coming up.
+    call_purpose: Literal["first", "callback", "reminder"] = "first"
+    appointment_at: str | None = None       # reminder: ISO time of the meeting or visit
+    appointment_is_visit: bool = False
+    purpose_note: str = Field("", max_length=300)  # what was agreed last time, in our own notes
+    auto_callback: bool = False             # the app will really place the call back by itself
 
 
 class SessionStore:

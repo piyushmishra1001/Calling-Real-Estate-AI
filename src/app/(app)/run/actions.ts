@@ -65,13 +65,14 @@ export async function startCalling(_: RunState, form: FormData): Promise<RunStat
   const { data: project } = await supabase.from("projects").select("id, name").eq("id", projectId).maybeSingle();
   if (!project) return { error: "That project is not assigned to your organisation." };
 
-  const { error: tErr } = await supabase.from("agent_training").upsert({ org_id: s.orgId!, project_id: projectId, agent, updated_by: s.userId, updated_at: new Date().toISOString() }, { onConflict: "org_id,project_id" });
+  const followups = { auto_callback: form.get("auto_callback") === "yes", auto_reminder: form.get("auto_reminder") === "yes" };
+  const { error: tErr } = await supabase.from("agent_training").upsert({ org_id: s.orgId!, project_id: projectId, agent, ...followups, updated_by: s.userId, updated_at: new Date().toISOString() }, { onConflict: "org_id,project_id" });
   if (tErr) return { error: "Could not save the agent choice. Please try again." };
 
   const stamp = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-  const { data: c, error } = await supabase.from("campaigns").insert({ org_id: s.orgId!, project_id: projectId, name: `${project.name} · ${stamp}`, window_start: start, window_end: end, max_retries: 1, concurrency, language, created_by: s.userId }).select("id").single();
+  const { data: c, error } = await supabase.from("campaigns").insert({ org_id: s.orgId!, project_id: projectId, name: `${project.name} · ${stamp}`, window_start: start, window_end: end, max_retries: 1, concurrency, language, ...followups, created_by: s.userId }).select("id").single();
   if (error || !c) return { error: "Could not create the calling round." };
-  await audit(s, "campaign.create", "campaign", c.id, { projectId, agent, via: "run" });
+  await audit(s, "campaign.create", "campaign", c.id, { projectId, agent, ...followups, via: "run" });
 
   const r = await startCampaignCore(s, supabase, c.id);
   revalidatePath("/campaigns");
@@ -117,7 +118,7 @@ export async function startCarrierTestCall(_: TestCallState, form: FormData): Pr
     admin.from("org_telephony").select("provider, caller_id, kyc_status, credentials_enc").eq("org_id", orgId).maybeSingle(),
     admin.rpc("can_start_call", { p_org: orgId }),
     admin.from("opt_outs").select("phone").eq("org_id", orgId).eq("phone", phone).maybeSingle(),
-    admin.from("calls").select("id", { count: "exact", head: true }).eq("org_id", orgId).is("campaign_id", null).neq("provider", "browser_test").gte("started_at", since),
+    admin.from("calls").select("id", { count: "exact", head: true }).eq("org_id", orgId).is("campaign_id", null).is("scheduled_call_id", null).neq("provider", "browser_test").gte("started_at", since),
   ]);
   if (!tel || tel.kyc_status !== "verified") return { error: "Your phone line is not verified yet, so carrier calls cannot start. Our team will tell you when it is ready." };
   const g = (gate ?? { allowed: false, reason: "unknown" }) as { allowed: boolean; reason: string };

@@ -11,9 +11,10 @@ import { fileToCsv } from "@/lib/spreadsheet";
 import { LANGS } from "@/lib/training";
 import { importLeads } from "@/app/(app)/leads/actions";
 import { CallProgress } from "./call-progress";
+import { FollowupOptions } from "./followup-options";
 import { addProjectInline, startCalling, startCarrierTestCall, type RunState, type TestCallState } from "@/app/(app)/run/actions";
 
-export type RunProject = { id: string; name: string; industry: string; agent: "riya" | "arjun" | "meera"; leads: number; callable: number; noConsent: number };
+export type RunProject = { id: string; name: string; industry: string; agent: "riya" | "arjun" | "meera"; autoCallback: boolean; autoReminder: boolean; leads: number; callable: number; noConsent: number };
 
 const AGENT_CARDS = [
   { id: "riya", name: "Riya", voice: "Female voice", line: "Warm and clear. Good all-round default." },
@@ -57,7 +58,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
     const r = await addProjectInline(new FormData(e.currentTarget));
     setAddBusy(false);
     if (!r.ok) return setAddErr(r.error);
-    setList((l) => [...l, { id: r.id, name: r.name, industry: "", agent: "riya", leads: 0, callable: 0, noConsent: 0 }]);
+    setList((l) => [...l, { id: r.id, name: r.name, industry: "", agent: "riya", autoCallback: false, autoReminder: false, leads: 0, callable: 0, noConsent: 0 }]);
     setPid(r.id); setAdding(false); setBrochureFor(r.needsBrochure ? r.id : null);
     router.refresh();
   }
@@ -150,6 +151,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
             <div><label className={label} htmlFor="lang">Language of the calls</label><select id="lang" name="language" className={input} defaultValue="project"><option value="project">Project default</option>{LANGS.map(([code, n]) => <option key={code} value={code}>{n}</option>)}</select></div>
             <div><label className={label} htmlFor="cc">Calls at the same time</label><select id="cc" name="concurrency" className={input} defaultValue="2">{[1,2,3,5,10].map((n) => <option key={n}>{n}</option>)}</select></div>
           </div>
+          <div className="mt-3"><FollowupOptions key={pid} callback={p?.autoCallback} reminder={p?.autoReminder} /></div>
           <p className="mt-2 text-xs text-slate-500">Times are IST, always within 9 am to 9 pm. The round runs in the chosen language; the agent follows the customer if they switch.</p>
           {state?.blockers && <div className="mt-3"><Notice tone="red"><div className="font-medium">Calling could not start:</div><ul className="list-disc pl-5">{state.blockers.map((b) => <li key={b}>{b}</li>)}</ul></Notice></div>}
           {state?.error && <div className="mt-3"><Notice tone="red">{state.error}</Notice></div>}

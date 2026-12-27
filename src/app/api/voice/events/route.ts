@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 
   const admin = createAdminClient();
   // The call row must already exist and match every id the worker claims.
-  const { data: call } = await admin.from("calls").select("id, org_id, lead_id, project_id, ended_at, provider, provider_call_id, outcome, duration_seconds, connected, status").eq("id", ev.call_id).maybeSingle();
+  const { data: call } = await admin.from("calls").select("id, org_id, lead_id, project_id, scheduled_call_id, ended_at, provider, provider_call_id, outcome, duration_seconds, connected, status").eq("id", ev.call_id).maybeSingle();
   if (!call) return NextResponse.json({ error: "unknown call" }, { status: 404 });
   if (call.org_id !== ev.org_id || call.lead_id !== ev.lead_id || call.project_id !== ev.project_id) {
     return NextResponse.json({ error: "call does not match" }, { status: 409 });
@@ -68,9 +68,17 @@ export async function POST(req: Request) {
       const notes = `AI call: ${ev.reason}${ev.preferred_time ? ` (preferred: ${ev.preferred_time})` : ""}`;
       const { data: dup, error: lookupError } = await admin.from("callback_tasks").select("id").eq("org_id", call.org_id).eq("lead_id", lead.id).eq("status", "open").eq("notes", notes).limit(1).maybeSingle();
       if (lookupError) return NextResponse.json({ error: "callback lookup failed" }, { status: 500 });
-      if (!dup) {
-        const { error: saveError } = await admin.from("callback_tasks").insert({ org_id: call.org_id, lead_id: lead.id, assigned_to: lead.assigned_to, notes });
-        if (saveError) return NextResponse.json({ error: "callback could not be saved" }, { status: 500 });
+      const when = ev.date && ev.time ? istToIso(ev.date, ev.time) : null;
+      let taskId = dup?.id as string | undefined;
+      if (!taskId) {
+        const { data: saved, error: saveError } = await admin.from("callback_tasks").insert({ org_id: call.org_id, lead_id: lead.id, assigned_to: lead.assigned_to, notes, due_at: ev.kind === "cancel_meeting" ? null : when }).select("id").single();
+        if (saveError || !saved) return NextResponse.json({ error: "callback could not be saved" }, { status: 500 });
+        taskId = saved.id;
+      }
+      // The follow-up is already saved for the team. Queueing the automatic call is extra: it is off unless the round or project switched it on.
+      if (ev.kind) {
+        const { data: planned, error: planError } = await admin.rpc("schedule_followup", { p_call: call.id, p_kind: ev.kind === "agent_call_later" ? "callback" : "reminder", p_at: ev.kind === "cancel_meeting" ? null : when, p_note: ev.reason, p_task: taskId });
+        console.info(`[followup] call=${call.id} kind=${ev.kind} result=${planError ? `error ${planError.message}` : planned}`);
       }
       break;
     }
@@ -78,7 +86,12 @@ export async function POST(req: Request) {
       const preferred = istToIso(ev.date, ev.time);
       const { data: dup } = await admin.from("site_visits").select("id").eq("lead_id", lead.id).eq("status", "requested").eq("preferred_at", preferred ?? "").maybeSingle();
       // Always 'requested': only a person or the scheduler can confirm a visit.
-      if (!dup) await admin.from("site_visits").insert({ org_id: call.org_id, lead_id: lead.id, project_id: call.project_id, preferred_at: preferred, status: "requested" });
+      let visitId = dup?.id as string | undefined;
+      if (!visitId) visitId = (await admin.from("site_visits").insert({ org_id: call.org_id, lead_id: lead.id, project_id: call.project_id, preferred_at: preferred, status: "requested" }).select("id").single()).data?.id;
+      if (visitId && preferred) {
+        const { data: planned, error: planError } = await admin.rpc("schedule_followup", { p_call: call.id, p_kind: "reminder", p_at: preferred, p_note: "Visit", p_visit: visitId });
+        console.info(`[followup] call=${call.id} kind=visit result=${planError ? `error ${planError.message}` : planned}`);
+      }
       break;
     }
     case "call_ended": {
@@ -119,10 +132,13 @@ export async function POST(req: Request) {
       if (["voicemail", "no_speech"].includes(String(ev.end_reason ?? ""))) await admin.rpc("wallet_refund_call", { p_call: call.id });
       else await admin.rpc("wallet_charge_call", { p_call: call.id });
       if (practice) break;
+      // A follow-up call that only reached voicemail or silence did not reach the customer, whatever the carrier says: it gets its second try.
+      if (call.scheduled_call_id && ["voicemail", "no_speech"].includes(String(ev.end_reason ?? ""))) await admin.rpc("finish_scheduled_call", { p_call: call.id, p_result: "voicemail" });
       await emitWebhook(call.org_id, "call.completed", { call_id: call.id, lead_id: lead.id, project_id: call.project_id, outcome: ev.outcome, duration_seconds: ev.duration_seconds, connected: spoke });
       await admin.from("lead_activities").insert({ org_id: call.org_id, lead_id: lead.id, kind: "ai_call", payload: { outcome: ev.outcome, duration_seconds: ev.duration_seconds } });
       const next = leadStatusForCallEnd(ev);
-      if (next && !PROTECTED_LEAD_STATUSES.includes(lead.status) && next !== lead.status) {
+      // "Yes, that time works" on a follow-up call must not turn a booked lead back into a plain "connected" one.
+      if (next && !(call.scheduled_call_id && next === "connected") && !PROTECTED_LEAD_STATUSES.includes(lead.status) && next !== lead.status) {
         await admin.from("leads").update({ status: next }).eq("id", lead.id);
       }
       break;
