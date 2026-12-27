@@ -380,9 +380,21 @@ export async function saveTelephony(_: AdminState, form: FormData): Promise<Admi
     return { error: "The server has no encryption key yet (TELEPHONY_ENC_KEY). Nothing was saved." };
   }
   const admin = createAdminClient();
+  const [{ data: active }, { data: saved }] = await Promise.all([
+    admin.from("org_telephony").select("provider, credentials_enc").eq("org_id", orgId).maybeSingle(),
+    admin.from("org_carrier_logins").select("caller_id, credentials_enc").eq("org_id", orgId).eq("provider", provider).maybeSingle(),
+  ]);
+  const newLogin = !!row.credentials_enc;
+  if (!row.credentials_enc) {
+    // No new login typed: keep the active one if the carrier is unchanged, otherwise switch to this carrier's saved login.
+    if (active?.provider === provider) row.credentials_enc = active.credentials_enc;
+    else if (saved?.credentials_enc) row.credentials_enc = saved.credentials_enc;
+    else return { error: `No ${provider === "plivo" ? "Plivo" : provider === "vobiz" ? "Vobiz" : "Exotel"} login is saved for this client yet. Enter its login fields too. Nothing was changed.` };
+  }
   const { error } = await admin.from("org_telephony").upsert(row, { onConflict: "org_id" });
   if (error) return { error: friendlyError(error, "Could not save the phone line.") };
-  await audit(s, "telephony.save", "organization", orgId, { provider, mode, kyc, credentials_changed: !!row.credentials_enc });
+  await admin.from("org_carrier_logins").upsert({ org_id: orgId, provider, caller_id: callerId, credentials_enc: row.credentials_enc, updated_at: new Date().toISOString() }, { onConflict: "org_id,provider" });
+  await audit(s, "telephony.save", "organization", orgId, { provider, mode, kyc, credentials_changed: newLogin });
   revalidatePath("/admin/telephony", "layout");
   return { message: "Saved." };
 }
