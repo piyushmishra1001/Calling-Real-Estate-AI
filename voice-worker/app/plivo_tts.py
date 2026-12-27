@@ -78,6 +78,7 @@ def _api_language(short: str) -> str:
     return "en-IN" if short == "en" else short
 
 
+_logged: set[tuple[str, str]] = set()
 _voices: dict[tuple[str, str], list[dict[str, Any]]] = {}  # (language, gender) -> voices from Plivo's list, cached for the process
 
 
@@ -101,6 +102,7 @@ async def list_voices(short: str, gender: str) -> list[dict[str, Any]]:
         return _voices[key]
     auth_id, token = credentials()
     items: list[dict[str, Any]] = []
+    began = time.monotonic()
     async with httpx.AsyncClient(timeout=10) as c:
         for code in _CANDIDATES.get(short, [_api_language(short)]):
             r = await c.get(f"{PLIVO_API}/v1/Account/{auth_id}/TTS/Voices/", params={"language": code, "gender": gender}, auth=(auth_id, token))
@@ -112,6 +114,7 @@ async def list_voices(short: str, gender: str) -> list[dict[str, Any]]:
                 break
     if items:
         _voices[key] = items
+    logger.info("Plivo voice list {} {}: {} voices in {:.2f}s", short, gender, len(items), time.monotonic() - began)
     return items
 
 
@@ -129,6 +132,9 @@ async def voice_for(persona_key: str, short: str) -> str:
     voice_id = str(pick.get("voice_id") or pick.get("id") or "")
     if not voice_id:
         raise RuntimeError("Plivo's voice list had no voice_id")
+    if (persona_key, short) not in _logged:
+        _logged.add((persona_key, short))
+        logger.info("Plivo voice for {}/{}: {} ({}). Set PLIVO_VOICE_{}_{} to this id to skip the voice list on every cold start.", persona_key, short, pick.get("name"), voice_id, persona_key.upper(), short.upper())
     return voice_id
 
 
