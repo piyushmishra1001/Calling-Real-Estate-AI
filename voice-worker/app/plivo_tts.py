@@ -50,9 +50,9 @@ def plivo_enabled() -> bool:
 
 
 def speed_override() -> float | None:
-    raw = os.environ.get("PLIVO_TTS_PACE", "").strip()
+    raw = os.environ.get("PLIVO_TTS_PACE", "").strip() or "1.15"  # Plivo's own default is slower than the Sarvam voices; match the brisk pace of the other engines
     try:
-        return min(1.2, max(0.7, float(raw))) if raw else None
+        return min(1.2, max(0.7, float(raw)))
     except ValueError:
         return None
 

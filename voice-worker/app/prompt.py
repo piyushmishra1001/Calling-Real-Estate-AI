@@ -34,6 +34,14 @@ def _availability(now: datetime, t) -> tuple[str, str]:
             "When a follow-up is welcome, offer TODAY first; otherwise tomorrow between " + hours + ".")
 
 
+def _night_note(now: datetime, t) -> str:
+    """Before the team's day starts (for example 1 AM) "today" still means the coming day hours, not a time that is over."""
+    if now.hour < t.hours_start:
+        return (f"IT IS EARLY MORNING ({now.strftime('%I:%M %p').lstrip('0')}): today's team hours have not started yet. Times from {_h12(t.hours_start)} today onwards are still ahead, so they are NOT over; "
+                f"treat \"today\" as the coming day hours and never say today's slots are finished.")
+    return ""
+
+
 def _slot_rule(now: datetime, t) -> str:
     """Real times she may offer, worked out from the clock, so she never offers a slot that has already passed."""
     first_ok = now + timedelta(minutes=90)
@@ -48,7 +56,10 @@ def _slot_rule(now: datetime, t) -> str:
             f"Times you may SUGGEST today: {today_txt}. Tomorrow ({tomorrow.strftime('%A %d %B')}): {tom}. These are only suggestions, never a fixed list. "
             f"If the customer names their own time or window (for example 2:30 to 3), ACCEPT it as long as it is inside {_hours_text(t)} and not in the past or under 90 minutes away; "
             f"never answer that only the suggested times are available, and never push them back to the suggested times. If they give a window, pick a time inside it and confirm that exact time. "
-            f"If the customer names another day, offer times only inside {_hours_text(t)} on THAT day, and say the day and date back to them once.")
+            f"If the customer names another day, offer times only inside {_hours_text(t)} on THAT day, and say the day and date back to them once. "
+            f"AM AND PM: manager times are only {_hours_text(t)}. A bare hour from 1 to 6 (\"1\", \"2 o'clock\", \"half past 3\") means the afternoon, so take it as PM without asking. "
+            f"A bare 7 to 9 is ambiguous: ask \"morning or evening?\" once. If the customer says an AM time outside {_hours_text(t)} (for example 1 AM), never say that time is over or has passed: say the team speaks only between {_hours_text(t)} and offer the nearest time inside those hours. "
+            f"{_night_note(now, t)}")
 
 
 import re as _re

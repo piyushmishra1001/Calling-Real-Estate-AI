@@ -35,3 +35,16 @@ def test_plivo_speaks_the_newer_indian_languages_but_not_malayalam():
         assert short in plivo_tts.SUPPORTED
     assert "ml" not in plivo_tts.SUPPORTED
     assert plivo_tts.lang_code("od-IN") == "or"
+
+
+def test_early_morning_call_never_calls_todays_slots_over_and_reads_small_hours_as_pm():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.prompt import _slot_rule
+    from types import SimpleNamespace
+    t = SimpleNamespace(hours_start=10, hours_end=19, cutoff_minutes=17 * 60 + 30)
+    text = _slot_rule(datetime(2026, 12, 28, 1, 13, tzinfo=ZoneInfo("Asia/Kolkata")), t)
+    assert "EARLY MORNING" in text and "NOT over" in text
+    assert "means the afternoon" in text and "never say that time is over" in text
+    day = _slot_rule(datetime(2026, 12, 28, 11, 0, tzinfo=ZoneInfo("Asia/Kolkata")), t)
+    assert "EARLY MORNING" not in day

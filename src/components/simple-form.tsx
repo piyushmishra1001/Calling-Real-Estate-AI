@@ -33,7 +33,7 @@ export function ActionForm({
       {children}
       {state?.error && <div className="col-span-full w-full basis-full"><Notice tone="red">{state.error}</Notice></div>}
       {state?.message && <div className="col-span-full w-full basis-full"><Notice tone="green"><Linked text={state.message} /></Notice></div>}
-      <div className="col-span-full sm:col-auto"><button className={btn} disabled={pending}>{pending ? "Please wait…" : submit}</button></div>
+      <div className={/items-end/.test(className) ? "col-span-full sm:col-auto" : "col-span-full"}><button className={btn} disabled={pending}>{pending ? "Please wait…" : submit}</button></div>
     </form>
   );
 }
