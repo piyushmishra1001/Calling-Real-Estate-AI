@@ -8,7 +8,7 @@ export default async function ImportPage() {
   await requireRole("partner_admin");
   const supabase = await createClient();
   const [{ data: projects }, { data: employees }] = await Promise.all([
-    supabase.from("projects").select("id, name").order("name"),
+    supabase.from("projects").select("id, name, category").order("name"),
     supabase.from("profiles").select("id, full_name, email").eq("role", "partner_employee").eq("is_active", true),
   ]);
   return (

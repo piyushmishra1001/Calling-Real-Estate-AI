@@ -64,6 +64,29 @@ TOOL_SPECS: list[dict[str, Any]] = [
 ]
 
 
+def qualification_spec(fields: list[dict[str, Any]]) -> dict[str, Any]:
+    """record_qualification for a non-property industry: one optional argument per thing worth finding out."""
+    props: dict[str, Any] = {}
+    for f in fields:
+        key = str(f.get("key", ""))
+        if not key:
+            continue
+        kind = f.get("kind")
+        desc = f"Only if the customer said it: {f.get('ask', f.get('label', key))}."
+        if kind == "select" and f.get("options"):
+            props[key] = {"type": "string", "enum": list(f["options"]), "description": desc}
+        elif kind in ("number", "money"):
+            props[key] = {"type": "number", "description": desc + (" In rupees." if kind == "money" else "")}
+        else:
+            props[key] = {"type": "string", "description": desc + " In their own words."}
+    return {"name": "record_qualification", "description": "Record what the customer told you, using only their own words. Never guess.", "properties": props, "required": []}
+
+
+def visit_spec(noun: str) -> dict[str, Any]:
+    base = next(x for x in TOOL_SPECS if x["name"] == "request_site_visit")
+    return {**base, "description": f"The customer agreed to a day and time for the {noun.lower()}. This only REQUESTS it; a person confirms it."}
+
+
 def make_handlers(session: CallSession, state: CallState, events: EventClient,
                   hangup: Callable[[], Awaitable[None]]) -> dict[str, Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]]:
     base = {"call_id": session.call_id, "org_id": session.org_id, "lead_id": session.lead_id, "project_id": session.project_id}

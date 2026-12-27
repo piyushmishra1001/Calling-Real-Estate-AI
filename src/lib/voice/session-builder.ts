@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { captureFields, knownFields, profileFor } from "@/lib/industry-profiles";
 import { resolveCallIndustry } from "@/lib/product-industries";
 import { toWorker, LANGS } from "@/lib/training";
 
@@ -17,7 +18,7 @@ export type PreparedCall =
  * `db` reads the lead and knowledge (RLS client for a person, admin client for the dialer); `admin` reads the training row.
  */
 export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClient, leadId: string, language: string, override: { agent?: string; customerName?: string } = {}): Promise<PreparedCall> {
-  const { data: lead } = await db.from("leads").select("id, org_id, name, phone, status, project_id, enquiry_type, preferred_config, projects(name, category, developer)").eq("id", leadId).maybeSingle();
+  const { data: lead } = await db.from("leads").select("id, org_id, name, phone, status, project_id, enquiry_type, preferred_config, preferred_location, budget, purchase_timeline, details, projects(name, category, developer)").eq("id", leadId).maybeSingle();
   if (!lead) return { ok: false, error: "Lead not found." };
   if (lead.status === "do_not_contact") return { ok: false, error: "This lead asked not to be contacted, so no call can be started." };
   const proj = Array.isArray(lead.projects) ? lead.projects[0] : lead.projects;
@@ -40,7 +41,10 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
   // Explicit practice selection wins; project-default uses the saved training language.
   const callLanguage = LANGS.some(([code]) => code === language) ? language :
     LANGS.some(([code]) => code === trainingRow?.language) ? String(trainingRow?.language) : "en-IN";
+  const profile = profileFor(industry);
+  const extra = industry === "real_estate" ? {} : { capture_fields: captureFields(profile), known_fields: knownFields(profile, lead), appointment_noun: profile.appointment?.name ?? null };
   const session = (callId: string) => ({
+    ...extra,
     call_id: callId, org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id,
     customer_name: override.customerName || lead.name, company_name: proj.developer || proj.name || "the company", project_name: proj.name,
     language: callLanguage, agent: agentFor(override.agent) ?? agentFor(trainingRow?.agent) ?? "riya", kb_status: "approved",

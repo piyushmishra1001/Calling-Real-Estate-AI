@@ -5,17 +5,21 @@ import { parseLeadCsv, type ImportResult } from "@/lib/csv-import";
 import { Badge, Card, Notice, btn, input, label } from "./ui";
 import { FileDrop } from "./file-drop";
 import { ColumnMatch } from "./column-match";
+import { industryOfCategory } from "@/lib/industry-profiles";
 import { fileToCsv } from "@/lib/spreadsheet";
 import { importLeads, type ImportState } from "@/app/(app)/leads/actions";
 
 type Opt = { id: string; name: string };
+type Proj = Opt & { category?: string | null };
 
-export function ImportForm({ projects, employees }: { projects: Opt[]; employees: Opt[] }) {
+export function ImportForm({ projects, employees }: { projects: Proj[]; employees: Opt[] }) {
   const [state, action, pending] = useActionState<ImportState, FormData>(importLeads, undefined);
   const [raw, setRaw] = useState("");
   const [csv, setCsv] = useState("");
   const [fileName, setFileName] = useState("");
   const [preview, setPreview] = useState<ImportResult | null>(null);
+  const [pid, setPid] = useState("");
+  const industry = industryOfCategory(projects.find((p) => p.id === pid)?.category);
 
   async function onFile(f: File | undefined) {
     if (!f) return;
@@ -25,7 +29,7 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
     setFileName(f.name);
   }
   // Runs whenever the file or the column choices change; the server re-validates against existing leads and opt-outs.
-  const onMatched = useCallback((c: string) => { setCsv(c); setPreview((prev) => (c ? parseLeadCsv(c) : prev?.fatal ? prev : null)); }, []);
+  const onMatched = useCallback((c: string) => { setCsv(c); setPreview((prev) => (c ? parseLeadCsv(c, { industry }) : prev?.fatal ? prev : null)); }, [industry]);
 
   return (
     <div className="space-y-4">
@@ -35,7 +39,7 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={label} htmlFor="project_id">Project</label>
-              <select id="project_id" name="project_id" required className={input}>
+              <select id="project_id" name="project_id" required className={input} value={pid} onChange={(e) => setPid(e.target.value)}>
                 <option value="">Select a project…</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -54,7 +58,7 @@ export function ImportForm({ projects, employees }: { projects: Opt[]; employees
             <FileDrop id="file" fileName={fileName} onFile={onFile} hint="Excel (.xlsx) or CSV, up to 5,000 rows" />
             <p className="mt-2 text-xs text-[var(--text-body)]">Use any file with a name and a phone number. Column names can be anything; you can match them after choosing the file.</p>
           </div>
-          <ColumnMatch raw={raw} onChange={onMatched} />
+          <ColumnMatch raw={raw} onChange={onMatched} industry={industry} />
           {preview && !preview.fatal && (
             <Notice tone="blue">
               {fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} with no consent note.

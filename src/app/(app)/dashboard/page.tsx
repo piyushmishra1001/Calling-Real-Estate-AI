@@ -1,3 +1,4 @@
+import { loadApptWords } from "@/lib/appointment-words";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { realName, requireRole } from "@/lib/auth";
@@ -72,6 +73,7 @@ async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" |
 /** The three numbers and the short list people open the app for: who to call back, which visits need a time, what is waiting on a yes. */
 async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admin" | "partner_employee"; name: string | null; callbacksOpen: number }) {
   const supabase = await createClient();
+  const W = await loadApptWords(supabase);
   const now = new Date(new Date().getTime() + 5.5 * 3600000);
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 5.5 * 3600000).toISOString();
   const [tasks, visits, answered, approvals] = await Promise.all([
@@ -89,7 +91,7 @@ async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admi
   }
   for (const v of visits.data ?? []) {
     const l = one(v.leads as { id: string; name: string } | { id: string; name: string }[] | null);
-    if (l) rows.push({ key: `v${v.id}`, icon: "ri-map-pin-time-line", title: `Confirm visit for ${l.name}`, detail: v.preferred_at ? `asked for ${dt(v.preferred_at)}` : undefined, href: "/visits", chip: <Badge tone="blue">Needs a time</Badge> });
+    if (l) rows.push({ key: `v${v.id}`, icon: "ri-map-pin-time-line", title: `Confirm ${W.lower} for ${l.name}`, detail: v.preferred_at ? `asked for ${dt(v.preferred_at)}` : undefined, href: "/visits", chip: <Badge tone="blue">Needs a time</Badge> });
   }
   for (const a of approvals.slice(0, 3)) rows.push({ key: `a${a.id}`, icon: "ri-checkbox-circle-line", title: a.kind === "Project facts" ? "Approve facts" : a.kind === "Site visit" ? "Confirm visit" : "Invitation sent", detail: a.title, href: a.href, chip: <Badge>{waitingLabel(a.group, role) === "Your team" ? "Waiting on you" : `Waiting on ${waitingLabel(a.group, role)}`}</Badge> });
   const first = (realName(name, null) ?? "").split(/\s+/)[0];
@@ -98,7 +100,7 @@ async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admi
       <PageHeader title={first ? `Good to see you, ${first}` : "Good to see you"} subtitle="Here is what needs you today." />
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat icon="ri-phone-line" label="Callbacks to make" value={num(callbacksOpen)} hint="Due today" />
-        <Stat icon="ri-map-pin-time-line" label="Visits to confirm" value={num(visits.count ?? 0)} hint="Pick a time to confirm" />
+        <Stat icon="ri-map-pin-time-line" label={`${W.plural} to confirm`} value={num(visits.count ?? 0)} hint="Pick a time to confirm" />
         <Stat icon="ri-phone-fill" label="Calls answered" value={num(answered.count ?? 0)} hint="This month" />
       </div>
       <Card title="Today">
@@ -158,7 +160,7 @@ async function SuperAdminDashboard() {
         <Tile label="Projects · Leads" value={`${num(d.projects)} · ${num(d.leads)}`} />
         <Tile label="Phone calls" value={dash(t.placed)} hint={t.placed ? `${num(t.answered)} answered (${pct(t.answered, t.placed)})` : "None this month"} />
         <Tile label="Practice sessions" value={dash(t.practice)} hint="Billed to the client like calls" />
-        <Tile label="Site visits" value={`${d.visits.done} done`} hint={`${d.visits.booked} booked, ${d.visits.requested} requested (all time)`} />
+        <Tile label="Appointments and visits" value={`${d.visits.done} done`} hint={`${d.visits.booked} booked, ${d.visits.requested} requested (all time)`} />
       </div>
       <PlatformOverview d={d} label={m.label} />
     </>
@@ -167,6 +169,7 @@ async function SuperAdminDashboard() {
 
 async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calling: boolean; name: string | null }) {
   const supabase = await createClient();
+  const W = await loadApptWords(supabase);
   const [{ data: st, error }, { data: employees }, { data: campaigns }, { data: leadRows }] = await Promise.all([
     supabase.rpc("partner_stats", { p_org: orgId }),
     supabase.from("profiles").select("id, full_name, email, role").in("role", ["partner_admin", "partner_employee"]),
@@ -214,7 +217,7 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
           <Stat label="Ready for AI to call" value={num(st.leads_eligible)} hint="Consent recorded, not opted out" />
           <Stat label="Calls made" value={num(st.calls_attempted)} />
           <Stat label="Calls answered" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
-          <Stat label="Site visits booked / done" value={`${st.visits_confirmed} / ${st.visits_attended}`} />
+          <Stat label={`${W.plural} booked / done`} value={`${st.visits_confirmed} / ${st.visits_attended}`} />
         </div>
       )}
       {calling && <UsageCounters />}
@@ -251,7 +254,7 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
             <div className="flex justify-between"><dt className="text-[var(--text-body)]">Charged this month</dt><dd>{inr(chargedInr)}</dd></div>
             <div className="flex justify-between"><dt className="text-[var(--text-body)]">Answered calls</dt><dd>{answeredCalls ?? 0}</dd></div>
             <div className="flex justify-between"><dt className="text-[var(--text-body)]">Cost per answered call</dt><dd>{answeredCalls ? inr(chargedInr / answeredCalls) : "No calls yet"}</dd></div>
-            <div className="flex justify-between border-t pt-1 font-medium"><dt>Cost per site visit booked</dt><dd>{visitsBooked ? inr(chargedInr / visitsBooked) : "No visits yet"}</dd></div>
+            <div className="flex justify-between border-t pt-1 font-medium"><dt>Cost per {W.lower} booked</dt><dd>{visitsBooked ? inr(chargedInr / visitsBooked) : `No ${W.lowerPlural} yet`}</dd></div>
           </dl>
         </Card>}
       </div>
@@ -261,6 +264,7 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
 
 async function EmployeeDashboard({ userId }: { userId: string }) {
   const supabase = await createClient();
+  const W = await loadApptWords(supabase);
   const [{ data: leads }, { data: tasks }, { data: visits }] = await Promise.all([
     supabase.from("leads").select("id, name, status, next_follow_up_at").order("next_follow_up_at", { ascending: true, nullsFirst: false }).limit(200),
     supabase.from("callback_tasks").select("id, due_at, notes, leads(id, name)").eq("assigned_to", userId).eq("status", "open").order("due_at", { ascending: true }).limit(10),
@@ -270,7 +274,7 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
   for (const l of leads ?? []) counts.set(l.status, (counts.get(l.status) ?? 0) + 1);
   return (
     <>
-      <PageHeader title="Your day" subtitle="Your leads, callbacks and site visits." />
+      <PageHeader title="Your day" subtitle={`Your leads, callbacks and ${W.lowerPlural}.`} />
       <ApprovalsCard role="partner_employee" />
       <DoNext />
       <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -289,8 +293,8 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
             </ul>
           )}
         </Card>
-        <Card title="Site visits" action={<Link href="/visits" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
-          {(visits ?? []).length === 0 ? <Empty>No site visits coming up yet.</Empty> : (
+        <Card title={W.plural} action={<Link href="/visits" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
+          {(visits ?? []).length === 0 ? <Empty>No {W.lowerPlural} coming up yet.</Empty> : (
             <ul className="divide-y divide-slate-100 text-sm">
               {visits!.map((v) => { const l = Array.isArray(v.leads) ? v.leads[0] : v.leads; return (
                 <li key={v.id} className="flex items-center justify-between py-2"><Link href={`/leads/${l?.id}`} className="text-[var(--brand)]">{l?.name}</Link><span className="flex items-center gap-2"><Badge tone={v.status === "confirmed" ? "green" : "amber"}>{words(v.status)}</Badge><span className="text-slate-500">{dt(v.scheduled_at ?? v.preferred_at)}</span></span></li>

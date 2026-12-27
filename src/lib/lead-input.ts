@@ -1,18 +1,14 @@
-import { parseBudget } from "./csv-import";
 import { normalizePhone } from "./phone";
+import { parseFieldValue, profileFor, splitValues, type Column } from "./industry-profiles";
+import type { Industry } from "./product-industries";
 
 export type LeadFields = {
   name: string;
   email: string | null;
   source: string | null;
-  enquiry_type: "residential" | "commercial" | null;
-  preferred_config: string | null;
-  preferred_location: string | null;
-  budget: number | null;
-  purchase_timeline: string | null;
-};
+} & Partial<Record<Column, string | number | null>>;
 
-export type LeadFormResult = { ok: true; phone: string | null; fields: LeadFields } | { ok: false; error: string };
+export type LeadFormResult = { ok: true; phone: string | null; fields: LeadFields; details: Record<string, string | number | null> } | { ok: false; error: string };
 
 type Getter = (key: string) => string;
 
@@ -21,8 +17,11 @@ const clean = (v: string, max: number) => {
   return t === "" ? null : t;
 };
 
-/** Validates the fields of the add-lead and edit-lead forms. The server is the authority; the browser only helps. */
-export function parseLeadForm(get: Getter, opts: { requirePhone: boolean }): LeadFormResult {
+/**
+ * Validates the add-lead and edit-lead forms for the lead's industry. The server is the authority; the browser only helps.
+ * Real estate always returns all five generic columns (a blank box clears them); other industries return only their own fields.
+ */
+export function parseLeadForm(get: Getter, opts: { requirePhone: boolean; industry?: Industry }): LeadFormResult {
   const name = clean(get("name"), 120);
   if (!name) return { ok: false, error: "Enter the lead's name." };
 
@@ -35,27 +34,16 @@ export function parseLeadForm(get: Getter, opts: { requirePhone: boolean }): Lea
   const email = clean(get("email"), 200);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Enter a valid email address, or leave it blank." };
 
-  const et = get("enquiry_type").trim().toLowerCase();
-  if (et && et !== "residential" && et !== "commercial") return { ok: false, error: "Enquiry type must be residential or commercial." };
+  const profile = profileFor(opts.industry ?? "real_estate");
+  const values: Record<string, string | number | null> = {};
+  for (const f of profile.fields) {
+    const r = parseFieldValue(f, get(f.key));
+    if (!r.ok) return { ok: false, error: r.error };
+    values[f.key] = r.value;
+  }
+  const { columns, details } = splitValues(profile, values);
 
-  const budgetRaw = get("budget").trim();
-  const budget = budgetRaw ? parseBudget(budgetRaw) : null;
-  if (budgetRaw && budget === null) return { ok: false, error: "Enter the budget as a number, for example 85 lakh or 1.2 cr." };
-
-  return {
-    ok: true,
-    phone,
-    fields: {
-      name,
-      email,
-      source: clean(get("source"), 80),
-      enquiry_type: et === "residential" || et === "commercial" ? et : null,
-      preferred_config: clean(get("preferred_config"), 80),
-      preferred_location: clean(get("preferred_location"), 120),
-      budget,
-      purchase_timeline: clean(get("purchase_timeline"), 80),
-    },
-  };
+  return { ok: true, phone, fields: { name, email, source: clean(get("source"), 80), ...columns }, details };
 }
 
 /** Escapes one CSV cell, and neutralises spreadsheet formulas (a cell starting with = + - @ would run in Excel). */

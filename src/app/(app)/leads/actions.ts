@@ -11,6 +11,7 @@ import { signBody } from "@/lib/voice/worker-events";
 import { parseLeadCsv, type RejectedRow } from "@/lib/csv-import";
 import { MANUAL_STATUSES } from "@/lib/lead-status";
 import { parseLeadForm } from "@/lib/lead-input";
+import { industryOfCategory, mergeDetails } from "@/lib/industry-profiles";
 import { prepareCallSession } from "@/lib/voice/session-builder";
 import { LANGS } from "@/lib/training";
 
@@ -31,7 +32,7 @@ export async function importLeads(_: ImportState, form: FormData): Promise<Impor
 
   const supabase = await createClient();
   // RLS already restricts this to projects assigned to the caller's organisation.
-  const { data: project } = await supabase.from("projects").select("id, name").eq("id", projectId).maybeSingle();
+  const { data: project } = await supabase.from("projects").select("id, name, category").eq("id", projectId).maybeSingle();
   if (!project) return { error: "That project is not assigned to your organisation." };
 
   const [{ data: existing }, { data: optOuts }, { data: employees }] = await Promise.all([
@@ -42,6 +43,7 @@ export async function importLeads(_: ImportState, form: FormData): Promise<Impor
 
   // Authoritative validation happens here, on the server, regardless of what the browser previewed.
   const result = parseLeadCsv(csv, {
+    industry: industryOfCategory(project.category),
     existingPhones: new Set((existing ?? []).map((r) => r.phone)),
     optedOutPhones: new Set((optOuts ?? []).map((r) => r.phone)),
   });
@@ -175,16 +177,15 @@ export type FormState = { error?: string; message?: string } | undefined;
 /** Adds one lead by hand. Partner admins only (the database enforces the same rule). */
 export async function createLead(_: FormState, form: FormData): Promise<FormState> {
   const s = await requireRole("partner_admin");
-  const parsed = parseLeadForm((k) => String(form.get(k) ?? ""), { requirePhone: true });
-  if (!parsed.ok) return { error: parsed.error };
-
   const projectId = String(form.get("project_id") ?? "");
   const assignTo = String(form.get("assigned_to") ?? "");
   if (!projectId) return { error: "Choose a project." };
 
   const supabase = await createClient();
-  const { data: project } = await supabase.from("projects").select("id").eq("id", projectId).maybeSingle();
+  const { data: project } = await supabase.from("projects").select("id, category").eq("id", projectId).maybeSingle();
   if (!project) return { error: "That project is not assigned to your organisation." };
+  const parsed = parseLeadForm((k) => String(form.get(k) ?? ""), { requirePhone: true, industry: industryOfCategory(project.category) });
+  if (!parsed.ok) return { error: parsed.error };
 
   let assignedTo: string | null = null;
   if (assignTo) {
@@ -200,6 +201,7 @@ export async function createLead(_: FormState, form: FormData): Promise<FormStat
     .from("leads")
     .insert({
       ...parsed.fields,
+      details: mergeDetails({}, parsed.details),
       phone: parsed.phone!,
       org_id: s.orgId!,
       project_id: projectId,
@@ -222,11 +224,13 @@ export async function createLead(_: FormState, form: FormData): Promise<FormStat
 export async function updateLeadDetails(_: FormState, form: FormData): Promise<FormState> {
   const s = await requireRole("partner_admin", "partner_employee");
   const id = String(form.get("id") ?? "");
-  const parsed = parseLeadForm((k) => String(form.get(k) ?? ""), { requirePhone: false });
-  if (!parsed.ok) return { error: parsed.error };
-
   const supabase = await createClient();
-  const { data, error } = await supabase.from("leads").update(parsed.fields).eq("id", id).select("id").maybeSingle();
+  const { data: current } = await supabase.from("leads").select("details, projects(category)").eq("id", id).maybeSingle();
+  if (!current) return { error: "Could not save. This lead may no longer be assigned to you." };
+  const proj = Array.isArray(current.projects) ? current.projects[0] : current.projects;
+  const parsed = parseLeadForm((k) => String(form.get(k) ?? ""), { requirePhone: false, industry: industryOfCategory(proj?.category) });
+  if (!parsed.ok) return { error: parsed.error };
+  const { data, error } = await supabase.from("leads").update({ ...parsed.fields, details: mergeDetails(current.details, parsed.details) }).eq("id", id).select("id").maybeSingle();
   if (error || !data) return { error: "Could not save. This lead may no longer be assigned to you." };
   await supabase.from("lead_activities").insert({ org_id: s.orgId!, lead_id: id, actor_id: s.userId, kind: "details_updated", payload: {} });
   revalidatePath(`/leads/${id}`);

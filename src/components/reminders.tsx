@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Item = { key: string; kind: string; title: string; detail: string; when: string; href: string };
+type Item = { key: string; kind: string; title: string; detail: string; when: string; href: string; noun?: string };
 const SEEN = "cw-reminders-dismissed";
 const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(SEEN) ?? "[]"); } catch { return []; } };
 const writeSeen = (v: string[]) => { try { localStorage.setItem(SEEN, JSON.stringify(v.slice(-200))); } catch { /* storage unavailable */ } };
@@ -43,7 +43,7 @@ export function Reminders() {
     <div className="fixed bottom-4 right-4 z-50 flex w-[min(92vw,360px)] flex-col gap-3" role="region" aria-label="Reminders">
       {items.map((i) => (
         <div key={i.key} role="alert" className="rounded-xl border border-[var(--border-subtle)] bg-white p-4 shadow-lg">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">{i.kind === "visit" ? "Site visit" : "Callback due"}</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">{i.kind === "visit" ? (i.noun ?? "Appointment") : "Callback due"}</div>
           <div className="mt-1 font-medium">{i.title}</div>
           <div className="text-sm text-slate-600">{new Date(i.when).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}{i.detail ? ` · ${i.detail}` : ""}</div>
           <div className="mt-3 flex gap-3 text-sm"><Link href={i.href} onClick={() => dismiss(i.key)} className="font-medium text-[var(--brand)]">Open</Link><button type="button" onClick={() => dismiss(i.key)} className="text-slate-600">Dismiss</button></div>

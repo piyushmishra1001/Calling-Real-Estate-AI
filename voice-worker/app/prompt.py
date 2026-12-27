@@ -86,6 +86,30 @@ def build_system_prompt(s: CallSession, now: datetime | None = None) -> str:
     return spoken_units(personalise(_build(s, now), persona)) + "\n\nVOICE: " + gender_rule(persona) + "\n" + lang + "\nSAY IN FULL: always say \"square feet\" (never \"sq ft\"), \"square metres\", \"crore\" and \"lakh\" as words; spell out units and abbreviations so they sound natural when spoken.\n"
 
 
+def _other_rules(s: CallSession) -> str:
+    """What to find out and what the next step is, for every industry except property."""
+    rules = ["Do not discuss properties, BHK, or site visits unless that is explicitly the product. Never call property qualification or site-visit tools: use only the tools you have."]
+    if s.capture_fields:
+        lines = "; ".join(f"{f['label']} ({f['ask']})" for f in s.capture_fields)
+        rules.append(
+            "WHAT TO FIND OUT, one question per turn and only when it fits the conversation, never as a questionnaire: " + lines
+            + ". Record each answer with record_qualification as soon as the customer says it. Anything already listed under WHAT YOU KNOW ABOUT THEM, never ask again."
+        )
+    if s.appointment_noun:
+        noun = s.appointment_noun.lower()
+        rules.append(
+            f"NEXT STEP: once the customer is interested, the main next step is a {noun}. Offer a day and time and, only after they agree, call request_site_visit (it only requests the {noun}; a colleague confirms it). "
+            f"Never say the {noun} is booked or confirmed. If they are not ready, offer a callback instead."
+        )
+    else:
+        rules.append("NEXT STEP: there is no meeting to book for this product. If they need a person, use request_callback with their preferred time.")
+    if s.industry == "collections":
+        rules.append("COLLECTIONS: be polite and calm, never threaten, shame or mention anyone else. Ask for the exact date and the mode of payment they will use, and record it as the promised payment date. Do not quote penalties or legal action beyond approved facts.")
+    if s.industry in ("healthcare", "insurance", "finance"):
+        rules.append("Never give medical, insurance, tax, loan-eligibility or investment advice, and never promise an approval, a premium or a rate. Explain only approved facts and offer a specialist.")
+    return " ".join(rules)
+
+
 def _build(s: CallSession, now: datetime | None = None) -> str:
     if s.kb_status != "approved":
         raise KnowledgeBaseNotApproved(f'Project "{s.project_name}" has no approved knowledge base.')
@@ -101,6 +125,8 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
     faqs = "\n".join(f"- Q: {f.get('q','')}\n  A: {f.get('a','')}" for f in s.faqs) or "- (none)"
     lang = "Hindi (Hinglish is fine; mirror the customer)" if s.language == "hi-IN" else "Marathi (switch to Hindi or English the moment the customer does)" if s.language == "mr-IN" else "English (switch to Hindi/Hinglish if the customer does)"
     known = [f"enquiry type: {s.enquiry_type}" if s.enquiry_type else None, f"configuration: {s.configuration}" if s.configuration else None]
+    if s.industry != "real_estate" and s.known_fields:
+        known = [f"{k}: {v}" for k, v in s.known_fields.items()]
     known_txt = ", ".join(k for k in known if k) or "nothing yet"
     is_property = s.industry == "real_estate"
     offering = "property project" if is_property else f"{s.industry} product or service"
@@ -112,7 +138,7 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
     kind_rules = (
         "PROPERTY NEXT STEP: for this property project the MAIN next step is a SITE VISIT, not a manager call. In steps 5, 6 and 7 below, read \"manager call\" and \"meeting\" as \"site visit\": once the customer shows interest in a configuration or the project, gently invite them to visit it, ask whether they can come, then offer one or two concrete day and time options (a suggested time is not verified), and call request_site_visit when they agree to a day and time. A visit request is not a confirmed booking: afterwards say the visit is requested and a colleague will confirm it; never say it is booked or confirmed. Offer a manager callback (request_callback) only as the fallback: when they cannot or do not want to visit yet, want details you cannot answer, or ask for a call. If what they want is not available (for example a 4 BHK when only 1 to 3 BHK exist), say so briefly and suggest visiting to see the closest option instead of going straight to a manager. Never pressure, and never repeat a declined invitation. Never call a property tool for a non-property product."
         if is_property else
-        "Do not discuss properties, BHK, or site visits unless that is explicitly the product. Never call property qualification or site-visit tools."
+        _other_rules(s)
     )
 
     company = (s.client_brand or "").strip() or s.project_name

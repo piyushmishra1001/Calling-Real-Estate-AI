@@ -11,6 +11,7 @@ import { Notice, btnGhost } from "@/components/ui";
 import { MobileNav, Nav, TopBar } from "@/components/nav";
 import { Reminders } from "@/components/reminders";
 import { Mark } from "@/components/site/Mark";
+import { loadApptWords } from "@/lib/appointment-words";
 import { DEFAULT_BRAND_NAME, readableOn, safeBrandColor, safeLogoUrl } from "@/lib/branding";
 
 type NavDef = { href: string; label: string; icon: string; roles: Role[]; group: string; primary?: boolean; calling?: boolean };
@@ -71,9 +72,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     const { data: ent } = await supabase.from("org_entitlements").select("plan").eq("org_id", session.orgId).maybeSingle();
     callingOnly = ent?.plan === "calling";
   }
+  const appt = session.orgId ? await loadApptWords(supabase) : null;
   const links = NAV.filter((n) => n.roles.includes(session.role) && (!n.calling || session.callingEnabled) && (n.href !== "/branding" || brand.enabled) && !(callingOnly && CRM_ONLY_PATHS.includes(n.href)));
 
-  const items = links.map(({ href, label, icon, group, primary }) => ({ href, label, icon, group, primary }));
+  const items = links.map(({ href, label, icon, group, primary }) => ({ href, label: href === "/visits" && appt ? appt.plural : label, icon, group, primary }));
   const who = session.fullName ?? session.email;
   const brandMark = brand.logo ? (
     // eslint-disable-next-line @next/next/no-img-element

@@ -41,7 +41,7 @@ class CallSession(BaseModel):
     company_name: str
     project_name: str
     language: Literal["en-IN", "hi-IN", "mr-IN", "kn-IN", "gu-IN", "bn-IN", "ta-IN", "te-IN", "ml-IN", "pa-IN", "od-IN", "as-IN", "ne-IN"] = "en-IN"
-    industry: Literal["real_estate", "education", "finance", "support", "retail", "recruitment", "healthcare", "other"] = "real_estate"
+    industry: Literal["real_estate", "education", "finance", "insurance", "collections", "healthcare", "automotive", "agriculture", "solar", "retail", "travel", "recruitment", "support", "other"] = "real_estate"
     client_brand: str | None = None
     agent: Literal["riya", "arjun", "meera"] = "riya"   # which voice persona speaks
     kb_status: str                  # must be "approved"; anything else is refused
@@ -50,6 +50,10 @@ class CallSession(BaseModel):
     enquiry_type: Literal["residential", "commercial"] | None = None
     configuration: str | None = None
     training: Training = Field(default_factory=Training)
+    # Industry details the agent may find out (non-property products), what is already known, and what a booked meeting is called.
+    capture_fields: list[dict] = Field(default_factory=list)
+    known_fields: dict[str, str] = Field(default_factory=dict)
+    appointment_noun: str | None = None
 
 
 class SessionStore:

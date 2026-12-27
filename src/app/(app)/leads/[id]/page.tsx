@@ -7,6 +7,7 @@ import { daysAgoIso, dt, inr } from "@/lib/format";
 import { ActionForm } from "@/components/simple-form";
 import { LeadFields } from "@/components/lead-fields";
 import { loadPriceFloors } from "@/lib/insights/price";
+import { displayValue, industryOfCategory, profileFor, rawValue, statusWord } from "@/lib/industry-profiles";
 import { BAND_LABEL, BAND_TONE, scoreLead, strongestVisitStatus } from "@/lib/insights/score";
 import { MANUAL_STATUSES } from "@/lib/lead-status";
 import { LANGS } from "@/lib/training";
@@ -22,7 +23,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const supabase = await createClient();
 
   // RLS returns nothing for another partner's lead or a colleague's lead: both look like "not found".
-  const { data: lead } = await supabase.from("leads").select("*, projects(name, location)").eq("id", id).maybeSingle();
+  const { data: lead } = await supabase.from("leads").select("*, projects(name, location, category)").eq("id", id).maybeSingle();
   if (!lead) notFound();
 
   const [{ data: activities }, { data: calls }, { data: visits }, { data: tasks }, { data: employees }] = await Promise.all([
@@ -33,9 +34,15 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     s.role === "partner_admin" ? supabase.from("profiles").select("id, full_name, email").eq("role", "partner_employee").eq("is_active", true) : Promise.resolve({ data: [] as { id: string; full_name: string | null; email: string | null }[] }),
   ]);
   const proj = Array.isArray(lead.projects) ? lead.projects[0] : lead.projects;
+  const industry = industryOfCategory(proj?.category);
+  const profile = profileFor(industry);
+  const appt = profile.appointment;
+  const sw = (st: string) => statusWord(industry, st, words);
   const since = daysAgoIso(30);
   const floors = await loadPriceFloors(supabase, [lead.project_id]);
   const score = scoreLead({
+    industry,
+    details: lead.details,
     price_floor: floors.get(lead.project_id) ?? null,
     status: lead.status,
     budget: lead.budget == null ? null : Number(lead.budget),
@@ -56,7 +63,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <PageHeader
         title={lead.name}
         subtitle={`${lead.phone} · ${proj?.name ?? ""}`}
-        actions={<div className="flex flex-wrap items-center gap-2"><Badge tone={LEAD_TONE[lead.status] ?? "slate"}>{words(lead.status)}</Badge><Link href="/leads" className={btnGhost}>Back</Link>{s.role === "partner_admin" && <DeleteButton action={deleteLead} id={lead.id} label="Delete lead" confirm={`Delete ${lead.name}? This cannot be undone.`} />}</div>}
+        actions={<div className="flex flex-wrap items-center gap-2"><Badge tone={LEAD_TONE[lead.status] ?? "slate"}>{sw(lead.status)}</Badge><Link href="/leads" className={btnGhost}>Back</Link>{s.role === "partner_admin" && <DeleteButton action={deleteLead} id={lead.id} label="Delete lead" confirm={`Delete ${lead.name}? This cannot be undone.`} />}</div>}
       />
       {pageError && <div className="mb-4"><Notice tone="amber">{pageError}</Notice><Link href={`/leads/${id}`} className="mt-2 inline-block text-sm underline">Dismiss previous call error</Link></div>}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -64,8 +71,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <Card title="About this lead">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
               {[
-                ["Email", lead.email], ["Source", lead.source], ["Looking for", lead.enquiry_type ? words(lead.enquiry_type) : null], ["Configuration", lead.preferred_config],
-                ["Location", lead.preferred_location], ["Budget", lead.budget ? inr(lead.budget, 0) : null], ["Timeline", lead.purchase_timeline],
+                ["Email", lead.email], ["Source", lead.source],
+                ...profile.fields.map((f) => [f.label, displayValue(f, rawValue(lead, f))]),
                 ["Permission to call", words(lead.consent_status)], ["Last contact", dt(lead.last_interaction_at)],
               ].map(([k, v]) => <div key={k as string}><dt className="text-xs text-slate-500">{k}</dt><dd>{(v as string) || "—"}</dd></div>)}
             </dl>
@@ -78,7 +85,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             <div className="border-t border-[var(--border-subtle)] p-5">
               <ActionForm action={updateLeadDetails} submit="Save details" className="space-y-3">
                 <input type="hidden" name="id" value={id} />
-                <LeadFields values={lead} />
+                <LeadFields values={lead} industry={industry} />
               </ActionForm>
             </div>
           </details>
@@ -86,7 +93,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <Card title="Status and notes">
             {locked ? (
               <p className="text-sm text-slate-600">
-                Status <strong>{words(lead.status)}</strong> updates by itself {lead.status.startsWith("visit") ? "as the site visit moves along" : lead.status === "do_not_contact" ? "because this person asked for no calls (this cannot be changed here)" : "while the AI is calling"}.
+                Status <strong>{sw(lead.status)}</strong> updates by itself {lead.status.startsWith("visit") && appt ? `as the ${appt.name.toLowerCase()} moves along` : lead.status === "do_not_contact" ? "because this person asked for no calls (this cannot be changed here)" : "while the AI is calling"}.
               </p>
             ) : (
               <ActionForm action={updateLead} submit="Save" className="space-y-3">
@@ -94,7 +101,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div><label className={label}>Status</label>
                     <select name="status" defaultValue={MANUAL_STATUSES.includes(lead.status) ? lead.status : "new"} className={input}>
-                      {MANUAL_STATUSES.map((x) => <option key={x} value={x}>{words(x)}</option>)}
+                      {MANUAL_STATUSES.filter((x) => appt || x !== "visit_requested").map((x) => <option key={x} value={x}>{sw(x)}</option>)}
                     </select></div>
                   <div><label className={label}>Next follow-up</label>
                     <input type="datetime-local" name="next_follow_up_at" defaultValue={lead.next_follow_up_at ? new Date(new Date(lead.next_follow_up_at).getTime() + 19_800_000).toISOString().slice(0, 16) : ""} className={input} /></div>
@@ -142,19 +149,19 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         </div>
 
         <div className="space-y-4">
-          <Card title="Site visit">
+          {appt && <Card title={appt.name}>
             {(visits ?? []).map((v) => (
               <div key={v.id} className="mb-2 rounded-xl border border-[var(--border-subtle)] p-2 text-sm">
-                <Badge tone={v.status === "confirmed" || v.status === "attended" ? "green" : "amber"}>{words(v.status)}</Badge>
+                <Badge tone={v.status === "confirmed" || v.status === "attended" ? "green" : "amber"}>{v.status === "attended" ? appt.done : words(v.status)}</Badge>
                 <div className="mt-1 text-xs text-slate-600">{v.scheduled_at ? `Scheduled ${dt(v.scheduled_at)}` : `Preferred ${dt(v.preferred_at)}`}</div>
               </div>
             ))}
             <form action={requestVisit} className="space-y-2"><input type="hidden" name="id" value={id} />
               <label className={label}>Preferred date and time</label>
               <input type="datetime-local" name="preferred_at" className={input} />
-              <button className={btnGhost}>Ask for a visit</button>
+              <button className={btnGhost}>{appt.ask}</button>
               <p className="text-xs text-slate-500">It shows as booked once someone confirms a time.</p></form>
-          </Card>
+          </Card>}
           <Card title="Priority">
             {score.band === "excluded" ? (
               <p className="text-sm text-[var(--text-body)]">This person asked for no more calls, so there is no priority.</p>

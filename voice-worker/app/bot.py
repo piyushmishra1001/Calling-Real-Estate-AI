@@ -45,7 +45,7 @@ from .session import CallSession
 from . import speech_cache
 from . import navana_tts, plivo_tts, spoken_names
 from .speech_cache import Clip, Voice, tts_pace
-from .tools import TOOL_SPECS, CallState, make_handlers
+from .tools import TOOL_SPECS, CallState, make_handlers, qualification_spec, visit_spec
 
 _TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN,
                   "ta-IN": Language.TA_IN, "te-IN": Language.TE_IN, "ml-IN": Language.ML_IN, "pa-IN": Language.PA_IN, "od-IN": Language.OR_IN, "as-IN": Language.AS_IN, "ne-IN": Language.NE_IN}
@@ -466,8 +466,15 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     handlers = make_handlers(session, state, events, hangup)
     schemas = []
     for spec in TOOL_SPECS:
-        if session.industry != "real_estate" and spec["name"] in {"request_site_visit", "record_qualification"}:
-            continue
+        if session.industry != "real_estate":
+            if spec["name"] == "record_qualification":
+                if not session.capture_fields:
+                    continue
+                spec = qualification_spec(session.capture_fields)
+            elif spec["name"] == "request_site_visit":
+                if not session.appointment_noun:
+                    continue
+                spec = visit_spec(session.appointment_noun)
         schemas.append(FunctionSchema(name=spec["name"], description=spec["description"], properties=spec["properties"], required=spec["required"]))
         fn = handlers[spec["name"]]
 

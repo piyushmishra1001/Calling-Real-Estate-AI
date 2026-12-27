@@ -8,6 +8,7 @@ import { Notice, btn, btnGhost, input, label } from "./ui";
 import { FileDrop } from "./file-drop";
 import { ColumnMatch } from "./column-match";
 import { fileToCsv } from "@/lib/spreadsheet";
+import type { Industry } from "@/lib/product-industries";
 import { LANGS } from "@/lib/training";
 import { importLeads } from "@/app/(app)/leads/actions";
 import { CallProgress } from "./call-progress";
@@ -68,7 +69,8 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
     try { text = await fileToCsv(f); } catch (e) { setFileName(""); setRaw(""); setCsv(""); setPreview({ fatal: e instanceof Error ? e.message : "Could not read this file.", valid: [], rejected: [], summary: { total: 0, valid: 0, rejected: 0, optedOut: 0, consentUnknown: 0 } }); return; }
     setRaw(text); setFileName(f.name); setImportMsg(null);
   }
-  const onMatched = useCallback((c: string) => { setCsv(c); setPreview((prev) => (c ? parseLeadCsv(c) : prev?.fatal ? prev : null)); }, []);
+  const pIndustry = (list.find((x) => x.id === pid)?.industry || "real_estate") as Industry;
+  const onMatched = useCallback((c: string) => { setCsv(c); setPreview((prev) => (c ? parseLeadCsv(c, { industry: pIndustry }) : prev?.fatal ? prev : null)); }, [pIndustry]);
 
   async function onImport() {
     if (!p || !csv) return;
@@ -120,7 +122,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
             <div><span className={label}>Upload a file</span>
               <FileDrop id="csvf" fileName={fileName} onFile={onFile} hint="Excel (.xlsx) or CSV, up to 5,000 rows" />
               <p className="mt-2 text-xs text-slate-500">Any file with a name and a phone number works; you can match the columns after choosing it. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="underline" href="/integrations">Integrations</Link>.</p></div>
-            <ColumnMatch raw={raw} onChange={onMatched} />
+            <ColumnMatch raw={raw} onChange={onMatched} industry={pIndustry} />
             {preview && !preview.fatal && <Notice tone="blue">{fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} without a consent note.</Notice>}
             {preview?.fatal && <Notice tone="red">{preview.fatal}</Notice>}
             {importMsg && <Notice tone={importMsg.tone}>{importMsg.text}</Notice>}

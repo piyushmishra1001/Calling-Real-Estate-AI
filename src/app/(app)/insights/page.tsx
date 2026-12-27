@@ -4,11 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, PageHeader, Notice, Stat, words } from "@/components/ui";
 import { daysAgoIso, num } from "@/lib/format";
 import { buildInsights, type LeadRow } from "@/lib/insights/metrics";
+import { industryOfCategory, profileFor, statusWord } from "@/lib/industry-profiles";
+import { industryTiles } from "@/lib/insights/industry-metrics";
+import type { Industry } from "@/lib/product-industries";
 import { BAND_LABEL, BAND_TONE, strongestVisitStatus } from "@/lib/insights/score";
 
 const MAX_LEADS = 5000;
 
-export default async function InsightsPage() {
+export default async function InsightsPage({ searchParams }: { searchParams: Promise<{ industry?: string }> }) {
+  const sp = await searchParams;
   const s = await requireRole("partner_admin", "partner_employee");
   const supabase = await createClient();
   const since = daysAgoIso(30);
@@ -16,12 +20,12 @@ export default async function InsightsPage() {
   const [leadsRes, actsRes, visitsRes, projectsRes, teamRes] = await Promise.all([
     supabase
       .from("leads")
-      .select("id, name, project_id, assigned_to, status, budget, purchase_timeline, source, created_at, last_interaction_at, next_follow_up_at")
+      .select("id, name, project_id, assigned_to, status, details, budget, purchase_timeline, source, created_at, last_interaction_at, next_follow_up_at")
       .order("created_at", { ascending: false })
       .limit(MAX_LEADS),
     supabase.from("lead_activities").select("lead_id").gte("created_at", since).limit(50000),
     supabase.from("site_visits").select("lead_id, status").limit(50000),
-    supabase.from("projects").select("id, name"),
+    supabase.from("projects").select("id, name, category"),
     s.role === "partner_admin" ? supabase.from("profiles").select("id, full_name, email") : Promise.resolve({ data: [] as { id: string; full_name: string | null; email: string | null }[] }),
   ]);
 
@@ -32,13 +36,23 @@ export default async function InsightsPage() {
   const visitsByLead = new Map<string, string[]>();
   for (const v of visitsRes.data ?? []) visitsByLead.set(v.lead_id, [...(visitsByLead.get(v.lead_id) ?? []), v.status]);
 
-  const rows: LeadRow[] = (leadsRes.data ?? []).map((l) => ({
+  const categoryOf = new Map((projectsRes.data ?? []).map((p) => [p.id, p.category as string | null]));
+  const industryOfLead = (projectId: string): Industry => industryOfCategory(categoryOf.get(projectId));
+  const present = new Map<Industry, number>();
+  for (const l of leadsRes.data ?? []) { const i = industryOfLead(l.project_id); present.set(i, (present.get(i) ?? 0) + 1); }
+  const tabs = [...present.entries()].sort((a, b) => b[1] - a[1]);
+  const chosen: Industry = (tabs.find(([i]) => i === sp.industry)?.[0]) ?? tabs[0]?.[0] ?? "real_estate";
+  const profile = profileFor(chosen);
+  const rows: LeadRow[] = (leadsRes.data ?? []).filter((l) => industryOfLead(l.project_id) === chosen).map((l) => ({
     ...l,
+    industry: chosen,
     budget: l.budget == null ? null : Number(l.budget),
     recent_activity_count: activity.get(l.id) ?? 0,
     visit_status: strongestVisitStatus(visitsByLead.get(l.id) ?? []),
   }));
-  const ins = buildInsights(rows);
+  const ins = buildInsights(rows, new Date(), chosen);
+  const tiles = industryTiles(chosen, ins.scored);
+  const apptPlural = profile.appointment?.plural ?? null;
   const projectName = new Map((projectsRes.data ?? []).map((p) => [p.id, p.name]));
   const personName = new Map((teamRes.data ?? []).map((p) => [p.id, p.full_name ?? p.email ?? "Unnamed"]));
   const capped = (leadsRes.data ?? []).length >= MAX_LEADS;
@@ -51,17 +65,27 @@ export default async function InsightsPage() {
       />
       <div className="mb-4">
         <Notice tone="blue">
-          Scores are rule-based and explainable: status, timeline, budget, engagement and recency. They are a guide for prioritising, not a prediction. Hover a score to see how it was built.
+          Scores are rule-based and explainable, and each industry is scored on its own signals. They are a guide for prioritising, not a prediction. Hover a score to see how it was built.
         </Notice>
       </div>
+      {tabs.length > 1 && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {tabs.map(([i, c]) => (
+            <Link key={i} href={`/insights?industry=${i}`} className={`rounded-full border px-3 py-1 text-sm ${i === chosen ? "border-[var(--brand)] bg-[var(--brand-soft)] font-medium text-[var(--brand)]" : "border-[var(--border-subtle)] text-[var(--text-body)]"}`}>{profileFor(i).label} · {num(c)}</Link>
+          ))}
+        </div>
+      )}
       {capped && <div className="mb-4"><Notice tone="amber">Showing insights for the most recent {num(MAX_LEADS)} leads.</Notice></div>}
 
       {ins.total === 0 ? (
         <Card><Empty>No leads yet. Import a CSV from the Leads page to see insights.</Empty></Card>
       ) : (
         <>
+          <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {tiles.map((t) => <Stat key={t.label} label={t.label} value={t.value} hint={t.hint} />)}
+          </div>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="Hot leads" value={num(ins.bands.hot)} hint="Score 70 and above" />
+            <Stat label={chosen === "collections" ? "Chase first" : "Hot leads"} value={num(ins.bands.hot)} hint={chosen === "collections" ? "Highest priority accounts" : "Score 70 and above"} />
             <Stat label="Warm leads" value={num(ins.bands.warm)} hint="Score 45 to 69" />
             <Stat label="Follow-ups overdue" value={num(ins.overdueFollowUps)} hint="Past their due date" />
             <Stat label="New, never contacted" value={num(ins.untouchedNew)} hint="Waiting for first contact" />
@@ -103,24 +127,24 @@ export default async function InsightsPage() {
                 )}
               </ul>
               <p className="mt-4 text-sm text-[var(--text-body)]">
-                {num(ins.missingBudgetOrTimeline)} lead{ins.missingBudgetOrTimeline === 1 ? " is" : "s are"} missing a budget or timeline, which holds their score down.
+                {num(ins.missingBudgetOrTimeline)} lead{ins.missingBudgetOrTimeline === 1 ? " is" : "s are"} missing {profile.score.valueLabel.toLowerCase()} or timing, which holds their score down.
               </p>
             </Card>
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <Card title="Hot leads">
-              {ins.hot.length === 0 ? <Empty>No hot leads right now.</Empty> : <LeadList items={ins.hot} />}
+              {ins.hot.length === 0 ? <Empty>No hot leads right now.</Empty> : <LeadList items={ins.hot} industry={chosen} />}
             </Card>
             <Card title="Needs attention">
-              {ins.needsAttention.length === 0 ? <Empty>Nothing needs action.</Empty> : <LeadList items={ins.needsAttention} showAction />}
+              {ins.needsAttention.length === 0 ? <Empty>Nothing needs action.</Empty> : <LeadList items={ins.needsAttention} industry={chosen} showAction />}
             </Card>
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <Card title="Lead sources">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-[var(--text-body)]"><th className="pb-2">Source</th><th>Leads</th><th>Interested</th><th>Visits</th></tr></thead>
+                <thead><tr className="text-left text-xs text-[var(--text-body)]"><th className="pb-2">Source</th><th>Leads</th><th>Interested</th><th>{apptPlural ?? "Booked"}</th></tr></thead>
                 <tbody>
                   {ins.bySource.map((x) => (
                     <tr key={x.source} className="border-t border-[var(--border-subtle)]">
@@ -135,7 +159,7 @@ export default async function InsightsPage() {
             </Card>
             <Card title="Projects">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-[var(--text-body)]"><th className="pb-2">Project</th><th>Leads</th><th>Hot</th><th>Visits</th></tr></thead>
+                <thead><tr className="text-left text-xs text-[var(--text-body)]"><th className="pb-2">Project</th><th>Leads</th><th>Hot</th><th>{apptPlural ?? "Booked"}</th></tr></thead>
                 <tbody>
                   {ins.byProject.map((x) => (
                     <tr key={x.projectId} className="border-t border-[var(--border-subtle)]">
@@ -173,7 +197,7 @@ export default async function InsightsPage() {
   );
 }
 
-function LeadList({ items, showAction }: { items: ReturnType<typeof buildInsights>["hot"]; showAction?: boolean }) {
+function LeadList({ items, showAction, industry }: { items: ReturnType<typeof buildInsights>["hot"]; showAction?: boolean; industry: Industry }) {
   return (
     <ul className="divide-y divide-[var(--border-subtle)] text-sm">
       {items.map((l) => (
@@ -181,7 +205,7 @@ function LeadList({ items, showAction }: { items: ReturnType<typeof buildInsight
           <div className="min-w-0">
             <Link href={`/leads/${l.id}`} className="font-medium text-indigo-700">{l.name}</Link>
             <div className="text-xs text-[var(--text-body)]">
-              {words(l.status)}
+              {statusWord(industry, l.status, words)}
               {showAction && l.result.nextAction ? ` · ${l.result.nextAction}` : l.result.nextAction ? ` · Next: ${l.result.nextAction}` : ""}
             </div>
           </div>

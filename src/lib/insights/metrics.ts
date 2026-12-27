@@ -1,3 +1,5 @@
+import { funnelFor, profileFor } from "../industry-profiles";
+import type { Industry } from "../product-industries";
 import { scoreLead, type Band, type ScoreInput, type ScoreResult } from "./score";
 
 export type LeadRow = ScoreInput & {
@@ -9,6 +11,7 @@ export type LeadRow = ScoreInput & {
 
 export type Scored = LeadRow & { result: ScoreResult };
 
+/** The real-estate funnel, kept for older callers. Other industries use funnelFor(profile). */
 export const FUNNEL: { key: string; label: string; statuses: string[] }[] = [
   { key: "captured", label: "Captured", statuses: [] },
   { key: "contacted", label: "Contacted", statuses: ["connected", "interested", "callback_requested", "visit_requested", "visit_confirmed", "visit_attended", "not_interested"] },
@@ -32,7 +35,13 @@ export type Insights = {
   missingBudgetOrTimeline: number;
 };
 
-export function buildInsights(rows: LeadRow[], now: Date = new Date()): Insights {
+export function buildInsights(rows: LeadRow[], now: Date = new Date(), industry: Industry = "real_estate"): Insights {
+  const profile = profileFor(industry);
+  const FUNNEL = funnelFor(profile);
+  const stage = (key: string) => FUNNEL.find((f) => f.key === key)?.statuses ?? [];
+  const interestedSet = stage("interested");
+  const visitSet = stage("visit");
+  const doneStatuses = ["not_interested", "visit_attended", "converted"];
   const scored: Scored[] = rows.map((r) => ({ ...r, result: scoreLead(r, now) }));
   const live = scored.filter((s) => s.result.band !== "excluded");
 
@@ -62,8 +71,8 @@ export function buildInsights(rows: LeadRow[], now: Date = new Date()): Insights
     const key = (s.source ?? "").trim() || "Unknown";
     const e = sourceMap.get(key) ?? { leads: 0, interested: 0, visits: 0 };
     e.leads++;
-    if (FUNNEL[2].statuses.includes(s.status)) e.interested++;
-    if (FUNNEL[3].statuses.includes(s.status)) e.visits++;
+    if (interestedSet.includes(s.status)) e.interested++;
+    if (visitSet.includes(s.status)) e.visits++;
     sourceMap.set(key, e);
   }
   const bySource = [...sourceMap.entries()]
@@ -75,12 +84,12 @@ export function buildInsights(rows: LeadRow[], now: Date = new Date()): Insights
     const e = projMap.get(s.project_id) ?? { leads: 0, hot: 0, visits: 0 };
     e.leads++;
     if (s.result.band === "hot") e.hot++;
-    if (FUNNEL[3].statuses.includes(s.status)) e.visits++;
+    if (visitSet.includes(s.status)) e.visits++;
     projMap.set(s.project_id, e);
   }
   const byProject = [...projMap.entries()].map(([projectId, e]) => ({ projectId, ...e })).sort((a, b) => b.leads - a.leads);
 
-  const isOverdue = (s: Scored) => !!s.next_follow_up_at && new Date(s.next_follow_up_at).getTime() < now.getTime() && !["not_interested", "visit_attended"].includes(s.status);
+  const isOverdue = (s: Scored) => !!s.next_follow_up_at && new Date(s.next_follow_up_at).getTime() < now.getTime() && !doneStatuses.includes(s.status);
   const ownerMap = new Map<string | null, { leads: number; hot: number; overdue: number; total: number }>();
   for (const s of live) {
     const e = ownerMap.get(s.assigned_to) ?? { leads: 0, hot: 0, overdue: 0, total: 0 };

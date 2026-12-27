@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { PlivoProvider, statusKey, type PlivoCreds } from "@/lib/telephony/provider";
 import { decryptJson } from "@/lib/telephony/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { industryOfCategory, mergeDetails, profileFor, captureFields, splitValues, valuesFromAgent } from "@/lib/industry-profiles";
 import { leadFieldsFromQualification, istToIso, leadStatusForCallEnd, PROTECTED_LEAD_STATUSES, verifySignature, workerEvent } from "@/lib/voice/worker-events";
 
 export const runtime = "nodejs";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   if (call.org_id !== ev.org_id || call.lead_id !== ev.lead_id || call.project_id !== ev.project_id) {
     return NextResponse.json({ error: "call does not match" }, { status: 409 });
   }
-  const { data: lead } = await admin.from("leads").select("id, phone, status, assigned_to").eq("id", call.lead_id).maybeSingle();
+  const { data: lead } = await admin.from("leads").select("id, phone, status, assigned_to, details, projects(category)").eq("id", call.lead_id).maybeSingle();
   if (!lead) return NextResponse.json({ error: "unknown lead" }, { status: 404 });
 
   // Practice conversations are recorded for testing, never as real prospect actions.
@@ -100,7 +101,19 @@ export async function POST(req: Request) {
       }
       // What the customer said they want goes onto the lead, so the team sees it without reading the transcript.
       if (!practice && !["do_not_contact", "wrong_number"].includes(lead.status)) {
-        const fields: Record<string, string | number> = leadFieldsFromQualification(q);
+        const leadProj = Array.isArray(lead.projects) ? lead.projects[0] : lead.projects;
+        const industry = industryOfCategory(leadProj?.category);
+        let fields: Record<string, unknown>;
+        if (industry === "real_estate") fields = leadFieldsFromQualification(q);
+        else {
+          // Other industries: keep only the questions the agent was allowed to ask, then split them into columns and details.
+          const profile = profileFor(industry);
+          const allowed = new Set(captureFields(profile).map((f) => f.key));
+          const heard = Object.fromEntries(Object.entries(valuesFromAgent(profile, q)).filter(([k]) => allowed.has(k)));
+          const { columns, details } = splitValues(profile, heard);
+          fields = { ...columns };
+          if (Object.keys(details).length) fields.details = mergeDetails(lead.details, details);
+        }
         // A conversation is a contact: keep "last contact" and the recency part of the score current.
         if (spoke) fields.last_interaction_at = new Date().toISOString();
         if (Object.keys(fields).length) await admin.from("leads").update(fields).eq("id", lead.id);

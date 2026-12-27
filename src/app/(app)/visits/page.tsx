@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, PageHeader, btn, btnGhost, input, words } from "@/components/ui";
 import { dt, isPast, pct } from "@/lib/format";
+import { apptWordsFor } from "@/lib/appointment-words";
 import { updateVisit } from "./actions";
 
 /** The value a time picker needs ("2026-12-27T10:00") for a stored time, in India time. */
@@ -21,10 +22,11 @@ export default async function VisitsPage() {
   const supabase = await createClient();
   const { data: visits } = await supabase
     .from("site_visits")
-    .select("id, status, preferred_at, scheduled_at, confirmation_source, leads(id, name, phone), projects(name)")
+    .select("id, status, preferred_at, scheduled_at, confirmation_source, leads(id, name, phone), projects(name, category)")
     .order("created_at", { ascending: false })
     .limit(200);
   const all = visits ?? [];
+  const W = apptWordsFor(all.map((v) => (Array.isArray(v.projects) ? v.projects[0] : v.projects)?.category));
   const n = (st: string[]) => all.filter((v) => st.includes(v.status)).length;
   const requested = all.length;
   const confirmed = n(["confirmed", "attended", "no_show"]);
@@ -32,12 +34,12 @@ export default async function VisitsPage() {
 
   return (
     <>
-      <PageHeader title="Site visits" subtitle="Is the time they asked for available? Yes confirms it, No lets you pick another. After the visit, record whether they came." />
+      <PageHeader title={W.plural} subtitle={`Is the time they asked for available? Yes confirms it, No lets you pick another. After the ${W.lower}, record whether they came.`} />
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
-        <Badge>Asked for: {requested}</Badge><Badge tone="green">Booked: {confirmed} ({pct(confirmed, requested)})</Badge><Badge tone="green">Visited: {attended} ({pct(attended, confirmed)} of booked)</Badge>
+        <Badge>Asked for: {requested}</Badge><Badge tone="green">Booked: {confirmed} ({pct(confirmed, requested)})</Badge><Badge tone="green">{W.done}: {attended} ({pct(attended, confirmed)} of booked)</Badge>
       </div>
       <Card>
-        {all.length === 0 ? <Empty>No site visits yet. They appear here as soon as a lead asks to see the property.</Empty> : (
+        {all.length === 0 ? <Empty>No {W.lowerPlural} yet. They appear here as soon as a lead asks for one.</Empty> : (
           <div className="overflow-x-auto lg:overflow-visible">
             <table className="w-full text-sm">
               <thead><tr className="text-left"><th>Customer</th><th>Project</th><th>Asked for</th><th>Booked for</th><th>Status</th><th>Available?</th></tr></thead>
@@ -67,15 +69,15 @@ export default async function VisitsPage() {
                               <form action={updateVisit} className="absolute right-0 top-full z-20 mt-2 w-72 space-y-3 rounded-lg border border-[var(--border-subtle)] bg-white p-4 shadow-lg">
                                 <input type="hidden" name="id" value={v.id} />
                                 <label className="block text-sm font-medium">Pick a time that works</label>
-                                <input type="datetime-local" name="scheduled_at" required defaultValue={askedOk ? istInput(v.preferred_at) : ""} aria-label="Visit date and time" className={input} />
-                                <div className="flex gap-2"><button name="action" value="confirm" className={btn}>Confirm</button><button name="action" value="cancel" formNoValidate className={btnGhost}>Cancel visit</button></div>
+                                <input type="datetime-local" name="scheduled_at" required defaultValue={askedOk ? istInput(v.preferred_at) : ""} aria-label="Date and time" className={input} />
+                                <div className="flex gap-2"><button name="action" value="confirm" className={btn}>Confirm</button><button name="action" value="cancel" formNoValidate className={btnGhost}>Cancel {W.lower}</button></div>
                               </form>
                             </details>
                           )}
                           {bookedPast && (
                             <form action={updateVisit} className="flex items-center gap-2">
                               <input type="hidden" name="id" value={v.id} />
-                              <span className="nowrap font-medium">Visited?</span>
+                              <span className="nowrap font-medium">{W.done}?</span>
                               <button name="action" value="attended" className={btn}>Yes</button>
                               <button name="action" value="no_show" className={btnGhost}>No</button>
                             </form>
@@ -88,14 +90,14 @@ export default async function VisitsPage() {
                                 <form action={updateVisit} className="absolute right-0 top-full z-20 mt-2 w-72 space-y-3 rounded-lg border border-[var(--border-subtle)] bg-white p-4 shadow-lg">
                                   <input type="hidden" name="id" value={v.id} />
                                   <label className="block text-sm font-medium">New time</label>
-                                  <input type="datetime-local" name="scheduled_at" required defaultValue={istInput(v.scheduled_at)} aria-label="New visit date and time" className={input} />
-                                  <div className="flex gap-2"><button name="action" value="reschedule" className={btn}>Save</button><button name="action" value="cancel" formNoValidate className={btnGhost}>Cancel visit</button></div>
+                                  <input type="datetime-local" name="scheduled_at" required defaultValue={istInput(v.scheduled_at)} aria-label="New date and time" className={input} />
+                                  <div className="flex gap-2"><button name="action" value="reschedule" className={btn}>Save</button><button name="action" value="cancel" formNoValidate className={btnGhost}>Cancel {W.lower}</button></div>
                                 </form>
                               </details>
                             </>
                           )}
-                          {v.status === "attended" && <span className="text-[var(--text-body)]">Visited</span>}
-                          {v.status === "no_show" && <span className="text-[var(--text-body)]">Did not come</span>}
+                          {v.status === "attended" && <span className="text-[var(--text-body)]">{W.done}</span>}
+                          {v.status === "no_show" && <span className="text-[var(--text-body)]">{W.didNotCome}</span>}
                           {v.status === "cancelled" && <span className="text-[var(--text-body)]">Cancelled</span>}
                         </div>
                       </td>

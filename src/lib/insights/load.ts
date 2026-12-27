@@ -12,7 +12,7 @@ export async function loadInsights(supabase: SupabaseClient) {
   const [leadsRes, actsRes, visitsRes] = await Promise.all([
     supabase
       .from("leads")
-      .select("id, name, project_id, assigned_to, status, budget, purchase_timeline, source, created_at, last_interaction_at, next_follow_up_at")
+      .select("id, name, project_id, assigned_to, status, details, budget, purchase_timeline, source, created_at, last_interaction_at, next_follow_up_at")
       .order("created_at", { ascending: false })
       .limit(MAX_INSIGHT_LEADS),
     supabase.from("lead_activities").select("lead_id").gte("created_at", since).limit(50000),

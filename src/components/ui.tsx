@@ -69,7 +69,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export const LEAD_TONE: Record<string, keyof typeof TONES> = {
   new: "slate", queued: "slate", calling: "blue", connected: "blue", interested: "green",
-  callback_requested: "amber", visit_requested: "amber", visit_confirmed: "green", visit_attended: "green",
+  callback_requested: "amber", visit_requested: "amber", visit_confirmed: "green", visit_attended: "green", converted: "green",
   not_interested: "slate", wrong_number: "slate", do_not_contact: "slate",
 };
 
@@ -79,7 +79,7 @@ export const pretty = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => 
 const WORDS: Record<string, string> = {
   // leads
   new: "New", queued: "Ready to call", calling: "Calling now", connected: "Spoke with", interested: "Interested",
-  callback_requested: "Wants a callback", visit_requested: "Site visit requested", visit_confirmed: "Site visit booked", visit_attended: "Visited",
+  callback_requested: "Wants a callback", visit_requested: "Site visit requested", visit_confirmed: "Site visit booked", visit_attended: "Visited", converted: "Won",
   not_interested: "Not now", wrong_number: "Number to check", do_not_contact: "No calls, as asked",
   // site visits
   requested: "Requested", pending_confirmation: "Waiting to be confirmed", confirmed: "Booked", attended: "Visited", cancelled: "Cancelled", no_show: "Did not come", rescheduled: "Moved",
