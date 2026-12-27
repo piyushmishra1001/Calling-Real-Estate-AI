@@ -2,7 +2,7 @@ import { SolutionPage, solutionMetadata, type Solution } from "@/components/site
 
 const S: Solution = {
   path: "/ai-voice-agents", title: "AI voice agents for sales teams", metaTitle: "AI voice agents for sales teams",
-  description: "Riya, Arjun and Meera are AI voice agents that speak with your leads in 11 Indian languages, answer from approved facts and hand warm leads to your sales team.",
+  description: "Riya, Arjun and Meera are AI voice agents that speak with your leads in 13 languages, answer from approved facts and hand warm leads to your sales team.",
   lead: "Meet Riya, Arjun and Meera: voice agents that handle the first conversation so your team can handle the second.", serviceType: "AI voice agent",
   sections: [
     { h: "Choose your agent", items: [["Riya", "a female voice."], ["Arjun", "a male voice, with Hindi forms to match."], ["Meera", "a second female voice."]] },

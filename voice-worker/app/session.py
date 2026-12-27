@@ -40,7 +40,7 @@ class CallSession(BaseModel):
     customer_name: str
     company_name: str
     project_name: str
-    language: Literal["en-IN", "hi-IN", "mr-IN", "kn-IN", "gu-IN", "bn-IN", "ta-IN", "te-IN", "ml-IN", "pa-IN", "od-IN"] = "en-IN"
+    language: Literal["en-IN", "hi-IN", "mr-IN", "kn-IN", "gu-IN", "bn-IN", "ta-IN", "te-IN", "ml-IN", "pa-IN", "od-IN", "as-IN", "ne-IN"] = "en-IN"
     industry: Literal["real_estate", "education", "finance", "support", "retail", "recruitment", "healthcare", "other"] = "real_estate"
     client_brand: str | None = None
     agent: Literal["riya", "arjun", "meera"] = "riya"   # which voice persona speaks

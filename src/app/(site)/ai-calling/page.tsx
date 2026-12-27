@@ -2,7 +2,7 @@ import { SolutionPage, solutionMetadata, type Solution } from "@/components/site
 
 const S: Solution = {
   path: "/ai-calling", title: "AI calling software for businesses in India", metaTitle: "AI calling software for businesses in India",
-  description: "Automated outbound calls in 11 Indian languages with an AI voice agent, your approved business facts and a built-in CRM. Early pilot for Indian sales teams.",
+  description: "Automated outbound calls in 13 languages with an AI voice agent, your approved business facts and a built-in CRM. Early pilot for Indian sales teams.",
   lead: "Call new enquiries while they are still interested, and give your team the outcome of every call.", serviceType: "AI outbound calling software",
   sections: [
     { h: "What AI calling does", p: "An AI voice agent phones your leads, has a short conversation in Hindi or English, answers from facts you have approved, and records what the customer wants next. Your team spends its time on people who are ready to talk." },

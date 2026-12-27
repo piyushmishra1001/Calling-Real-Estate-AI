@@ -17,7 +17,7 @@ export default function Image() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ fontSize: 76, lineHeight: 1.05, fontWeight: 700, maxWidth: 980 }}>Call every lead while they are still interested.</div>
-          <div style={{ fontSize: 32, color: "#A8CDBC" }}>AI voice agent for sales teams · 11 Indian languages · callwale.com</div>
+          <div style={{ fontSize: 32, color: "#A8CDBC" }}>AI voice agent for sales teams · 13 languages · callwale.com</div>
         </div>
       </div>
     ),

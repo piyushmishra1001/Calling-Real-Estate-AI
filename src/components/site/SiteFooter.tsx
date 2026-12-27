@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div className="foot-grid">
           <div className="foot-brand">
             <a className="logo" href="/" aria-label={`${BRAND} home`}><Mark /><span>CallWale<span className="brand-ai">AI</span></span></a>
-            <p>An AI voice agent that talks to your leads in 11 Indian languages and brings the next step back to your team.</p>
+            <p>An AI voice agent that talks to your leads in 13 languages and brings the next step back to your team.</p>
             <BookDemo className="btn btn-accent" where="footer" />
           </div>
           <nav aria-label="Product"><h2>Product</h2><a href="/#meet">Meet the agents</a><a href="/#how">How it works</a><a href="/#workspace">The workspace</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a><a href="/blog">Blog</a></nav>

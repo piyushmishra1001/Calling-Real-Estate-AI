@@ -16,7 +16,7 @@ const QA: [string, string][] = [
 export const metadata: Metadata = pageMetadata({
   path: "/real-estate",
   title: "AI calling for real estate enquiries",
-  description: "AI voice agent for developers, brokers and channel partners. Calls property enquiries in 11 Indian languages and requests site visits for your team to confirm.",
+  description: "AI voice agent for developers, brokers and channel partners. Calls property enquiries in 13 languages and requests site visits for your team to confirm.",
 });
 
 export default function RealEstate() {

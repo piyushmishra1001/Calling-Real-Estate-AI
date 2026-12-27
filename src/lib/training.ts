@@ -2,7 +2,7 @@
 
 export const AGENTS = ["riya", "arjun", "meera"] as const;
 export type Agent = (typeof AGENTS)[number];
-export const LANGS = [["en-IN", "English"], ["hi-IN", "Hindi"], ["mr-IN", "Marathi"], ["kn-IN", "Kannada"], ["gu-IN", "Gujarati"], ["bn-IN", "Bengali"], ["ta-IN", "Tamil"], ["te-IN", "Telugu"], ["ml-IN", "Malayalam"], ["pa-IN", "Punjabi"], ["od-IN", "Odia"]] as const;
+export const LANGS = [["en-IN", "English"], ["hi-IN", "Hindi"], ["mr-IN", "Marathi"], ["kn-IN", "Kannada"], ["gu-IN", "Gujarati"], ["bn-IN", "Bengali"], ["ta-IN", "Tamil"], ["te-IN", "Telugu"], ["ml-IN", "Malayalam"], ["pa-IN", "Punjabi"], ["od-IN", "Odia"], ["as-IN", "Assamese"], ["ne-IN", "Nepali"]] as const;
 export type Lang = (typeof LANGS)[number][0];
 
 export type Example = { customer: string; riya: string };

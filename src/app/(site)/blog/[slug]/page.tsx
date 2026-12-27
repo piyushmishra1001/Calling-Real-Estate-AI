@@ -64,7 +64,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         <aside className="post-side">
           <div className="side-cta">
             <strong>Try AI calling on your own leads</strong>
-            <p>Riya, Arjun and Meera call your enquiries in 11 Indian languages and hand warm leads to your team.</p>
+            <p>Riya, Arjun and Meera call your enquiries in 13 languages and hand warm leads to your team.</p>
             <BookDemo className="btn btn-primary" where="blog-sidebar" />
           </div>
           {related.length > 0 && (

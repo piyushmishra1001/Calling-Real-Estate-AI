@@ -4,7 +4,7 @@ from app.guard import decide, intro_after_confirmation, opening_line
 from app.persona import get_persona, personalise
 from app.session import CallSession
 
-NEW = ["ta-IN", "te-IN", "ml-IN", "pa-IN", "od-IN"]
+NEW = ["ta-IN", "te-IN", "ml-IN", "pa-IN", "od-IN", "as-IN", "ne-IN"]
 
 
 @pytest.mark.parametrize("lang", NEW)
@@ -27,3 +27,11 @@ def test_session_accepts_new_codes():
     fields = CallSession.model_fields["language"]
     for lang in NEW:
         assert lang in str(fields.annotation)
+
+
+def test_plivo_speaks_the_newer_indian_languages_but_not_malayalam():
+    from app import plivo_tts
+    for short in ("pa", "or", "as", "ne"):
+        assert short in plivo_tts.SUPPORTED
+    assert "ml" not in plivo_tts.SUPPORTED
+    assert plivo_tts.lang_code("od-IN") == "or"

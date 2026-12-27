@@ -28,7 +28,7 @@ PLIVO_MODEL = "plivo"            # the name used inside our own Voice/cache keys
 KOYAL_MODEL_ID = "koyal-v1"
 SAMPLE_RATE = 24000
 # Languages Koyal speaks, by our short code. English is spoken with an Indian-English voice and en-IN number reading.
-SUPPORTED = {"hi", "bn", "ta", "te", "mr", "gu", "kn", "en"}
+SUPPORTED = {"hi", "bn", "ta", "te", "mr", "gu", "kn", "en", "pa", "or", "as", "ne"}  # Plivo's Koyal page lists Punjabi, Odia, Assamese and Nepali; it has no Malayalam
 # Preferred voices by name, per persona and language; anything else falls back to the first voice of the right gender.
 PREFERRED = {
     ("riya", "hi"): "Ritika", ("meera", "hi"): "Meera", ("arjun", "hi"): "Aman",
@@ -60,10 +60,20 @@ def speed_override() -> float | None:
 def lang_code(language) -> str:
     """"hi-IN", "kn", "en-IN", Language.KN_IN ... to our short code; Hindi when unknown."""
     code = str(getattr(language, "value", language) or "hi").lower().split("-")[0]
+    code = "or" if code == "od" else code
     return code if code in SUPPORTED else "hi"
 
 
+# Plivo's code for a newer language is not documented where we can read it: try the likely spellings, remember the one that works.
+_CANDIDATES = {"or": ["or", "od", "or-IN"], "as": ["as", "as-IN"], "ne": ["ne", "ne-IN"], "pa": ["pa", "pa-IN"]}
+_working: dict[str, str] = {}
+
+
 def api_language(short: str) -> str:
+    return _working.get(short) or _api_language(short)
+
+
+def _api_language(short: str) -> str:
     """Plivo has no plain "en": English must name a region, which sets how numbers and dates are read (en-IN: lakh and crore)."""
     return "en-IN" if short == "en" else short
 
@@ -90,10 +100,16 @@ async def list_voices(short: str, gender: str) -> list[dict[str, Any]]:
     if key in _voices:
         return _voices[key]
     auth_id, token = credentials()
+    items: list[dict[str, Any]] = []
     async with httpx.AsyncClient(timeout=10) as c:
-        r = await c.get(f"{PLIVO_API}/v1/Account/{auth_id}/TTS/Voices/", params={"language": api_language(short), "gender": gender}, auth=(auth_id, token))
-    r.raise_for_status()
-    items = _voice_items(r.json())
+        for code in _CANDIDATES.get(short, [_api_language(short)]):
+            r = await c.get(f"{PLIVO_API}/v1/Account/{auth_id}/TTS/Voices/", params={"language": code, "gender": gender}, auth=(auth_id, token))
+            if r.status_code >= 500:
+                r.raise_for_status()
+            items = _voice_items(r.json()) if r.status_code < 300 else []
+            if items:
+                _working[short] = code
+                break
     if items:
         _voices[key] = items
     return items

@@ -48,10 +48,10 @@ from .speech_cache import Clip, Voice, tts_pace
 from .tools import TOOL_SPECS, CallState, make_handlers
 
 _TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN,
-                  "ta-IN": Language.TA_IN, "te-IN": Language.TE_IN, "ml-IN": Language.ML_IN, "pa-IN": Language.PA_IN, "od-IN": Language.OR_IN}
+                  "ta-IN": Language.TA_IN, "te-IN": Language.TE_IN, "ml-IN": Language.ML_IN, "pa-IN": Language.PA_IN, "od-IN": Language.OR_IN, "as-IN": Language.AS_IN, "ne-IN": Language.NE_IN}
 # Script of each language, to tell them apart when the recogniser gives no code.
 _SCRIPTS = (("ta-IN", "\u0b80", "\u0bff"), ("te-IN", "\u0c00", "\u0c7f"), ("ml-IN", "\u0d00", "\u0d7f"), ("pa-IN", "\u0a00", "\u0a7f"), ("od-IN", "\u0b00", "\u0b7f"))
-_CODES = (("ta", "ta-IN"), ("te", "te-IN"), ("ml", "ml-IN"), ("pa", "pa-IN"), ("od", "od-IN"), ("or", "od-IN"))
+_CODES = (("ta", "ta-IN"), ("te", "te-IN"), ("ml", "ml-IN"), ("pa", "pa-IN"), ("od", "od-IN"), ("or", "od-IN"), ("as", "as-IN"), ("ne", "ne-IN"))
 SAMPLE_RATE = 8000  # phone audio
 PREPARE_SAMPLE_RATE = 24000  # pre-made clips; must equal the live speech rate (24000), or the output resampler errors when a call switches between a clip and live speech
 
@@ -428,7 +428,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     # Auto-detect per utterance for bilingual calls; retain a pinned-language escape hatch.
     languages = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN,
                  "kn-IN": Language.KN_IN, "gu-IN": Language.GU_IN, "bn-IN": Language.BN_IN,
-                 "ta-IN": Language.TA_IN, "te-IN": Language.TE_IN, "ml-IN": Language.ML_IN, "pa-IN": Language.PA_IN, "od-IN": Language.OR_IN}
+                 "ta-IN": Language.TA_IN, "te-IN": Language.TE_IN, "ml-IN": Language.ML_IN, "pa-IN": Language.PA_IN, "od-IN": Language.OR_IN, "as-IN": Language.AS_IN, "ne-IN": Language.NE_IN}
     stt_lang = languages[session.language]
     if os.environ.get("RIYA_STT_LANGUAGE_MODE", "auto") == "auto":
         stt_lang = None

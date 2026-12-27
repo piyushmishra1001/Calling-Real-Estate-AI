@@ -9,7 +9,7 @@ export function GET() {
   const lines = [
     `# ${BRAND}`,
     "",
-    `> ${BRAND} (callwale.com) is an Indian AI calling platform: AI voice agents named Riya, Arjun and Meera call a business's enquiries in 11 Indian languages, answer only from facts the business has approved, ask short qualifying questions, and hand warm leads to the team with the transcript attached. It includes a multi-tenant CRM. It is in an early pilot with Indian businesses.`,
+    `> ${BRAND} (callwale.com) is an Indian AI calling platform: AI voice agents named Riya, Arjun and Meera call a business's enquiries in 13 languages, answer only from facts the business has approved, ask short qualifying questions, and hand warm leads to the team with the transcript attached. It includes a multi-tenant CRM. It is in an early pilot with Indian businesses.`,
     "",
     "Key facts:",
     "- Languages: English and Hindi today; other Indian languages are in testing.",
@@ -20,7 +20,7 @@ export function GET() {
     `- Contact: ${CONTACT_EMAIL}. Demo: ${SITE_URL}/#demo`,
     "",
     "## Product",
-    `- [AI calling software](${SITE_URL}/ai-calling): automated outbound calls in 11 Indian languages with a built-in CRM`,
+    `- [AI calling software](${SITE_URL}/ai-calling): automated outbound calls in 13 languages with a built-in CRM`,
     `- [AI voice agents](${SITE_URL}/ai-voice-agents): Riya, Arjun and Meera`,
     `- [AI lead qualification](${SITE_URL}/lead-qualification)`,
     `- [AI appointment requests](${SITE_URL}/appointment-booking)`,
