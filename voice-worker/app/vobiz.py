@@ -17,17 +17,18 @@ def ws_url(host: str, token: str, proto: str = "wss", carrier: str = "vobiz") ->
     return f"{proto}://{host}/ws/{'plivo' if carrier == 'plivo' else 'vobiz'}/{token}"
 
 
-def answer_xml(stream_url: str) -> str:
+def answer_xml(stream_url: str, status_url: str = "") -> str:
     """Tell Vobiz to open a two-way mu-law 8 kHz audio stream to our worker.
 
     keepCallAlive is true, as in Vobiz's and Plivo's documentation: the stream is then the only thing the call does, and the call stays up until our
     side closes the stream (or the worker's own time limit closes it). With "false" Vobiz moves on, finds no more XML and hangs up one second after answering
     (seen on the first live call: "End Of XML Instructions").
     """
+    status_attr = f" statusCallbackUrl={quoteattr(status_url)} statusCallbackMethod=\"POST\"" if status_url else ""
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         "<Response>"
-        f'<Stream bidirectional="true" keepCallAlive="true" contentType="audio/x-mulaw;rate=8000">{escape(stream_url)}</Stream>'
+        f'<Stream bidirectional="true" keepCallAlive="true" contentType="audio/x-mulaw;rate=8000"{status_attr}>{escape(stream_url)}</Stream>'
         "</Response>"
     )
 

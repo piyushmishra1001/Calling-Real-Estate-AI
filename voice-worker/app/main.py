@@ -92,7 +92,19 @@ async def vobiz_answer(request: Request, token: str = "", carrier: str = "vobiz"
     if not call_id:
         raise HTTPException(401, "bad or expired token")
     carrier = "plivo" if carrier == "plivo" else "vobiz"  # Plivo and Vobiz share one answer document; only the stream path differs
-    return Response(content=answer_xml(ws_url(host, sessions.ref(settings.worker_secret, call_id), proto, carrier)), media_type="text/xml")
+    status_url = f"https://{host}/plivo/stream-status" if carrier == "plivo" else ""  # Plivo reports when its stream really starts and stops: timing evidence only
+    return Response(content=answer_xml(ws_url(host, sessions.ref(settings.worker_secret, call_id), proto, carrier), status_url), media_type="text/xml")
+
+
+@app.post("/plivo/stream-status")
+async def plivo_stream_status(request: Request):
+    """Plivo's own stream events (no secrets in them). Logged so stream start can be timed against our /answer and websocket."""
+    try:
+        raw = (await request.body()).decode(errors="replace")[:400]
+    except Exception:
+        raw = ""
+    logger.info("Plivo stream status: {}", raw)
+    return Response(status_code=204)
 
 
 @app.websocket("/ws/vobiz/{token}")
