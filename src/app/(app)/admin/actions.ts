@@ -364,6 +364,9 @@ export async function saveTelephony(_: AdminState, form: FormData): Promise<Admi
   const provider = f("provider") === "vobiz" ? "vobiz" : f("provider") === "plivo" ? "plivo" : "exotel";
   const row: Record<string, unknown> = { org_id: orgId, provider, mode, caller_id: callerId, kyc_status: kyc, updated_at: new Date().toISOString() };
   // Credentials are optional on later edits: leave them blank to keep what is saved. Entered here only, stored encrypted, never shown again.
+  if ((provider === "vobiz" || provider === "plivo") && !f("vobiz_token") && (f("vobiz_auth_id") || f("worker_url"))) {
+    return { error: "The Auth ID and worker address are saved together with the Auth token. Enter all three, or leave all three blank to keep what is saved. Nothing was changed." };
+  }
   try {
     if ((provider === "vobiz" || provider === "plivo") && f("vobiz_token")) {
       if (!f("vobiz_auth_id") || !f("worker_url")) return { error: "To change the carrier credentials fill the Auth ID, Auth token and the voice worker address together." };
