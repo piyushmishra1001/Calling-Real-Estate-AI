@@ -7,9 +7,10 @@ _BRAND = {
     "en": "Call Waalay",
     "hi": "कॉल वाले", "mr": "कॉल वाले",
     "gu": "કૉલ વાલે", "bn": "কল ওয়ালে", "kn": "ಕಾಲ್ ವಾಲೆ",
+    "ta": "கால் வாலே", "te": "కాల్ వాలే", "ml": "കോൾ വാലേ", "pa": "ਕਾਲ ਵਾਲੇ", "od": "କଲ୍ ୱାଲେ",
 }
-_AI = {"en": "A I", "hi": "ए आई", "mr": "ए आई", "gu": "એ આઈ", "bn": "এ আই", "kn": "ಎ ಐ"}
-_DOT_COM = {"en": "dot com", "hi": "डॉट कॉम", "mr": "डॉट कॉम", "gu": "ડૉટ કૉમ", "bn": "ডট কম", "kn": "ಡಾಟ್ ಕಾಮ್"}
+_AI = {"en": "A I", "hi": "ए आई", "mr": "ए आई", "gu": "એ આઈ", "bn": "এ আই", "kn": "ಎ ಐ", "ta": "ஏ ஐ", "te": "ఏ ఐ", "ml": "എ ഐ", "pa": "ਏ ਆਈ", "od": "ଏ ଆଇ"}
+_DOT_COM = {"en": "dot com", "hi": "डॉट कॉम", "mr": "डॉट कॉम", "gu": "ડૉટ કૉમ", "bn": "ডট কম", "kn": "ಡಾಟ್ ಕಾಮ್", "ta": "டாட் காம்", "te": "డాట్ కామ్", "ml": "ഡോട്ട് കോം", "pa": "ਡਾਟ ਕਾਮ", "od": "ଡଟ୍ କମ୍"}
 
 _DOMAIN = re.compile(r"\b(?:www\.)?call[\s-]?wale\.com\b", re.I)
 _BRAND_AI = re.compile(r"\bcall[\s-]?wale\s+(?:AI|A\.I\.)(?![A-Za-z])", re.I)
@@ -18,7 +19,8 @@ _BRAND_RE = re.compile(r"\bcall[\s-]?wale\b", re.I)
 
 def _short(language: str | None) -> str:
     code = (language or "en").replace("_", "-").split("-")[0].lower()
-    return code if code in _BRAND else ("hi" if code in ("ta", "te", "ml", "pa", "od") else "en")
+    code = "od" if code == "or" else code
+    return code if code in _BRAND else "en"
 
 
 def pronounce(text: str, language: str | None = None) -> str:

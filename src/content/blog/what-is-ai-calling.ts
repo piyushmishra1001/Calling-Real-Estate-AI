@@ -5,7 +5,7 @@ export const post: Post = {
   title: "What is AI calling? A plain guide for Indian businesses",
   metaTitle: "What is AI calling? A guide for Indian businesses",
   description: "AI calling explained simply: how an AI voice agent phones your leads, what it does well, where it falls short, the rules in India and how to start a pilot.",
-  summary: "AI calling is when software, not a person, phones your customers and holds a real two-way conversation. An AI voice agent listens, answers from information you approve, asks a few questions and records the outcome, so your team only speaks to people who are ready. In India it can speak Hindi and English, and it still has to follow TRAI rules for automated calls.",
+  summary: "AI calling is when software, not a person, phones your customers and holds a real two-way conversation. An AI voice agent listens, answers from information you approve, asks a few questions and records the outcome, so your team only speaks to people who are ready. In India it can speak 11 Indian languages, and it still has to follow TRAI rules for automated calls.",
   published: "2026-12-24",
   updated: "2026-12-24",
   category: "AI calling",
@@ -65,7 +65,7 @@ export const post: Post = {
       "Does it check **consent and opt-outs** before campaign calls?",
       "Can you read the **transcript and outcome** of every call?",
       "Does a **person on your team confirm** bookings, or does the AI promise things on its own?",
-      "Does it speak the **languages your customers use**, such as Hindi and English, and switch between them?",
+      "Does it speak the **languages your customers use**, such as 11 Indian languages, and switch between them?",
       "Is pricing clear, and does the vendor share **real call data** rather than estimates?",
     ] },
 
@@ -77,7 +77,7 @@ export const post: Post = {
       "Have one person pick up warm leads the same day.",
       "After two weeks, read twenty transcripts and compare: how many enquiries got a first call, and how many reached your team.",
     ] },
-    { type: "p", text: "CallWale AI is built for exactly this kind of pilot: voice agents in Hindi and English that answer from your approved facts and hand warm leads to your team. [Book a demo](/#demo) to try it on your own leads." },
+    { type: "p", text: "CallWale AI is built for exactly this kind of pilot: voice agents in 11 Indian languages that answer from your approved facts and hand warm leads to your team. [Book a demo](/#demo) to try it on your own leads." },
   ],
   faq: [
     ["Is AI calling legal in India?", "Yes, when it follows TRAI's rules for commercial communication. Automated and artificial-voice calls must be declared to the telecom operator in advance, consent and Do Not Disturb preferences apply, and calls based only on an enquiry are allowed for seven days."],

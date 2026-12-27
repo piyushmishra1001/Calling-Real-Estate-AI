@@ -4,7 +4,7 @@ export const post: Post = {
   slug: "loan-lead-qualification-questions",
   title: "Loan lead qualification: the three questions to ask first",
   metaTitle: "Loan lead qualification questions to ask first",
-  description: "The three questions to ask a loan enquiry before an advisor calls, with a Hindi and English script, call notes, and what never to ask on the phone.",
+  description: "The three questions to ask a loan enquiry before an advisor calls, with a 11 Indian languages script, call notes, and what never to ask on the phone.",
   summary: "Before a loan enquiry reaches your advisor, ask three questions: what the loan is for, roughly how much is needed, and by when. These sort serious enquiries from casual ones without making eligibility promises. Leave eligibility, rates and documents to the advisor, and never ask for an OTP, PIN, card details or ID numbers on a qualification call.",
   published: "2026-12-24",
   updated: "2026-12-24",
@@ -65,7 +65,7 @@ export const post: Post = {
     { type: "p", text: "Details are in our guide to [TRAI rules for AI calling in India](/blog/trai-rules-ai-calling)." },
 
     { type: "h2", text: "Can an AI ask these questions?" },
-    { type: "p", text: "Yes, and it is a good fit, because the questions are fixed and the answers are short. CallWale AI calls loan and card enquiries in Hindi and English, asks only the screening questions you approve, records the answers, and requests an advisor call. It gives no financial advice, states no rates you have not approved, and never asks for OTPs, PINs or ID numbers. See [AI calling for banks, NBFCs and lenders](/industries/banking-finance)." },
+    { type: "p", text: "Yes, and it is a good fit, because the questions are fixed and the answers are short. CallWale AI calls loan and card enquiries in 11 Indian languages, asks only the screening questions you approve, records the answers, and requests an advisor call. It gives no financial advice, states no rates you have not approved, and never asks for OTPs, PINs or ID numbers. See [AI calling for banks, NBFCs and lenders](/industries/banking-finance)." },
   ],
   faq: [
     ["What questions should I ask a loan lead first?", "Three: what the loan is for, roughly how much is needed, and by when. Leave eligibility, rates and documents to the advisor."],

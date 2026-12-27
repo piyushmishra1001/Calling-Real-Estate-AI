@@ -47,16 +47,22 @@ from . import navana_tts, plivo_tts, spoken_names
 from .speech_cache import Clip, Voice, tts_pace
 from .tools import TOOL_SPECS, CallState, make_handlers
 
-_TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN}
+_TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN,
+                  "ta-IN": Language.TA_IN, "te-IN": Language.TE_IN, "ml-IN": Language.ML_IN, "pa-IN": Language.PA_IN, "od-IN": Language.OR_IN}
+# Script of each language, to tell them apart when the recogniser gives no code.
+_SCRIPTS = (("ta-IN", "\u0b80", "\u0bff"), ("te-IN", "\u0c00", "\u0c7f"), ("ml-IN", "\u0d00", "\u0d7f"), ("pa-IN", "\u0a00", "\u0a7f"), ("od-IN", "\u0b00", "\u0b7f"))
+_CODES = (("ta", "ta-IN"), ("te", "te-IN"), ("ml", "ml-IN"), ("pa", "pa-IN"), ("od", "od-IN"), ("or", "od-IN"))
 SAMPLE_RATE = 8000  # phone audio
 PREPARE_SAMPLE_RATE = 24000  # pre-made clips; must equal the live speech rate (24000), or the output resampler errors when a call switches between a clip and live speech
 
 
 def tts_model_and_speaker(session: CallSession, settings: Settings) -> tuple[str, str]:
     persona = get_persona(session.agent)
-    if plivo_tts.plivo_enabled():
+    short = session.language.split("-")[0].replace("od", "or")
+    # Each engine only speaks the languages it has voices for; a language it lacks goes to the next engine.
+    if plivo_tts.plivo_enabled() and short in plivo_tts.SUPPORTED:
         return plivo_tts.PLIVO_MODEL, persona.key  # the real Koyal voice is picked per language on each line
-    if navana_tts.navana_enabled():
+    if navana_tts.navana_enabled() and short in navana_tts.SUPPORTED:
         return navana_tts.NAVANA_MODEL, navana_tts.voice_for(persona.key)
     model = os.environ.get("SARVAM_TTS_MODEL", "bulbul:v4-flash")
     if model == "bulbul:v3":
@@ -177,7 +183,10 @@ class SafetyGuard(FrameProcessor):
             detected = getattr(frame, "language", None)
             code = str(getattr(detected, "value", detected) or "").lower()
             before = self._language
-            if code.startswith("kn") or any("\u0c80" <= c <= "\u0cff" for c in frame.text):
+            other = next((l for pre, l in _CODES if code.startswith(pre)), None) or next((l for l, lo, hi in _SCRIPTS if any(lo <= c <= hi for c in frame.text)), None)
+            if other:
+                self._language = other
+            elif code.startswith("kn") or any("\u0c80" <= c <= "\u0cff" for c in frame.text):
                 self._language = "kn-IN"
             elif code.startswith(("hi", "mr")) or any("\u0900" <= c <= "\u097f" for c in frame.text):
                 self._language = devanagari_language(frame.text, code, self._language)
@@ -185,9 +194,16 @@ class SafetyGuard(FrameProcessor):
                 self._language = "en-IN"
             if self._language != before and self._language in _TTS_LANGUAGES:
                 # Speak the customer's language: Kannada text read with an English voice setting sounds wrong.
-                tts_cls = (plivo_tts.PlivoTTSService if plivo_tts.plivo_enabled()
-                           else navana_tts.NavanaTTSService if navana_tts.navana_enabled() else SarvamTTSService)
-                await self.push_frame(TTSUpdateSettingsFrame(delta=tts_cls.Settings(language=_TTS_LANGUAGES[self._language])))
+                model, _speaker = tts_model_and_speaker(self._s, self._settings)
+                short = self._language.split("-")[0].replace("od", "or")
+                engine_langs = plivo_tts.SUPPORTED if model == plivo_tts.PLIVO_MODEL else navana_tts.SUPPORTED if model == navana_tts.NAVANA_MODEL else None
+                if engine_langs is not None and short not in engine_langs:
+                    logger.info("The call's voice has no {} voice; staying in {}", self._language, before)
+                    self._language = before  # a voice that cannot say it would read it in the wrong language
+                else:
+                    tts_cls = (plivo_tts.PlivoTTSService if model == plivo_tts.PLIVO_MODEL
+                               else navana_tts.NavanaTTSService if model == navana_tts.NAVANA_MODEL else SarvamTTSService)
+                    await self.push_frame(TTSUpdateSettingsFrame(delta=tts_cls.Settings(language=_TTS_LANGUAGES[self._language])))
             d = decide(frame.text, language=self._language, company=self._s.project_name)
             if d is not None:
                 base = {"call_id": self._s.call_id, "org_id": self._s.org_id, "lead_id": self._s.lead_id, "project_id": self._s.project_id}
@@ -411,7 +427,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     speech = Speech(session, settings, context)
     # Auto-detect per utterance for bilingual calls; retain a pinned-language escape hatch.
     languages = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN,
-                 "kn-IN": Language.KN_IN, "gu-IN": Language.GU_IN, "bn-IN": Language.BN_IN}
+                 "kn-IN": Language.KN_IN, "gu-IN": Language.GU_IN, "bn-IN": Language.BN_IN,
+                 "ta-IN": Language.TA_IN, "te-IN": Language.TE_IN, "ml-IN": Language.ML_IN, "pa-IN": Language.PA_IN, "od-IN": Language.OR_IN}
     stt_lang = languages[session.language]
     if os.environ.get("RIYA_STT_LANGUAGE_MODE", "auto") == "auto":
         stt_lang = None

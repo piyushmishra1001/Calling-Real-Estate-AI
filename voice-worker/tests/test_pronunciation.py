@@ -13,3 +13,9 @@ def test_domain_and_untouched_text():
     assert pronounce("नमस्ते, मैं रिया बोल रही हूँ", "hi-IN") == "नमस्ते, मैं रिया बोल रही हूँ"
     assert pronounce("", "hi") == ""
     assert pronounce("Rowale road", "hi") == "Rowale road"
+
+
+def test_new_languages_brand():
+    assert pronounce("CallWale AI", "ta-IN") == "கால் வாலே ஏ ஐ"
+    assert pronounce("callwale.com", "od-IN") == "କଲ୍ ୱାଲେ ଡଟ୍ କମ୍"
+    assert pronounce("CallWale", "ml") == "കോൾ വാലേ"

@@ -24,11 +24,23 @@ def get_persona(key: str | None) -> Persona:
     return PERSONAS.get((key or "riya").lower(), PERSONAS["riya"])
 
 
+# Riya's name as written in the newer languages, and the matching names of Arjun and Meera.
+_NAMES = {"ta": ("ரியா", "அர்ஜுன்", "மீரா"), "te": ("రియా", "అర్జున్", "మీరా"), "ml": ("റിയ", "അർജുൻ", "മീര"),
+          "pa": ("ਰੀਆ", "ਅਰਜੁਨ", "ਮੀਰਾ"), "od": ("ରିୟା", "ଅର୍ଜୁନ", "ମୀରା")}
+_PA_MALE = (("ਰਹੀ", "ਰਿਹਾ"), ("ਕਰਾਂਗੀ", "ਕਰਾਂਗਾ"), ("ਦੇਵਾਂਗੀ", "ਦੇਵਾਂਗਾ"))
+
+
 def personalise(text: str, persona: Persona) -> str:
     """The fixed lines and prompt are written for Riya; swap the name for the chosen persona."""
     if persona.key == "riya":
         return text
     text = text.replace("Riya", persona.name).replace("रिया", persona.hindi_name)
+    idx = 2 if persona.key == "meera" else 1
+    for riya, *others in _NAMES.values():
+        text = text.replace(riya, others[idx - 1])
+    if persona.gender == "male":
+        for fem, masc in _PA_MALE:
+            text = text.replace(fem, masc)
     if persona.gender == "male":  # the fixed Hindi lines are written in the feminine
         for fem, masc in (("रही हूँ", "रहा हूँ"), ("रही हूं", "रहा हूं"), ("करती", "करता"), ("सकती", "सकता"), ("चाहती", "चाहता")):
             text = text.replace(fem, masc)

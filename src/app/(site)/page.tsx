@@ -17,7 +17,7 @@ const ALT_NAMES = ["CallWale", "Call Wale", "Call Wale AI", "callwale.com"];
 import { pageMetadata } from "@/components/site/metadata";
 import { FAQ } from "@/components/site/content";
 
-export const metadata: Metadata = pageMetadata({ path: "/", title: `${BRAND}: AI calling agent in Hindi and English`, description: DESCRIPTION, absoluteTitle: true });
+export const metadata: Metadata = pageMetadata({ path: "/", title: `${BRAND}: AI calling agent in 11 Indian languages`, description: DESCRIPTION, absoluteTitle: true });
 
 const problems = [
   ["ri-timer-flash-line", "The first call comes late", "A customer who enquired this morning is comparing other options by evening. Manual calling rarely keeps up with new enquiries."],
@@ -66,9 +66,9 @@ export default function Home() {
         <div className="hero-copy">
           <p className="status-pill"><span className="status-dot" /> AI voice agents for Indian businesses</p>
           <h1>Call every lead while they are <em>still interested.</em></h1>
-          <p className="lead">CallWale AI&rsquo;s voice agents call your enquiries in Hindi and English, answer from facts you approve, and hand warm leads to your team.</p>
+          <p className="lead">CallWale AI&rsquo;s voice agents call your enquiries in 11 Indian languages, answer from facts you approve, and hand warm leads to your team.</p>
           <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><a className="btn btn-line btn-lg" href="#how">See how it works</a></div>
-          <ul className="ticks"><li>Hindi and English</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
+          <ul className="ticks"><li>11 Indian languages</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
         </div>
         <div id="product" className="hero-demo"><DemoCall /><p className="sim-note">An example conversation with made-up names.</p></div>
       </div></section>
@@ -80,7 +80,7 @@ export default function Home() {
       </div></section>
 
       <section className="meet" id="meet"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>Meet Riya, Arjun and Meera</h2></div><p className="lead">AI voice agents that speak Hindi and English, and know when to hand over to your team.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>Meet Riya, Arjun and Meera</h2></div><p className="lead">AI voice agents that speak 11 Indian languages, and know when to hand over to your team.</p></div>
         <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p><VoicePlayer src={sampleSrc(a.key)} label={a.name} /></article>)}</div>
         <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>

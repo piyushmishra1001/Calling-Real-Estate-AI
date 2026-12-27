@@ -2,9 +2,9 @@ import type { Post } from "./types";
 
 export const post: Post = {
   slug: "admission-enquiry-call-script",
-  title: "Admission enquiry call script in Hindi and English",
-  metaTitle: "Admission enquiry call script (Hindi and English)",
-  description: "A free admission enquiry call script for coaching institutes and colleges, in Hindi and English, with five questions to ask, objection replies and call notes.",
+  title: "Admission enquiry call script in 11 Indian languages",
+  metaTitle: "Admission enquiry call script (11 Indian languages)",
+  description: "A free admission enquiry call script for coaching institutes and colleges, in 11 Indian languages, with five questions to ask, objection replies and call notes.",
   summary: "A good admission enquiry call is short: greet the family by name, ask five questions (course, current class, start date, online or classroom, and who decides), answer only from approved course details, and end with a clear next step such as a counselling slot. Make the first call within hours of the enquiry, and write down every answer so the next call does not start from zero.",
   published: "2026-12-24",
   updated: "2026-12-24",
