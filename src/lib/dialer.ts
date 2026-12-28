@@ -6,7 +6,7 @@ import { prepareCallSession } from "@/lib/voice/session-builder";
 import { registerWithWorker } from "@/lib/voice/worker-client";
 
 export const MAX_CALL_SECONDS = 600; // hard cap: no single call runs longer than 10 minutes
-const PER_TICK = 5;
+const PER_TICK = 20; // the campaign's own "calls at the same time" (max 20) is the real limit
 
 export type TickReport = { campaigns: number; placed: number; skipped: Record<string, number> };
 
