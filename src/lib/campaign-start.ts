@@ -1,6 +1,8 @@
 import "server-only";
+import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { audit, type Session } from "@/lib/auth";
+import { runDialerTick } from "@/lib/dialer";
 import { evaluateCampaignStart } from "@/lib/campaign-safety";
 
 export const INDUSTRY_BLOCK = "Calling for this industry is switched off until its workflow has been validated. Browser test calls still work.";
@@ -47,6 +49,8 @@ export async function startCampaignCore(s: Session, supabase: SupabaseClient, id
     await supabase.from("leads").update({ status: "queued" }).in("id", decision.eligibleLeadIds.slice(0, 1000)).eq("status", "new");
   }
   await supabase.from("campaigns").update({ status: "running" }).eq("id", id);
+  // Dial the first batch now instead of waiting for the next scheduler tick.
+  after(async () => { try { await runDialerTick(); } catch { /* the scheduler tick will pick it up */ } });
   await audit(s, "campaign.start", "campaign", id, { queued: decision.eligibleLeadIds.length, excluded: decision.excluded });
   return { ok: true, queued: decision.eligibleLeadIds.length };
 }
