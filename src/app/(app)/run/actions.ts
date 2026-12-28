@@ -113,17 +113,19 @@ export async function startCarrierTestCall(_: TestCallState, form: FormData): Pr
   if (!project) return { error: "That project is not assigned to your organisation." };
 
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const [{ data: tel }, { data: gate }, { data: opt }, { count: today }] = await Promise.all([
+  const [{ data: tel }, { data: gate }, { data: opt }, { count: today }, { data: orgRow }] = await Promise.all([
     admin.from("org_telephony").select("provider, caller_id, kyc_status, credentials_enc").eq("org_id", orgId).maybeSingle(),
     admin.rpc("can_start_call", { p_org: orgId }),
     admin.from("opt_outs").select("phone").eq("org_id", orgId).eq("phone", phone).maybeSingle(),
     admin.from("calls").select("id", { count: "exact", head: true }).eq("org_id", orgId).is("campaign_id", null).neq("provider", "browser_test").gte("started_at", since),
+    admin.from("organizations").select("test_calls_per_day").eq("id", orgId).maybeSingle(),
   ]);
+  const testLimit = orgRow?.test_calls_per_day ?? TEST_CALLS_PER_DAY;
   if (!tel || tel.kyc_status !== "verified") return { error: "Your phone line is not verified yet, so carrier calls cannot start. Our team will tell you when it is ready." };
   const g = (gate ?? { allowed: false, reason: "unknown" }) as { allowed: boolean; reason: string };
   if (!g.allowed) return { error: g.reason === "kill_switch" ? "AI calling is paused for everyone right now." : g.reason === "no_balance" || g.reason === "insufficient_balance" ? "Your talktime is used up. Add credits on the Billing page." : `Calling is blocked: ${g.reason}.` };
   if (opt) return { error: "This number has opted out, so it cannot be called." };
-  if ((today ?? 0) >= TEST_CALLS_PER_DAY) return { error: `You have reached ${TEST_CALLS_PER_DAY} test calls in 24 hours. Try again tomorrow.` };
+  if ((today ?? 0) >= testLimit) return { error: `You have reached ${testLimit} test calls in 24 hours. Try again tomorrow.` };
 
   let provider = null;
   try { provider = providerFromRow(tel); } catch { /* damaged credentials */ }
