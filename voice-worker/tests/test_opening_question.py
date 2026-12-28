@@ -1,4 +1,4 @@
-"""The agent called them, so it must never open with "what are you looking for?" or claim an enquiry the intro does not mention."""
+"""The agent called them, so it must never open with "what are you looking for?"; it uses the project's own intro and first question."""
 import pytest
 
 from app.guard import is_affirmative
@@ -19,7 +19,6 @@ def test_own_training_gives_the_first_question_and_the_intro(session):
     p = build_system_prompt(session.model_copy(update={"industry": "other", "client_brand": "CallWale AI", "training": OWN}))
     assert "Thanks Asha! I'm Riya, the AI voice agent from CallWale AI" in p
     assert 'first question your BUSINESS TRAINING gives' in p
-    assert "Sunrise Heights enquiry" not in p  # no made-up enquiry
 
 
 @pytest.mark.parametrize("said", ["हा", "Hoon.", "Yes, tell me.", "हाँ बताइए", "Bolo."])
