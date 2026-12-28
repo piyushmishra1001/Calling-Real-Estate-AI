@@ -32,7 +32,7 @@ export default async function TrainingPage({ params }: { params: Promise<{ id: s
           <ActionForm action={saveTraining} submit="Save training">
             <input type="hidden" name="project_id" value={id} />
             <Field id="intro_line" title="First line after the customer says yes" hint="Optional. You can use {name}, {company} and {project}. Keep it short and end on an easy question. Leave empty to use the standard line.">
-              <textarea id="intro_line" name="intro_line" rows={2} maxLength={LIMITS.intro_line} defaultValue={v.intro_line ?? ""} placeholder="Thanks {name}! I'm Riya from {company}, calling about your enquiry for {project}. What were you looking for?" className={input} />
+              <textarea id="intro_line" name="intro_line" rows={2} maxLength={LIMITS.intro_line} defaultValue={v.intro_line ?? ""} placeholder="Thanks {name}! I'm Riya from {company}, calling about {project}. Is now a good time for two quick questions?" className={input} />
             </Field>
             <Field id="tone_notes" title="How should she sound?" hint="For example: calm, friendly, confident like a senior executive. Short answers. Uses 'we', not the company name.">
               <textarea id="tone_notes" name="tone_notes" rows={3} maxLength={LIMITS.tone_notes} defaultValue={v.tone_notes ?? ""} className={input} />

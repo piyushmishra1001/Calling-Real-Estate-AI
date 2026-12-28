@@ -166,7 +166,7 @@ def intro_after_confirmation(*, language: str, project: str, customer_name: str 
 
 _AFFIRM = re.compile(
     r"^(?:(?:yes|yeah|yep|yup|ya|haan|han|ha+|haa+|ji|jee|speaking|this is (?:he|she|him|her)|it'?s me|that'?s me|correct|right|sure|"
-    r"bol raha|bol rahi|bolo|boliye|boliye ji|go ahead|hello|hi|hanji|haan ji|हाँ|हां|जी|बोलिए|बोलिये|बोल रहा|बोल रही|हेलो|हैलो|जी हाँ|जी हां|सही|हो|होय|हॅलो|बोला|बोलतोय|बोलतेय|बोलत आहे|बरोबर)(?=[\s,.!?।-]|$)[\s,.!?।-]*)+"
+    r"tell me|bataiye|bataiye ji|batao|hoon|bol raha|bol rahi|bolo|boliye|boliye ji|go ahead|hello|hi|hanji|haan ji|हाँ|हां|हा|हूँ|हूं|बताइए|बताइये|बताओ|जी|बोलिए|बोलिये|बोल रहा|बोल रही|हेलो|हैलो|जी हाँ|जी हां|सही|हो|होय|हॅलो|बोला|बोलतोय|बोलतेय|बोलत आहे|बरोबर)(?=[\s,.!?।-]|$)[\s,.!?।-]*)+"
     r"(?:\s*(?:speaking|bol raha hoon|bol rahi hoon|बोल रहा हूँ|बोल रही हूँ))?[\s,.!?।-]*$", re.I)
 
 

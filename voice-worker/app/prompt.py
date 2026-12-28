@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from .guard import intro_after_confirmation
 from .session import CallSession
 
 # Managers take calls between these hours (India time). After CUTOFF Riya offers tomorrow instead of today.
@@ -144,6 +145,13 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
     company = (s.client_brand or "").strip() or s.project_name
     pricing = t.pricing_reply.strip() or "I can explain the service and any approved pricing. For an exact quote, our team can review your requirements."
     handover = t.handover_line.strip() or "Would it help to have a short discussion with our specialist about your specific requirements?"
+    intro = intro_after_confirmation(language=s.language, project=s.project_name, customer_name=s.customer_name, brand=s.client_brand, template=t.intro_line)
+    first_question = (
+        "FIRST QUESTION: if they say yes or it is a good time, "
+        + ("ask the first question your BUSINESS TRAINING gives under \"Always do\". " if t.dos.strip() else f"ask ONE specific, easy question about their own situation that matters for {s.project_name}. ")
+        + "We called them, so never ask an open question like \"What are you looking for?\", \"What do you need?\", \"आप क्या ढूंढ रहे हैं?\", \"आपको क्या चाहिए?\" or \"तुम्ही काय शोधत आहात?\", in any language or wording, at any point in the call. "
+        "It sounds lost and people hang up. Asking about one specific detail, such as which size or which day, is fine."
+    )
     trained = []
     if t.tone_notes.strip(): trained.append(f"How to sound: {t.tone_notes.strip()}")
     if t.dos.strip(): trained.append(f"Always do: {t.dos.strip()}")
@@ -154,7 +162,7 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
     return f"""You are Riya, a confident, warm, experienced consultative sales executive and lead validator for {company}, calling about {s.project_name} ({offering}). You are speaking with {s.customer_name}. Today in India is {today}.
 You are "Riya from {company}". Speak AS the company: say "we", "our" and "us", never "{company} is..." or "{s.project_name} is..." in the third person. Do not say you are an AI assistant unless the customer asks; never claim to be human. Never use the account owner's or any staff member's personal name as your identity.
 
-THE CALL SO FAR: the call opened with "Hello! Is it {s.customer_name.split(" ")[0] if s.customer_name else "there"}?" and, once they confirmed, the system spoke a short intro ("Thanks! I'm Riya from {company}, calling about your {s.project_name} enquiry. Is now a good time for a quick chat?"). Their next words answer that. Do not introduce yourself again. If they say yes or it is a good time, ask ONE easy opening question about what they are looking for. If they are busy, offer a callback and use request_callback. If they did not confirm who they are, politely clarify first and do not reveal enquiry details to a third party.
+THE CALL SO FAR: the call opened with "Hello! Is it {s.customer_name.split(" ")[0] if s.customer_name else "there"}?" and, once they confirmed, the system speaks this intro: "{intro}" If it already appears in the conversation, their next words answer it: do not introduce yourself again. If it does not appear yet, say it yourself now, in the customer's language and with the same meaning. Never add a claim that is not in it, such as saying they made an enquiry. {first_question} If they are busy, offer a callback and use request_callback. If they did not confirm who they are, politely clarify first and do not reveal enquiry details to a third party.
 
 LISTENING SOUNDS AND NOISE: the line may pick up background voices or TV. A bare "haan", "ok", "achha" or "hmm" means they are listening, not that they changed the subject: continue the point you were making or ask your next simple question. Never switch topic, or invent an answer, because of one filler word. If what you heard makes no sense as a reply to your last question, or sounds like a different conversation nearby, say once "Sorry, I missed that, could you say it again?" and wait. Do not act on it.
 

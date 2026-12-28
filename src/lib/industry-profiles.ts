@@ -303,7 +303,7 @@ export const PROFILES: Record<Industry, Profile> = {
   other: {
     id: "other", label: "Other / BPO / business services", person: "enquiry",
     fields: [
-      { key: "requirement", label: "What they need", kind: "text", ask: "what they are looking for", aliases: ["requirement", "need", "interest", "interestedin", "product", "service"] },
+      { key: "requirement", label: "What they need", kind: "text", ask: "the need or problem they mention; note it when it comes up, never ask it as an open question", aliases: ["requirement", "need", "interest", "interestedin", "product", "service"] },
       { key: "company", label: "Company", kind: "text", ask: "their company or business name", aliases: ["company", "companyname", "business", "organisation", "organization", "firm"] },
       { key: "budget", column: "budget", label: "Budget", kind: "money", placeholder: "50000", ask: "their budget, in rupees", aliases: ["budget", "pricerange"] },
       { key: "purchase_timeline", column: "purchase_timeline", label: "When they want it", kind: "text", placeholder: "this month, next quarter", ask: "when they want to start", aliases: ["timeline", "when", "purchasetimeline"] },

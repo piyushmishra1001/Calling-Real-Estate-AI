@@ -38,7 +38,7 @@ class CallState:
 
 # Schemas in plain dict form; bot.py converts them to the framework's tool objects.
 TOOL_SPECS: list[dict[str, Any]] = [
-    {"name": "record_qualification", "description": "Record what the customer says they are looking for.",
+    {"name": "record_qualification", "description": "Record the needs and details the customer mentions.",
      "properties": {
          "property_type": {"type": "string", "enum": ["residential", "commercial"]},
          "configuration": {"type": "string", "description": "e.g. 2 BHK"},
