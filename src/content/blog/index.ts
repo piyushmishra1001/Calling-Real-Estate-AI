@@ -3,9 +3,10 @@ import { post as whatIsAiCalling } from "./what-is-ai-calling";
 import { post as traiRules } from "./trai-rules-ai-calling";
 import { post as admissionScript } from "./admission-enquiry-call-script";
 import { post as loanQuestions } from "./loan-lead-qualification-questions";
+import { post as aiTelecallerCoaching } from "./ai-telecaller-for-coaching-institutes";
 
 /** Every published post. To publish one: add its file, import it here, add it to this list. */
-const ALL: Post[] = [whatIsAiCalling, traiRules, admissionScript, loanQuestions];
+const ALL: Post[] = [whatIsAiCalling, traiRules, admissionScript, loanQuestions, aiTelecallerCoaching];
 
 /** Newest first. Posts dated in the future stay hidden until that day. */
 export const POSTS: Post[] = ALL
