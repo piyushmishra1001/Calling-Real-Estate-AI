@@ -84,7 +84,7 @@ def build_system_prompt(s: CallSession, now: datetime | None = None) -> str:
     persona = get_persona(s.agent)
     names = {"mr-IN": "Marathi", "kn-IN": "Kannada", "gu-IN": "Gujarati", "bn-IN": "Bengali", "ta-IN": "Tamil", "te-IN": "Telugu", "ml-IN": "Malayalam", "pa-IN": "Punjabi", "od-IN": "Odia", "as-IN": "Assamese", "ne-IN": "Nepali"}
     lang = f"\nLANGUAGE: This customer is best served in {names[s.language]}. Speak {names[s.language]} in short, natural sentences, and switch to Hindi or English the moment they do. Keep names of places and the project in their own spelling.\n" if s.language in names else ""
-    return spoken_units(personalise(_build(s, now), persona)) + "\n\nVOICE: " + gender_rule(persona) + "\n" + lang + "\nSAY IN FULL: always say \"square feet\" (never \"sq ft\"), \"square metres\", \"crore\" and \"lakh\" as words; spell out units and abbreviations so they sound natural when spoken.\n"
+    return spoken_units(personalise(_build(s, now), persona)) + "\n\nVOICE: " + gender_rule(persona) + "\n" + lang + "\nSAY IN FULL: always say \"square feet\" (never \"sq ft\"), \"square metres\", \"crore\" and \"lakh\" as words; spell out units and abbreviations so they sound natural when spoken.\nTIMES IN OTHER LANGUAGES: whenever you are not speaking English, write clock times in number words of that language with the part of the day, never as digits and never with AM or PM. Hindi: \"आज दोपहर तीन बजे या शाम पाँच बजे, कौन सा समय ठीक रहेगा?\". Marathi: \"दुपारी तीन वाजता\". Never mix an English number into a Hindi or regional sentence for a time.\n"
 
 
 def _other_rules(s: CallSession) -> str:

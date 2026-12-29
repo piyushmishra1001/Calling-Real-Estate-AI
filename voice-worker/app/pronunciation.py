@@ -23,9 +23,87 @@ def _short(language: str | None) -> str:
     return code if code in _BRAND else "en"
 
 
+# The voices read a digit inside Hindi or Marathi in English ("3 बजे" is said "three baje"), so clock times are written in words first.
+_HOURS = {
+    "hi": ["", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ", "दस", "ग्यारह", "बारह"],
+    "mr": ["", "एक", "दोन", "तीन", "चार", "पाच", "सहा", "सात", "आठ", "नऊ", "दहा", "अकरा", "बारा"],
+    "roman": ["", "ek", "do", "teen", "chaar", "paanch", "chhe", "saat", "aath", "nau", "das", "gyaarah", "baarah"],
+}
+_MINUTES = {
+    "hi": {5: "पाँच", 10: "दस", 20: "बीस", 25: "पच्चीस", 35: "पैंतीस", 40: "चालीस", 50: "पचास", 55: "पचपन"},
+    "mr": {5: "पाच", 10: "दहा", 20: "वीस", 25: "पंचवीस", 35: "पस्तीस", 40: "चाळीस", 50: "पन्नास", 55: "पंचावन्न"},
+}
+_DAY_PART = {"hi": ("सुबह", "दोपहर", "शाम", "रात"), "mr": ("सकाळी", "दुपारी", "संध्याकाळी", "रात्री")}
+_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+_CLOCK = r"(?<![\d:.,])(\d{1,2})(?:[:.](\d{2}))?"
+_JOIN = r"(\s*(?:से|या|और|ते|किंवा|आणि|-|–)\s*)"
+_BAJE = re.compile(rf"(?:{_CLOCK}{_JOIN})?{_CLOCK}\s*(बजे|वाजता|वाजताची|वाजताचा|वाजताचे)(?![\u0900-\u097F])")
+_BAJE_ROMAN = re.compile(r"(?<![\d:.,])(\d{1,2})(\s*(?:se|ya|aur|-)\s*)?(?=\s*(?:\d{1,2}\s*)?baje\b)", re.I)
+_AMPM = re.compile(rf"(?:(सुबह|दोपहर|शाम|रात|सकाळी|दुपारी|संध्याकाळी|रात्री)\s+)?{_CLOCK}\s*([AP])\.?\s?M\b\.?(\s+(?:पर|को|ला)(?![\u0900-\u097F]))?(?:\s*(ची|चा|चे|च्या)(?![\u0900-\u097F]))?", re.I)
+
+
+def _clock(hour: str, minute: str | None, k: str) -> str | None:
+    """"3", "30" -> "साढ़े तीन बजे". None when it is not a clock time or the minutes have no word here."""
+    h, m = int(hour), int(minute or 0)
+    if h > 23 or m > 59 or (h == 0 and m == 0 and minute is None):
+        return None
+    h = h % 12 or 12
+    w, after = _HOURS[k], _HOURS[k][h % 12 + 1]
+    end = "बजे" if k == "hi" else "वाजता"
+    if m == 0:
+        return f"{w[h]} {end}"
+    if m == 30:
+        half = {1: "डेढ़", 2: "ढाई"} if k == "hi" else {1: "दीड", 2: "अडीच"}
+        return f"{half.get(h) or ('साढ़े ' if k == 'hi' else 'साडे') + w[h]} {end}"
+    if m == 15:
+        return f"{'सवा' if k == 'hi' else 'सव्वा'} {w[h]} {end}"
+    if m == 45:
+        return f"{'पौने' if k == 'hi' else 'पावणे'} {after} {end}"
+    if m not in _MINUTES[k]:
+        return None
+    return f"{w[h]} बजकर {_MINUTES[k][m]} मिनट" if k == "hi" else f"{w[h]} वाजून {_MINUTES[k][m]} मिनिटांनी"
+
+
+def say_times(text: str, language: str | None = None) -> str:
+    """"आज 3 बजे या 5 बजे" -> "आज तीन बजे या पाँच बजे"; "कल 11 AM" -> "कल सुबह ग्यारह बजे". English sentences are left alone."""
+    if not any(c.isdigit() for c in text):
+        return text
+    text = _BAJE_ROMAN.sub(lambda m: (_HOURS["roman"][int(m[1]) % 12 or 12] + (m[2] or "")) if int(m[1]) <= 23 else m[0], text)
+    if not _DEVANAGARI.search(text):
+        return text
+    voice = "mr" if _short(language) == "mr" else "hi"
+
+    def baje(m: re.Match) -> str:
+        k = "hi" if m[6] == "बजे" else "mr"
+        last = _clock(m[4], m[5], k)
+        if last is None:
+            return m[0]
+        last += m[6].removeprefix("वाजता") if k == "mr" else ""
+        if m[1] is None:
+            return last
+        first = _clock(m[1], m[2], k)
+        if first is None:
+            return m[0]
+        joiner = f" {'से' if k == 'hi' else 'ते'} " if m[3].strip() in ("-", "–") else m[3]
+        return first.rsplit(" ", 1)[0] + joiner + last if m[2] is None else first + joiner + last
+
+    def ampm(m: re.Match) -> str:
+        said = _clock(m[2], m[3], voice)
+        if said is None or not 1 <= int(m[2]) <= 12:
+            return m[0]
+        h = int(m[2]) % 12 + (12 if m[4].upper() == "P" else 0)
+        part = m[1] or _DAY_PART[voice][0 if 4 <= h < 12 else 1 if 12 <= h < 16 else 2 if 16 <= h < 20 else 3]
+        return f"{part} {said}{m[6] or ''}"  # "11 AM पर" and "4 PM ला" lose the extra word: "सुबह ग्यारह बजे" already says it
+
+    return _AMPM.sub(ampm, _BAJE.sub(baje, text))
+
+
 def pronounce(text: str, language: str | None = None) -> str:
-    """Return `text` with the brand respelled for the voice's language. Text without the brand comes back unchanged."""
-    if not text or "wale" not in text.lower():
+    """Return `text` the way it should be said: clock times in Hindi or Marathi words, and the brand respelled for the voice's language."""
+    if not text:
+        return text
+    text = say_times(text, language)
+    if "wale" not in text.lower():
         return text
     k = _short(language)
     text = _DOMAIN.sub(f"{_BRAND[k]} {_DOT_COM[k]}", text)
