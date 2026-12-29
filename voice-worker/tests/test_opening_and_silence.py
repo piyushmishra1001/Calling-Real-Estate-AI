@@ -9,7 +9,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
 import app.bot as bot
 from app.config import Settings
-from app.guard import intro_after_confirmation, is_affirmative, is_unclear
+from app.guard import intro_after_confirmation, is_affirmative, is_english_turn, is_unclear
 from app.session import Training
 from app.tools import CallState
 from tests.test_economy import Sink
@@ -192,3 +192,51 @@ async def test_silence_reaches_the_model_through_the_real_pipeline(session):
         await task.queue_frame(EndFrame())
     await asyncio.wait_for(asyncio.gather(PipelineRunner(handle_sigint=False).run(task), drive()), 15)
     assert len(asked) == 1 and asked[0].startswith(bot.SILENCE_NOTE)
+
+
+async def test_haan_at_pickup_waits_for_the_question_to_finish_then_introduces(call, monkeypatch):
+    monkeypatch.setenv("AFTER_OPENING_PAUSE_SECS", "0.2")
+    call.opening_started(0.6)
+    await call.process_frame(VADUserStartedSpeakingFrame(), FrameDirection.UPSTREAM)
+    await call.process_frame(VADUserStoppedSpeakingFrame(), FrameDirection.UPSTREAM)
+    await call.say("Haan.")
+    await asyncio.sleep(0.4)
+    assert call.said == []                      # not queued behind the opening
+    await asyncio.sleep(0.7)
+    assert len(call.said) == 1 and "CallWale AI" in call.said[0]
+    spoken = [m["content"] for m in call.ctx.get_messages()[1:]]
+    assert spoken[1] == "Haan."                 # the transcript now shows what the customer said
+
+
+async def test_a_reply_after_the_question_wins_over_the_pickup_haan(call, monkeypatch):
+    monkeypatch.setenv("AFTER_OPENING_PAUSE_SECS", "0.3")
+    call.opening_started(0.2)
+    await call.process_frame(VADUserStartedSpeakingFrame(), FrameDirection.UPSTREAM)
+    await call.process_frame(VADUserStoppedSpeakingFrame(), FrameDirection.UPSTREAM)
+    await call.say("Haan.")
+    call._opening_ends = 0.0
+    await call.say("Ji boliye.")
+    await asyncio.sleep(0.6)
+    assert len(call.said) == 1                  # introduced once, not twice
+
+
+@pytest.mark.parametrize("said", ["Yes.", "Okay.", "Haan haan karti hai.", "Google Meet.", "500."])
+async def test_a_short_yes_keeps_a_hindi_call_in_hindi(call, said):
+    call._awaiting_confirm = False
+    await call.process_frame(TranscriptionFrame(said, "c", "t", bot.Language.EN_IN), FrameDirection.DOWNSTREAM)
+    assert call._language == "hi-IN"
+
+
+async def test_yes_on_a_hindi_call_gets_the_hindi_introduction(call):
+    await call.process_frame(TranscriptionFrame("Yes.", "c", "t", bot.Language.EN_IN), FrameDirection.DOWNSTREAM)
+    assert call.said[0].startswith("धन्यवाद Vinayak")
+
+
+@pytest.mark.parametrize("said", ["Can you talk in English?", "I run a marketing agency", "English please"])
+def test_real_english_still_switches(said):
+    assert is_english_turn(said)
+
+
+def test_ready_made_lines_count_as_speech():
+    f = bot.clip_frame(bot.Clip(pcm=b"\x01\x00" * 100, sample_rate=8000, text="x"))
+    assert type(f).__name__ == "SpeechOutputAudioRawFrame" and len(f.audio) == 200 + 8000

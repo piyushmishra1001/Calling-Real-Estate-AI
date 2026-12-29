@@ -18,7 +18,7 @@ from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
-from pipecat.frames.frames import LLMMessagesAppendFrame, VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame, TTSUpdateSettingsFrame, BotStartedSpeakingFrame, BotStoppedSpeakingFrame, EndFrame, ErrorFrame, Frame, OutputAudioRawFrame, TranscriptionFrame, TTSSpeakFrame
+from pipecat.frames.frames import LLMMessagesAppendFrame, VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame, TTSUpdateSettingsFrame, BotStartedSpeakingFrame, BotStoppedSpeakingFrame, EndFrame, ErrorFrame, Frame, OutputAudioRawFrame, SpeechOutputAudioRawFrame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language, is_unclear, reask_identity, spoken_company
+from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language, is_english_turn, is_unclear, reask_identity, spoken_company
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -108,7 +108,9 @@ def prepare_call_audio(session: CallSession, settings: Settings) -> None:
 
 
 def clip_frame(clip: Clip) -> OutputAudioRawFrame:
-    return OutputAudioRawFrame(audio=clip.pcm, sample_rate=clip.sample_rate, num_channels=1)
+    """Marked as speech, so the pipeline knows she is talking. As plain audio it did not: a "haan" said at pickup counted as the answer
+    and the introduction was queued straight behind the opening. The short silence at the end lets the pipeline notice she has finished."""
+    return SpeechOutputAudioRawFrame(audio=clip.pcm + b"\x00\x00" * (clip.sample_rate // 2), sample_rate=clip.sample_rate, num_channels=1)
 
 
 class Speech:
@@ -158,9 +160,34 @@ class SafetyGuard(FrameProcessor):
         self._customer_talking = False
         self._last_voice = 0.0
         self._turn = 0  # goes up whenever either side takes a turn, so a waiting nudge knows it is no longer needed
+        self._turn_said = 0  # customer replies only
         self._nudges = 0
         self._nudge_task: asyncio.Task | None = None
         self._bot_stopped_at = 0.0
+        self._voice_started = 0.0
+        self._opening_ends = 0.0  # when the opening question will have been heard in full
+
+    def opening_started(self, seconds: float):
+        self._opening_ends = time.monotonic() + seconds
+
+    def _heard(self, text: str):
+        """Replies answered by a fixed line never reach the model, so note them here; the transcript missed the customer's "yes"."""
+        if self._speech:
+            self._speech._context.add_message({"role": "user", "content": text})
+
+    async def _introduce_after_opening(self, turn: int, text: str):
+        """They said "haan" while the opening was still playing, usually just answering the phone. Let the question finish, leave a normal
+        pause for a reply, and only then introduce herself. Anything they say in between is handled as their reply instead."""
+        pause = float(os.environ.get("AFTER_OPENING_PAUSE_SECS", "1.2"))
+        while time.monotonic() < self._opening_ends + pause or self._customer_talking or time.monotonic() - self._last_voice < min(1.0, pause):
+            await asyncio.sleep(0.05)
+            if self._turn_said != turn or self._ended:
+                return
+        if self._turn_said != turn or self._ended or not self._awaiting_confirm:
+            return
+        self._awaiting_confirm = False
+        self._heard(text)
+        await self._introduce()
 
     def _last_line(self) -> str:
         msgs = self._speech._context.get_messages() if self._speech else []
@@ -208,7 +235,8 @@ class SafetyGuard(FrameProcessor):
 
     async def _reask_later(self):
         try:
-            await asyncio.sleep(float(os.environ.get("REASK_AFTER_SECS", "5")))
+            wait = float(os.environ.get("REASK_AFTER_SECS", "2.5"))
+            await asyncio.sleep(max(wait, self._opening_ends - time.monotonic() + wait))
             if not self._awaiting_confirm or self._ended or self._bot_speaking or self._reasks >= 1:
                 return
             self._reasks += 1
@@ -229,6 +257,7 @@ class SafetyGuard(FrameProcessor):
             self._bot_stopped_at = time.monotonic()
         elif isinstance(frame, VADUserStartedSpeakingFrame):
             self._customer_talking = True
+            self._voice_started = time.monotonic()
         elif isinstance(frame, VADUserStoppedSpeakingFrame):
             self._customer_talking = False
             self._last_voice = time.monotonic()
@@ -241,6 +270,7 @@ class SafetyGuard(FrameProcessor):
                 logger.info("First customer transcription received")
             self._state.customer_spoke = True
             self._turn += 1
+            self._turn_said += 1
             self._nudges = 0
             if self._ended:
                 return  # the call is already closing; ignore anything else the customer says
@@ -261,7 +291,7 @@ class SafetyGuard(FrameProcessor):
                 self._language = "kn-IN"
             elif code.startswith(("hi", "mr")) or any("\u0900" <= c <= "\u097f" for c in frame.text):
                 self._language = devanagari_language(frame.text, code, self._language)
-            elif code.startswith("en"):
+            elif code.startswith("en") and is_english_turn(frame.text):
                 self._language = "en-IN"
             if self._language != before and self._language in _TTS_LANGUAGES and self._settings is not None:
                 # Speak the customer's language: Kannada text read with an English voice setting sounds wrong.
@@ -311,16 +341,22 @@ class SafetyGuard(FrameProcessor):
                 if not yes and self._unclear < 1 and again and is_unclear(frame.text):
                     self._unclear += 1  # a misheard "haan": ask once more and keep waiting, so the introduction still follows
                     again = personalise(again, get_persona(self._s.agent))
+                    self._heard(frame.text)
                     await self.push_frame(self._speech.frame(again, language=self._language) if self._speech else TTSSpeakFrame(again))
+                    return
+                if yes and self._voice_started < self._opening_ends - 0.3 and time.monotonic() - self._voice_started < 30:
+                    asyncio.get_running_loop().create_task(self._introduce_after_opening(self._turn_said, frame.text))
                     return
                 self._awaiting_confirm = False
                 if yes:
+                    self._heard(frame.text)
                     await self._introduce()
                     return
             elif not self._introduced:
                 # The first answer went to the model. If she still has not said who she is, a "yes" now gets the introduction, not a sales question.
                 self._answers += 1
                 if self._answers <= 2 and is_affirmative(frame.text, self._s.customer_name) and not self._has_introduced():
+                    self._heard(frame.text)
                     await self._introduce()
                     return
         await self.push_frame(frame, direction)
@@ -637,6 +673,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
         if opening_asks_identity(session.customer_name):
             # Answered, so make the line for "yes" now, while the opening is still being spoken and the customer is replying.
             speech_cache.per_call.add(session.call_id, "intro", intro_text(session, session.language), call_voice(session, settings), settings.sarvam_api_key)
+        guard.opening_started(len(clip.pcm) / 2 / clip.sample_rate if clip else 1.0 + len(line) / 14)  # about 14 characters a second when spoken live
         await task.queue_frames([speech.frame(line, clip=clip)])
 
         async def _no_speech_watch():

@@ -239,6 +239,18 @@ def _template_fits(template: str, language: str) -> bool:
     return not (latin and _ENGLISH_WORDS.search(template))
 
 
+_ROMAN_HINDI = re.compile(r"\b(?:haan|han|haa|ji|jee|hai|hain|hoon|nahi|nahin|kya|aap|mujhe|mera|mere|main|boliye|bolo|bataiye|batao|achha|accha|theek|thik|karo|karti|karta|raha|rahi|abhi|kal|aaj)\b", re.I)
+
+
+def is_english_turn(utterance: str) -> bool:
+    """A real English sentence, or a request for English. "Yes.", "Okay", "Google Meet" and "Haan haan karti hai" (which the recogniser
+    also labels English) are ordinary on a Hindi call and must not switch her voice and fixed lines to English."""
+    s = utterance.strip()
+    if re.search(r"\benglish\b", s, re.I):
+        return True
+    return len(s.split()) >= 3 and not _ROMAN_HINDI.search(s) and not re.fullmatch(r"[\d\s,.\-]+", s)
+
+
 # Small listening sounds. While Riya is talking these must not interrupt her or start a new turn.
 _BACKCHANNEL = re.compile(
     r"^(?:(?:hm+|mm+|mhm+|uh+|um+|ha+|haan|han|ji|oh|ok|okay|achha|accha|acha|right|yes|yeah|yep|sure|theek hai|thik hai|"
