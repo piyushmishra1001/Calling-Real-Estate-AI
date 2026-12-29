@@ -18,7 +18,7 @@ from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
-from pipecat.frames.frames import TTSUpdateSettingsFrame, BotStartedSpeakingFrame, BotStoppedSpeakingFrame, EndFrame, ErrorFrame, Frame, OutputAudioRawFrame, TranscriptionFrame, TTSSpeakFrame
+from pipecat.frames.frames import LLMMessagesAppendFrame, VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame, TTSUpdateSettingsFrame, BotStartedSpeakingFrame, BotStoppedSpeakingFrame, EndFrame, ErrorFrame, Frame, OutputAudioRawFrame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language
+from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language, is_unclear, reask_identity, spoken_company
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -79,6 +79,12 @@ def call_voice(session: CallSession, settings: Settings, language: str | None = 
     names = (spoken_names.first_name(session.customer_name),) if (model == navana_tts.NAVANA_MODEL and spoken_names.enabled()) else ()
     return Voice(model=model, speaker=speaker, language=language or session.language, pace=tts_pace(), sample_rate=PREPARE_SAMPLE_RATE,
                  names=tuple(n for n in names if n))
+
+
+# Put into the conversation when nobody has spoken for a few seconds. Never spoken, and never shown as the customer's words.
+SILENCE_NOTE = "[silence]"
+_SILENCE_PROMPT = (SILENCE_NOTE + " The customer has said nothing for a few seconds. Carry on yourself now, in the same language, in one short sentence that ends with one easy question. "
+                   "If you just asked a question, ask it again in simpler words. Do not mention the silence and do not start a new topic.")
 
 
 def opening_text(session: CallSession) -> str:
@@ -146,6 +152,59 @@ class SafetyGuard(FrameProcessor):
         self._reask_pending = False
         self._greeted_at = 0.0
         self._awaiting_confirm = opening_asks_identity(session.customer_name)  # the opening asked "am I speaking with X?"
+        self._introduced = not self._awaiting_confirm  # without a name the opening itself is the introduction
+        self._answers = 0
+        self._unclear = 0
+        self._customer_talking = False
+        self._last_voice = 0.0
+        self._turn = 0  # goes up whenever either side takes a turn, so a waiting nudge knows it is no longer needed
+        self._nudges = 0
+        self._nudge_task: asyncio.Task | None = None
+        self._bot_stopped_at = 0.0
+
+    def _last_line(self) -> str:
+        msgs = self._speech._context.get_messages() if self._speech else []
+        return next((m["content"] for m in reversed(msgs) if isinstance(m, dict) and m.get("role") == "assistant" and isinstance(m.get("content"), str)), "")
+
+    def _has_introduced(self) -> bool:
+        """True once she has said which company she is from, whether by the fixed line or in the model's own words."""
+        if not self._introduced and self._speech:
+            who = spoken_company(self._s.client_brand) or self._s.project_name
+            self._introduced = any(isinstance(m, dict) and m.get("role") == "assistant" and who.casefold() in str(m.get("content")).casefold()
+                                   for m in self._speech._context.get_messages())
+        return self._introduced
+
+    async def _introduce(self):
+        # Fixed line, spoken at once: no language-model wait between "yes" and Riya's introduction.
+        # Made while the phone rang, when possible, so it plays the instant the customer says "yes".
+        self._introduced = True
+        line = intro_text(self._s, self._language)
+        if self._speech:
+            clip = await speech_cache.per_call.take(self._s.call_id, "intro", line, wait=1.0)
+            await self.push_frame(self._speech.frame(line, language=self._language, clip=clip))
+        else:
+            await self.push_frame(TTSSpeakFrame(line))
+
+    def customer_quiet(self):
+        """Nobody has spoken for a moment after Riya finished. Called by the turn tracker, never while a tool is running."""
+        if self._awaiting_confirm or self._ended or self._state.end_reason or self._nudges >= 2 or not self._speech:
+            return
+        if self._nudge_task and not self._nudge_task.done():
+            return
+        self._nudge_task = asyncio.get_running_loop().create_task(self._nudge(self._turn))
+
+    async def _nudge(self, turn: int):
+        # After a question the customer gets time to think; after a plain statement they are waiting for her.
+        await asyncio.sleep(float(os.environ.get("NUDGE_AFTER_QUESTION_SECS", "3")) if self._last_line().rstrip().endswith("?") else 0)
+        while self._customer_talking or time.monotonic() - self._last_voice < 1.5:  # they are speaking, or their words are still being recognised
+            if self._turn != turn or self._ended:
+                return
+            await asyncio.sleep(0.1)
+        if self._turn != turn or self._ended or self._bot_speaking or self._state.end_reason:
+            return
+        self._nudges += 1
+        logger.info("Customer quiet: Riya carries on ({})", self._nudges)
+        await self.push_frame(LLMMessagesAppendFrame(messages=[{"role": "user", "content": _SILENCE_PROMPT}], run_llm=True))
 
     async def _reask_later(self):
         try:
@@ -162,8 +221,17 @@ class SafetyGuard(FrameProcessor):
         await super().process_frame(frame, direction)
         if isinstance(frame, BotStartedSpeakingFrame):
             self._bot_speaking = True
+            self._turn += 1
+            if self._last_voice > self._bot_stopped_at > 0:
+                logger.info("Reply gap: {:.1f}s after the customer stopped speaking", time.monotonic() - self._last_voice)
         elif isinstance(frame, BotStoppedSpeakingFrame):
             self._bot_speaking = False
+            self._bot_stopped_at = time.monotonic()
+        elif isinstance(frame, VADUserStartedSpeakingFrame):
+            self._customer_talking = True
+        elif isinstance(frame, VADUserStoppedSpeakingFrame):
+            self._customer_talking = False
+            self._last_voice = time.monotonic()
         if isinstance(frame, TranscriptionFrame) and frame.text.strip():
             if self._bot_speaking and not self._awaiting_confirm and is_backchannel(frame.text):
                 return  # "hmm" / "haa" while Riya is talking is listening, not a turn; she carries on
@@ -172,6 +240,8 @@ class SafetyGuard(FrameProcessor):
             if not self._state.customer_spoke:
                 logger.info("First customer transcription received")
             self._state.customer_spoke = True
+            self._turn += 1
+            self._nudges = 0
             if self._ended:
                 return  # the call is already closing; ignore anything else the customer says
             if self._hangup and is_machine(frame.text):
@@ -236,16 +306,22 @@ class SafetyGuard(FrameProcessor):
                     asyncio.get_running_loop().create_task(self._reask_later())
                 return
             if self._awaiting_confirm:
+                yes = is_affirmative(frame.text, self._s.customer_name)
+                again = reask_identity(self._language, self._s.customer_name)
+                if not yes and self._unclear < 1 and again and is_unclear(frame.text):
+                    self._unclear += 1  # a misheard "haan": ask once more and keep waiting, so the introduction still follows
+                    again = personalise(again, get_persona(self._s.agent))
+                    await self.push_frame(self._speech.frame(again, language=self._language) if self._speech else TTSSpeakFrame(again))
+                    return
                 self._awaiting_confirm = False
-                if is_affirmative(frame.text):
-                    # Fixed line, spoken at once: no language-model wait between "yes" and Riya's introduction.
-                    # Made while the phone rang, when possible, so it plays the instant the customer says "yes".
-                    line = intro_text(self._s, self._language)
-                    if self._speech:
-                        clip = await speech_cache.per_call.take(self._s.call_id, "intro", line, wait=1.0)
-                        await self.push_frame(self._speech.frame(line, language=self._language, clip=clip))
-                    else:
-                        await self.push_frame(TTSSpeakFrame(line))
+                if yes:
+                    await self._introduce()
+                    return
+            elif not self._introduced:
+                # The first answer went to the model. If she still has not said who she is, a "yes" now gets the introduction, not a sales question.
+                self._answers += 1
+                if self._answers <= 2 and is_affirmative(frame.text, self._s.customer_name) and not self._has_introduced():
+                    await self._introduce()
                     return
         await self.push_frame(frame, direction)
 
@@ -397,7 +473,7 @@ def build_transcript(messages: list[Any]) -> list[dict[str, str]]:
     for m in messages:
         role = m.get("role") if isinstance(m, dict) else None
         content = m.get("content") if isinstance(m, dict) else None
-        if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+        if role in ("user", "assistant") and isinstance(content, str) and content.strip() and not content.startswith(SILENCE_NOTE):
             out.append({"speaker": "customer" if role == "user" else "riya", "text": content.strip()})
     return out
 
@@ -494,9 +570,14 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
                 start=[MinWordsUserTurnStartStrategy(min_words=int(os.environ.get("INTERRUPT_MIN_WORDS", "4")), use_interim=False)],
                 stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=float(os.environ.get("USER_SPEECH_TIMEOUT", "0.45")))],
             ),
+            user_idle_timeout=float(os.environ.get("CUSTOMER_QUIET_SECS", "2")),
         ),
     )
     guard = SafetyGuard(session, state, events, speak_and_end, speech, hangup, settings)
+
+    @aggregators.user().event_handler("on_user_turn_idle")
+    async def _customer_quiet(_aggregator):
+        guard.customer_quiet()
 
     async def speak(text: str):
         await holder["task"].queue_frames([speech.frame(text, fixed=True)])
@@ -580,6 +661,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     try:
         await PipelineRunner(handle_sigint=False).run(task)
     finally:
+        if guard._nudge_task:
+            guard._nudge_task.cancel()
         for _k in ("t", "n"):
             if _k in watchdog:
                 watchdog[_k].cancel()

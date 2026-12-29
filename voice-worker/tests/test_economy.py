@@ -1,5 +1,5 @@
 import pytest
-from pipecat.frames.frames import LLMFullResponseStartFrame, LLMTextFrame
+from pipecat.frames.frames import LLMFullResponseEndFrame, LLMFullResponseStartFrame, LLMTextFrame
 
 from app.economy import SpeechBudget
 from app.metering import Usage, summarise
@@ -68,6 +68,8 @@ async def test_two_sentences_at_most_and_a_question_ends_the_turn():
     for t in ["Oh nice.", " We have 2 BHK.", " It is in Byculla.", " Want to visit?"]:
         await _run(b, t)
     assert "".join(b.out) == "Oh nice. We have 2 BHK."
+    await b.process_frame(LLMFullResponseEndFrame(), None)
+    assert "".join(b.out) == "Oh nice. We have 2 BHK. Want to visit?"  # the closing question is always asked
     b = Sink(1000)
     await b.process_frame(LLMFullResponseStartFrame(), None)
     for t in ["Got it.", " Do you want a visit?", " We also have gardens."]:

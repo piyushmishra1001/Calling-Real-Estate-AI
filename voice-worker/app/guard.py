@@ -153,7 +153,7 @@ def intro_after_confirmation(*, language: str, project: str, customer_name: str 
     nm = _clean_name(customer_name)
     first = nm.split(" ")[0] if nm else ""
     who, about = _from_clause(project, brand)
-    if template.strip():  # the partner's own words; plain replacement, never format(), so stray braces cannot break the call
+    if template.strip() and _template_fits(template, language):  # the partner's own words; plain replacement, never format(), so stray braces cannot break the call
         return template.replace("{name}", first or "there").replace("{company}", who).replace("{project}", about).strip()
     if language == "hi-IN":
         return f"धन्यवाद{' ' + first if first else ''}! मैं रिया, {who} से, आपकी {about} की इन्क्वायरी के बारे में बात करने के लिए कॉल कर रही हूँ। क्या अभी दो मिनट बात हो सकती है?"
@@ -166,7 +166,7 @@ def intro_after_confirmation(*, language: str, project: str, customer_name: str 
 
 _AFFIRM = re.compile(
     r"^(?:(?:yes|yeah|yep|yup|ya|haan|han|ha+|haa+|ji|jee|speaking|this is (?:he|she|him|her)|it'?s me|that'?s me|correct|right|sure|"
-    r"tell me|bataiye|bataiye ji|batao|hoon|bol raha|bol rahi|bolo|boliye|boliye ji|go ahead|hello|hi|hanji|haan ji|हाँ|हां|हा|हूँ|हूं|बताइए|बताइये|बताओ|जी|बोलिए|बोलिये|बोल रहा|बोल रही|हेलो|हैलो|जी हाँ|जी हां|सही|हो|होय|हॅलो|बोला|बोलतोय|बोलतेय|बोलत आहे|बरोबर)(?=[\s,.!?।-]|$)[\s,.!?।-]*)+"
+    r"tell me|bataiye|bataiye ji|batao|hoon|bol raha|bol rahi|bolo|boliye|boliye ji|go ahead|hello|hi|hanji|haan ji|हाँ|हां|हा|हूँ|हूं|बताइए|बताइये|बताओ|जी|बोलिए|बोलिये|बोल रहा|बोल रही|हेलो|हैलो|जी हाँ|जी हां|सही|हो|होय|हॅलो|बोला|बोलतोय|बोलतेय|बोलत आहे|बरोबर|ma'?am|madam|sir|मैम|मैडम|सर)(?=[\s,.!?।-]|$)[\s,.!?।-]*)+"
     r"(?:\s*(?:speaking|bol raha hoon|bol rahi hoon|बोल रहा हूँ|बोल रही हूँ))?[\s,.!?।-]*$", re.I)
 
 
@@ -193,9 +193,50 @@ def is_greeting_only(utterance: str) -> bool:
     return bool(s) and len(s) <= 20 and bool(_GREETING.match(s))
 
 
-def is_affirmative(utterance: str) -> bool:
+def is_affirmative(utterance: str, name: str | None = None) -> bool:
+    """A yes. With `name`, "Vinayak" or "haan, Vinayak bol raha hoon" counts too: they said who they are."""
     s = utterance.strip()
-    return bool(s) and len(s) <= 40 and bool(_AFFIRM.match(s))
+    if not s or len(s) > 40:
+        return False
+    if _AFFIRM.match(s):
+        return True
+    first = _clean_name(name).split(" ")[0] if _clean_name(name) else ""
+    if not first or not re.search(rf"\b{re.escape(first)}\b", s, re.I):
+        return False
+    rest = re.sub(rf"\b{re.escape(first)}\b", " ", s, flags=re.I).strip(" ,.!?।-")
+    rest = re.sub(r"\b(?:here|main|mai|i am|i'm|मैं|मी)\b", " ", rest, flags=re.I).strip(" ,.!?।-")
+    return not rest or bool(_AFFIRM.match(rest)) or bool(re.fullmatch(r"(?:bol raha hoon|bol rahi hoon|बोल रहा हूँ|बोल रही हूँ|बोलतोय|बोलतेय)", rest, re.I))
+
+
+# Words that carry a real answer to "am I speaking with X?", so the reply must reach the model instead of being treated as noise.
+_MEANS_SOMETHING = re.compile(
+    r"\b(no|nope|not|nahi|nahin|nai|na|who|whos|kaun|kon|busy|later|baad|baadme|wrong|driving|meeting|why|kyun|kyu|stop|bye|kaam|kal|tomorrow)\b|"
+    r"नहीं|नही|नाही|कौन|कोण|बाद|नंतर|बिज़ी|बिजी|व्यस्त|गलत|ग़लत|चुकीच|मीटिंग|क्यों|का[ंय]\b|कल|उद्या|\d", re.I)
+
+
+def is_unclear(utterance: str) -> bool:
+    """One or two words that neither confirm nor refuse, on the very first answer: almost always a misheard "haan"."""
+    s = utterance.strip()
+    return bool(s) and len(s.split()) <= 2 and "?" not in s and not _MEANS_SOMETHING.search(s)
+
+
+def reask_identity(language: str, name: str | None) -> str:
+    """Asked once when the first answer could not be made out. "" for languages without a checked wording (the model handles those)."""
+    first = _clean_name(name).split(" ")[0] if _clean_name(name) else ""
+    line = {"hi-IN": "माफ़ कीजिए, आवाज़ साफ़ नहीं आई। क्या आप {n} जी बोल रहे हैं?", "mr-IN": "माफ करा, आवाज नीट आला नाही. आपण {n} जी बोलत आहात का?",
+            "en-IN": "Sorry, I missed that. Am I speaking with {n}?"}.get(language, "")
+    return line.format(n=first) if first else ""
+
+
+_ENGLISH_WORDS = re.compile(r"\b(?:i'm|i am|the|this is|your|you|calling|good time)\b", re.I)
+
+
+def _template_fits(template: str, language: str) -> bool:
+    """The account owner writes one intro line. An English line must not be read out on a Hindi call, nor a Hindi one on an English call."""
+    latin = not re.search(r"[\u0900-\u0d7f]", template)
+    if language == "en-IN":
+        return latin
+    return not (latin and _ENGLISH_WORDS.search(template))
 
 
 # Small listening sounds. While Riya is talking these must not interrupt her or start a new turn.
