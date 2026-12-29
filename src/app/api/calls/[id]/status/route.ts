@@ -20,7 +20,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const cause = String(f.HangupCause ?? o.carrier_error ?? "").slice(0, 60);
   let state: "dialling" | "talking" | "done" | "not_answered" | "rejected" | "failed";
   if (call.status === "failed" || o.error === "carrier_refused") state = "failed";
-  else if (call.status === "in_progress") state = call.connected ? "talking" : "dialling";
+  else if (call.status === "initiated" || call.status === "ringing") state = "dialling"; // placed, not answered yet
+  else if (call.status === "in_progress") state = "talking"; // the voice session only starts once the phone is picked up
   else if (call.connected || call.status === "completed") state = "done";
   else if (/REJECT/i.test(cause)) state = "rejected";
   else state = "not_answered";
