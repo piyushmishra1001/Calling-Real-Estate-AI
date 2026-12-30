@@ -5,6 +5,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { CONSENT_TEXT, MAX_PER_IP_PER_HOUR, hashIp, validatePilotRequest } from "@/lib/pilot-request";
 
+// Channels a demo request can be credited to (from ?utm_source=). Anything else counts as "website".
+const SOURCES = new Set(["cold_email", "linkedin", "instagram", "youtube", "quora", "facebook", "google_business", "indiamart", "justdial", "blog"]);
+
 export type PilotState = { error?: string; done?: { name: string } } | undefined;
 
 export async function requestPilot(_: PilotState, form: FormData): Promise<PilotState> {
@@ -15,11 +18,14 @@ export async function requestPilot(_: PilotState, form: FormData): Promise<Pilot
   const check = validatePilotRequest({ name, phone: form.get("phone"), interest: form.get("interest") });
   if (!check.ok) return { error: check.error };
 
+  const rawSource = String(form.get("source") ?? "").trim().toLowerCase();
+  const source = SOURCES.has(rawSource) ? rawSource : "website";
+
   const h = await headers();
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
   const ipHash = hashIp(ip);
 
-  const line = `${check.value.name} · ${check.value.phone}${check.value.interest ? ` · ${check.value.interest}` : ""}`;
+  const line = `${check.value.name} · ${check.value.phone}${check.value.interest ? ` · ${check.value.interest}` : ""}${source !== "website" ? ` · via ${source}` : ""}`;
   const notify = process.env.NOTIFY_EMAIL;
   let saved = false;
   try {
@@ -30,7 +36,7 @@ export async function requestPilot(_: PilotState, form: FormData): Promise<Pilot
 
     const { error } = await admin.from("pilot_requests").insert({
       name: check.value.name, phone: check.value.phone, interest: check.value.interest,
-      source: "website", consent_text: CONSENT_TEXT, ip_hash: ipHash,
+      source, consent_text: CONSENT_TEXT, ip_hash: ipHash,
     });
     if (error) console.error("[pilot_requests] insert failed:", error.message);
     else saved = true;
