@@ -57,3 +57,18 @@ def test_everything_else_is_left_alone(line):
 def test_roman_hindi_and_brand_together():
     assert pronounce("Kal 3 baje ya 5 baje?", "en-IN") == "Kal teen baje ya paanch baje?"
     assert pronounce("CallWale AI का demo 3 बजे", "hi-IN") == "कॉल वाले ए आई का demo तीन बजे"
+
+
+@pytest.mark.parametrize("written,said", [
+    ("For today, I have दोपहर तीन बजे or शाम पाँच बजे. Which one works better for you?", "For today, I have 3 PM or 5 PM. Which one works better for you?"),
+    ("They'll confirm your Google Meet demo today at शाम पाँच बजे.", "They'll confirm your Google Meet demo today at 5 PM."),
+    ("Tomorrow at सुबह ग्यारह बजे then?", "Tomorrow at 11 AM then?"),
+    ("Is शाम साढ़े चार बजे fine?", "Is 4:30 PM fine?"), ("Is दोपहर डेढ़ बजे fine?", "Is 1:30 PM fine?"), ("Is दोपहर बारह बजे fine?", "Is 12 PM fine?"),
+])
+def test_an_english_sentence_gets_english_times(written, said):
+    assert pronounce(written, "en-IN") == said
+
+
+@pytest.mark.parametrize("line", ["जी, तो demo आज दोपहर तीन बजे या शाम पाँच बजे रख लें?", "शाम पाँच बजे", "Demo शाम पाँच बजे ठीक है?"])
+def test_a_hindi_sentence_keeps_hindi_times(line):
+    assert pronounce(line, "hi-IN") == line

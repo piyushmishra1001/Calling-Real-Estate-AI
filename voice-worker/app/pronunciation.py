@@ -64,8 +64,37 @@ def _clock(hour: str, minute: str | None, k: str) -> str | None:
     return f"{w[h]} बजकर {_MINUTES[k][m]} मिनट" if k == "hi" else f"{w[h]} वाजून {_MINUTES[k][m]} मिनिटांनी"
 
 
+_WORD_TO_HOUR = {w: h for k in ("hi", "mr") for h, w in enumerate(_HOURS[k]) if h} | {"पांच": 5, "छः": 6, "छे": 6}
+_PART_WORDS = "|".join(p for parts in _DAY_PART.values() for p in parts)
+_NATIVE_TIME = re.compile(rf"(?:({_PART_WORDS})\s+)?(साढ़े\s+|साडे\s*|सवा\s+|सव्वा\s+|पौने\s+|पावणे\s+)?(डेढ़|ढाई|दीड|अडीच|{'|'.join(sorted(_WORD_TO_HOUR, key=len, reverse=True))}|\d{{1,2}})\s*(?:बजे|वाजता)(?![\u0900-\u097F])")
+
+
+def _english_times(text: str) -> str:
+    """An English sentence with a Hindi time dropped in ("today at शाम पाँच बजे") is said in English: "today at 5 PM"."""
+    if not re.search(r"बजे|वाजता", text) or _DEVANAGARI.search(_NATIVE_TIME.sub("", text)) or len(re.findall(r"[A-Za-z]+", text)) < 2:
+        return text  # a real Hindi or Marathi sentence, or a mix the voice should read as written
+
+    def one(m: re.Match) -> str:
+        half = {"डेढ़": 1, "दीड": 1, "ढाई": 2, "अडीच": 2}
+        w, mod = m[3], (m[2] or "").strip()
+        h, mins = (half[w], 30) if w in half else (int(w) if w.isdigit() else _WORD_TO_HOUR[w], 0)
+        if not 1 <= h <= 12:
+            return m[0]
+        if mod in ("साढ़े", "साडे"):
+            mins = 30
+        elif mod in ("सवा", "सव्वा"):
+            mins = 15
+        elif mod:
+            h, mins = (h - 1 or 12), 45
+        part = next((i for parts in _DAY_PART.values() for i, p in enumerate(parts) if p == m[1]), None)
+        pm = (h == 12 or h < 8) if part is None else (h != 12 and h >= 7) if part == 3 else part != 0
+        return f"{h}{f':{mins}' if mins else ''} {'PM' if pm else 'AM'}"
+    return _NATIVE_TIME.sub(one, text)
+
+
 def say_times(text: str, language: str | None = None) -> str:
-    """"आज 3 बजे या 5 बजे" -> "आज तीन बजे या पाँच बजे"; "कल 11 AM" -> "कल सुबह ग्यारह बजे". English sentences are left alone."""
+    """"आज 3 बजे या 5 बजे" -> "आज तीन बजे या पाँच बजे"; "कल 11 AM" -> "कल सुबह ग्यारह बजे". English sentences keep "3 PM"."""
+    text = _english_times(text)
     if not any(c.isdigit() for c in text):
         return text
     text = _BAJE_ROMAN.sub(lambda m: (_HOURS["roman"][int(m[1]) % 12 or 12] + (m[2] or "")) if int(m[1]) <= 23 else m[0], text)
