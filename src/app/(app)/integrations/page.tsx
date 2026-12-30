@@ -51,7 +51,7 @@ export default async function IntegrationsPage() {
           <p className="mb-1 mt-3 text-sm text-slate-600">Read leads and finished calls back:</p>
           <Code>{`curl ${BASE}/api/v1/leads?limit=50 -H "Authorization: Bearer cw_live_YOUR_KEY"
 curl ${BASE}/api/v1/calls?since=2026-12-01 -H "Authorization: Bearer cw_live_YOUR_KEY"`}</Code>
-          <p className="mt-3 text-sm text-slate-600">No developer? Upload a CSV on the <a className="font-medium text-[var(--brand)] underline" href="/run">Start calling</a> page. Zapier, Make and n8n work with the same API.</p>
+          <p className="mt-3 text-sm text-slate-600">No developer? Upload a CSV on the <a className="font-medium text-[var(--brand)]" href="/run">Start calling</a> page. Zapier, Make and n8n work with the same API.</p>
         </Card>
 
         <Card title="3 · Get call results in your CRM (webhooks)"><WebhookForm events={WEBHOOK_EVENTS} />

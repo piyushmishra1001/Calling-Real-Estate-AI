@@ -19,7 +19,7 @@ export default async function PortalLead({ params }: { params: Promise<{ id: str
     : "AI call";
   return (
     <>
-      <PageHeader title={lead.name} subtitle={`${lead.phone ?? ""}${lead.email ? " · " + lead.email : ""}`} actions={<Link href="/portal" className="text-sm underline">Back</Link>} />
+      <PageHeader title={lead.name} subtitle={`${lead.phone ?? ""}${lead.email ? " · " + lead.email : ""}`} actions={<Link href="/portal" className="text-sm">Back</Link>} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Lead">
           <dl className="space-y-2 text-sm">

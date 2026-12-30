@@ -236,6 +236,9 @@ html.vl-lock{overflow:hidden}
 .demo-sub{color:#52605A;margin-bottom:24px}
 .demo-x{position:absolute;right:16px;top:16px;width:40px;height:40px;border-radius:50%;border:0;background:#F2F0E7;color:#13211C;font-size:20px;cursor:pointer;display:grid;place-items:center}.demo-x:hover{background:#E6E5DC}
 
+/* never underline a link or button, on hover either */
+.vl a,.vl a:hover,.vl a:focus-visible,.demo-panel a,.demo-panel a:hover{text-decoration:none}
+
 /* forms (pop-up) */
 .vl .pform,.demo-panel .pform{display:grid;gap:18px}
 .demo-panel .row{display:grid;gap:8px}.demo-panel label{font-size:14px;font-weight:600}.demo-panel .opt{font-weight:400;color:#52605A;margin-left:4px}
@@ -254,7 +257,7 @@ html.vl-lock{overflow:hidden}
 .demo-panel .next{display:grid;gap:10px;margin:6px 0 10px;padding-left:22px;list-style:decimal;color:#52605A}
 
 .demo-panel .row.two{grid-template-columns:1fr 1fr;gap:12px}.demo-panel .row.two>div{display:grid;gap:8px;min-width:0}
-.demo-panel .demo-switch{margin-top:14px;font-size:14px;color:#52605A;text-align:center}.demo-panel .demo-switch button{background:none;border:0;padding:0;font:inherit;font-weight:600;color:#0F5C45;text-decoration:underline;cursor:pointer}
+.demo-panel .demo-switch{margin-top:14px;font-size:14px;color:#52605A;text-align:center}.demo-panel .demo-switch button{background:none;border:0;padding:0;font:inherit;font-weight:600;color:#0F5C45;text-decoration:none;cursor:pointer;padding:2px 6px;margin:-2px -2px;border-radius:6px}.demo-panel .demo-switch button:hover{background:#E4F2EB}
 .demo-panel .callnow-line{font-size:16px;color:#13211C}
 
 /* sticky mobile button */
@@ -304,7 +307,7 @@ html.vl-lock{overflow:hidden}
 .vl .ind-card h3{font-size:18px}.vl .ind-card p{color:var(--muted);font-size:15px;flex:1}
 .vl .ind-card .more{font-weight:600;font-size:14px;color:var(--brand);align-self:flex-start}
 .vl .ind-more{margin-top:28px;text-align:center;color:var(--muted)}
-.vl .ind-more a,.vl .ind-more button{font:inherit;font-weight:600;color:var(--brand);background:none;border:0;cursor:pointer;text-decoration:underline;padding:0}
+.vl .ind-more a,.vl .ind-more button{font:inherit;font-weight:600;color:var(--brand);background:none;border:0;cursor:pointer;text-decoration:none;padding:2px 6px;border-radius:6px}.vl .ind-more a:hover,.vl .ind-more button:hover{background:var(--brand-soft)}
 /* agent voice samples */
 .vl .hear{margin-top:12px}.vl .hear audio{width:100%;height:36px}
 
@@ -404,7 +407,7 @@ html.vl-lock{overflow:hidden}
 .vl .mp-av{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#241800;font:600 16px var(--display);flex:none}
 .vl .mp-agents span:last-child{display:grid}.vl .mp-agents small{font-size:12.5px;color:var(--night-muted)}
 .vl .mp-cta{margin-top:auto;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;color:var(--brand);text-decoration:none;padding:10px 0}
-.vl .mp-cta:hover{text-decoration:underline}.vl .mega-prev.dark .mp-cta{color:var(--gold)}
+.vl .mp-cta:hover{text-decoration:none;opacity:.8}.vl .mega-prev.dark .mp-cta{color:var(--gold)}
 .vl .mobile-menu .mm-trig{display:flex;justify-content:space-between;align-items:center;width:100%;font:500 16px var(--text);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:14px 4px;cursor:pointer}
 @media(max-width:940px){.vl .mega{display:none}}
 

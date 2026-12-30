@@ -14,7 +14,7 @@ export default async function CampaignsPage() {
     <>
       <PageHeader title="AI calling" subtitle="Each round is a group of leads that Riya calls for one project." actions={<Link href="/campaigns/new" className={btn}>Start a calling round</Link>} />
       <Card>
-        {(campaigns ?? []).length === 0 ? <Empty>No calling rounds yet. <Link href="/campaigns/new" className="font-medium text-[var(--brand)] underline">Click here to start your first one</Link>.</Empty> : (
+        {(campaigns ?? []).length === 0 ? <Empty>No calling rounds yet. <Link href="/campaigns/new" className="font-medium text-[var(--brand)]">Click here to start your first one</Link>.</Empty> : (
           <table className="stack w-full text-sm">
             <thead><tr className="text-left text-xs text-slate-500"><th className="pb-2">Round</th><th>Project</th><th>Status</th><th>Started</th></tr></thead>
             <tbody>

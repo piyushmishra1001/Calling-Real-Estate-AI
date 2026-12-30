@@ -111,7 +111,9 @@ main table :is(th, td).text-right { text-align: right; font-variant-numeric: tab
 main table :is(th, td).text-center { text-align: center; }
 
 /* Links inside content */
-main a:not([class*="rounded"]):hover { text-decoration: underline; text-underline-offset: 3px; }
+/* No underlines anywhere: a link or clickable block highlights on hover instead. */
+main a { text-decoration: none; }
+main a:not([class*="rounded"]):not([class*="btn"]):hover { background-color: var(--surface-sunken); border-radius: 6px; }
 
 /* Phones: tables with class "stack" become one card per row. Each cell shows its column name from data-label. */
 @media (max-width: 640px) {

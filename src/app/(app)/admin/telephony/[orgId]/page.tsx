@@ -26,7 +26,7 @@ export default async function ClientLinePage({ params }: { params: Promise<{ org
   const projects = (assigns ?? []).filter((a) => approved.has(a.project_id)).map((a) => ({ id: a.project_id as string, name: String((Array.isArray(a.projects) ? a.projects[0] : a.projects)?.name ?? "Project") }));
   return (
     <>
-      <PageHeader title={org.name} subtitle="Phone line. Credentials are encrypted and can never be read back." actions={<Link className="text-sm underline" href="/admin/telephony">← All clients</Link>} />
+      <PageHeader title={org.name} subtitle="Phone line. Credentials are encrypted and can never be read back." actions={<Link className="text-sm" href="/admin/telephony">← All clients</Link>} />
       <div className="space-y-3">
         <Card title="Line">
           <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">

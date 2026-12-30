@@ -6,7 +6,7 @@ import { CallProgress } from "./call-progress";
 
 /** Turns any web address in a message into a plain "Click here" link. */
 function Linked({ text }: { text: string }) {
-  return <>{text.split(/(https?:\/\/\S+)/g).map((part, i) => /^https?:\/\//.test(part) ? <a key={i} href={part} className="font-semibold underline">Click here</a> : part)}</>;
+  return <>{text.split(/(https?:\/\/\S+)/g).map((part, i) => /^https?:\/\//.test(part) ? <a key={i} href={part} className="font-semibold">Click here</a> : part)}</>;
 }
 
 type State = { error?: string; message?: string; callId?: string } | undefined;

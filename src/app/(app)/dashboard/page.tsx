@@ -142,7 +142,7 @@ async function UsageCounters() {
       <Stat label="Verified billable minutes" value={u.billableMinutes.toFixed(2)} hint="Duration only, never per task" />
       <Stat label="Awaiting carrier verification" value={num(u.unverifiedConnected)} hint="Connected calls" />
     </div>
-    <p className="mt-3 text-xs text-[var(--text-body)]">Practice time is recorded session time, not a reconciled provider invoice. <Link href="/usage" className="underline">View usage and billing</Link>.</p>
+    <p className="mt-3 text-xs text-[var(--text-body)]">Practice time is recorded session time, not a reconciled provider invoice. <Link href="/usage" className="">View usage and billing</Link>.</p>
   </Card></div>;
 }
 
@@ -226,12 +226,12 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
           {limit > 0 ? (
             <>
               <div className="mb-2 text-sm text-[var(--text-body)]">{used.toFixed(1)} of {num(limit)} recorded minutes, {Math.max(limit - used, 0).toFixed(1)} remaining under current limit</div>
-              <p className="mb-2 text-xs text-[var(--text-body)]">Includes practice sessions. See <Link href="/usage" className="underline">Usage and billing</Link> for separate practice and carrier-verified usage. The existing quota rule is not yet reconciled.</p><div className="h-2 overflow-hidden rounded-full bg-[var(--v-sunken)]"><div className="h-full bg-[var(--brand)]" style={{ width: `${Math.min((used / limit) * 100, 100)}%` }} /></div>
+              <p className="mb-2 text-xs text-[var(--text-body)]">Includes practice sessions. See <Link href="/usage" className="">Usage and billing</Link> for separate practice and carrier-verified usage. The existing quota rule is not yet reconciled.</p><div className="h-2 overflow-hidden rounded-full bg-[var(--v-sunken)]"><div className="h-full bg-[var(--brand)]" style={{ width: `${Math.min((used / limit) * 100, 100)}%` }} /></div>
             </>
           ) : <p className="text-sm text-[var(--text-body)]">Your plan does not include AI calling minutes yet.</p>}
         </Card>}
         <Card title="Your team">
-          {(employees ?? []).length === 0 ? <Empty>No team members yet. <Link href="/team" className="font-medium text-[var(--brand)] underline">Add your team</Link>.</Empty> : (
+          {(employees ?? []).length === 0 ? <Empty>No team members yet. <Link href="/team" className="font-medium text-[var(--brand)]">Add your team</Link>.</Empty> : (
             <table className="stack w-full text-sm">
               <thead><tr className="text-left text-xs text-slate-500"><th className="pb-2">Team member</th><th>Role</th><th>Leads</th><th>Interested</th></tr></thead>
               <tbody>
@@ -243,7 +243,7 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
           )}
         </Card>
         {calling && <Card title="Recent calling rounds" action={<Link href="/campaigns" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
-          {(campaigns ?? []).length === 0 ? <Empty>No calling rounds yet. <Link href="/campaigns/new" className="font-medium text-[var(--brand)] underline">Click here to start one</Link>.</Empty> : (
+          {(campaigns ?? []).length === 0 ? <Empty>No calling rounds yet. <Link href="/campaigns/new" className="font-medium text-[var(--brand)]">Click here to start one</Link>.</Empty> : (
             <ul className="divide-y divide-slate-100 text-sm">
               {campaigns!.map((c) => <li key={c.id} className="flex items-center justify-between py-2"><Link href={`/campaigns/${c.id}`} className="font-medium text-[var(--brand)]">{c.name}</Link><Badge>{words(c.status)}</Badge></li>)}
             </ul>

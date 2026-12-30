@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         ]}
       />
       <div className="mt-4 text-center text-sm">
-        <Link href="/forgot-password" className="text-indigo-600 hover:underline">Forgot your password?</Link>
+        <Link href="/forgot-password" className="text-indigo-600">Forgot your password?</Link>
       </div>
     </>
   );

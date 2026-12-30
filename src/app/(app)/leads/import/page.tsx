@@ -15,7 +15,7 @@ export default async function ImportPage() {
     <>
       <PageHeader title="Import leads" subtitle="Upload an Excel (.xlsx) or CSV file of existing enquiries for one project." />
       {(projects ?? []).length === 0 ? (
-        <Notice>You need a project before you can add leads. <Link href="/projects" className="font-semibold underline">Click here to add a project</Link>.</Notice>
+        <Notice>You need a project before you can add leads. <Link href="/projects" className="font-semibold">Click here to add a project</Link>.</Notice>
       ) : (
         <ImportForm projects={projects!} employees={(employees ?? []).map((e) => ({ id: e.id, name: e.full_name ?? e.email ?? e.id }))} />
       )}

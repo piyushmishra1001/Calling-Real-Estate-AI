@@ -91,7 +91,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <button className={btnGhost}>Search</button>
       </form>
       <Card>
-        {(leads ?? []).length === 0 ? <Empty>No leads here yet. <Link href="/leads/new" className="font-medium text-[var(--brand)] underline">Click here to add one</Link>, or <Link href="/leads/import" className="font-medium text-[var(--brand)] underline">click here to upload a list</Link>.</Empty> : (
+        {(leads ?? []).length === 0 ? <Empty>No leads here yet. <Link href="/leads/new" className="font-medium text-[var(--brand)]">Click here to add one</Link>, or <Link href="/leads/import" className="font-medium text-[var(--brand)]">click here to upload a list</Link>.</Empty> : (
           <form action={bulkAssign}>
           {isAdmin && (
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">

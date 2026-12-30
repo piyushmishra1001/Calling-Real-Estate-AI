@@ -79,7 +79,7 @@ export default async function TrainingPage({ params }: { params: Promise<{ id: s
           </ActionForm>
         </Card>
         <Card title="Try it">
-          <p className="text-sm text-[var(--text-body)]">After saving, <Link href="/leads" className="font-medium text-[var(--brand)] underline">click here to open your leads</Link> and start a practice call on a lead of this project. Training applies to the next call.</p>
+          <p className="text-sm text-[var(--text-body)]">After saving, <Link href="/leads" className="font-medium text-[var(--brand)]">click here to open your leads</Link> and start a practice call on a lead of this project. Training applies to the next call.</p>
           {t && <form action={resetTraining} className="mt-4"><input type="hidden" name="project_id" value={id} /><button className={btnGhost}>Reset to standard training</button></form>}
         </Card>
       </div>

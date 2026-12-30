@@ -18,7 +18,7 @@ export default async function PilotRequestsPage() {
             {data!.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div><div className="font-medium">{r.name}</div><div className="text-xs text-[var(--text-body)]">{PILOT_INTERESTS.find((i) => i.value === r.interest)?.label ?? "Did not say what they do"} · {dt(r.created_at)}</div></div>
-                <a href={`tel:${r.phone}`} className="min-h-11 content-center font-medium text-[var(--brand)] underline">{r.phone}</a>
+                <a href={`tel:${r.phone}`} className="min-h-11 content-center font-medium text-[var(--brand)]">{r.phone}</a>
               </li>
             ))}
           </ul>

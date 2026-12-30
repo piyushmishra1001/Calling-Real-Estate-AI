@@ -20,7 +20,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ id: s
   const { data: versions } = await supabase.from("project_kb_versions").select("id, version, status, source_document, extracted_at").eq("project_id", id).order("version", { ascending: false }).limit(20);
   return (
     <>
-      <PageHeader title={project.name} subtitle="Train your agent using a PDF. No AI tokens are used to extract text." actions={<Link href={session.role==="super_admin"?`/admin/projects/${id}`:"/projects"} className="text-sm underline">Back to product</Link>} />
+      <PageHeader title={project.name} subtitle="Train your agent using a PDF. No AI tokens are used to extract text." actions={<Link href={session.role==="super_admin"?`/admin/projects/${id}`:"/projects"} className="text-sm">Back to product</Link>} />
       <div className="max-w-2xl space-y-8">
         {project.category?.startsWith("industry:") ? <ProductDocumentUploader projectId={id}/> : <BrochureUploader projectId={id} leadCount={count ?? 0} adminMode={session.role==="super_admin"}/>}
         {(versions ?? []).length > 0 && (

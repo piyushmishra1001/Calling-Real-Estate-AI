@@ -57,7 +57,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
       <PageHeader
         title="Usage and billing"
         subtitle={isAdmin ? `${r.label}. Our costs, across all clients. Every answered call is billed to clients in 30-second steps; practice calls too.` : `${r.label}. You are billed for every answered call, in 30-second steps at your rate, including practice calls.`}
-        actions={<div className="flex gap-3 text-sm"><a className="underline" href={`/usage?m=${r.prev}`}>Earlier month</a><a className="underline" href={`/usage?m=${r.next}`}>Later month</a></div>}
+        actions={<div className="flex gap-3 text-sm"><a className="font-medium" href={`/usage?m=${r.prev}`}>Earlier month</a><a className="font-medium" href={`/usage?m=${r.next}`}>Later month</a></div>}
       />
       {!isAdmin && !billed.rate && <div className="mb-3"><Notice tone="amber">No per-minute rate is set on your account, so this month&rsquo;s calls were used but not charged. Ask your account manager to set the rate; it applies to calls from then on.</Notice></div>}
       {isAdmin && (platform ? <div className="mb-3"><PlatformOverview d={platform} label={r.label} /></div> : <Notice tone="amber">Totals are unavailable or incomplete this month. Do not use them for billing.</Notice>)}

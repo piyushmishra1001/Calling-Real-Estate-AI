@@ -65,7 +65,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         subtitle={`${lead.phone} · ${proj?.name ?? ""}`}
         actions={<div className="flex flex-wrap items-center gap-2"><Badge tone={LEAD_TONE[lead.status] ?? "slate"}>{sw(lead.status)}</Badge><Link href="/leads" className={btnGhost}>Back</Link>{s.role === "partner_admin" && <DeleteButton action={deleteLead} id={lead.id} label="Delete lead" confirm={`Delete ${lead.name}? This cannot be undone.`} />}</div>}
       />
-      {pageError && <div className="mb-4"><Notice tone="amber">{pageError}</Notice><Link href={`/leads/${id}`} className="mt-2 inline-block text-sm underline">Dismiss previous call error</Link></div>}
+      {pageError && <div className="mb-4"><Notice tone="amber">{pageError}</Notice><Link href={`/leads/${id}`} className="mt-2 inline-block text-sm">Dismiss previous call error</Link></div>}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="About this lead">

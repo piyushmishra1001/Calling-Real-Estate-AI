@@ -32,7 +32,7 @@ export default async function TelephonyPage() {
                     <td className="px-4 py-2">{l ? CARRIER[l.provider] ?? l.provider : <span className="text-slate-400">Not set</span>}</td>
                     <td className="px-4 py-2 tabular-nums">{l?.caller_id ?? "—"}</td>
                     <td className="px-4 py-2"><Badge tone={l?.kyc_status === "verified" ? "green" : l ? "amber" : "slate"}>{l ? l.kyc_status : "No line"}</Badge></td>
-                    <td className="px-4 py-2 text-right"><Link className="font-medium text-[var(--brand)] underline" href={`/admin/telephony/${o.id}`}>{l ? "Open" : "Set up"}</Link></td>
+                    <td className="px-4 py-2 text-right"><Link className="font-medium text-[var(--brand)]" href={`/admin/telephony/${o.id}`}>{l ? "Open" : "Set up"}</Link></td>
                   </tr>
                 );
               })}

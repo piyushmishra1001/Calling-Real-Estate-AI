@@ -112,7 +112,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
             <div className="flex gap-2"><button className={btn} disabled={addBusy}>{addBusy ? "Adding…" : "Add project"}</button>{list.length > 0 && <button type="button" className={btnGhost} onClick={() => setAdding(false)}>Cancel</button>}</div>
           </form>
         )}
-        {brochureFor && <div className="mt-3"><Notice tone="blue">Real estate projects need a brochure so the agent only states real facts. <Link className="font-medium underline" href={`/projects/${brochureFor}/brochure`}>Upload the brochure</Link>, then come back here.</Notice></div>}
+        {brochureFor && <div className="mt-3"><Notice tone="blue">Real estate projects need a brochure so the agent only states real facts. <Link className="font-medium" href={`/projects/${brochureFor}/brochure`}>Upload the brochure</Link>, then come back here.</Notice></div>}
       </Step>
 
       <Step n={2} title="Add your leads">
@@ -121,7 +121,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
             <p className="text-sm text-slate-600"><strong>{p.leads.toLocaleString("en-IN")}</strong> leads in this project, <strong>{p.callable.toLocaleString("en-IN")}</strong> ready to call{p.noConsent > 0 ? <> · {p.noConsent} marked do-not-call</> : null}.</p>
             <div><span className={label}>Upload a file</span>
               <FileDrop id="csvf" fileName={fileName} onFile={onFile} hint="Excel (.xlsx) or CSV, up to 5,000 rows" />
-              <p className="mt-2 text-xs text-slate-500">Any file with a name and a phone number works; you can match the columns after choosing it. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="underline" href="/integrations">Integrations</Link>.</p></div>
+              <p className="mt-2 text-xs text-slate-500">Any file with a name and a phone number works; you can match the columns after choosing it. Add a Consent column (yes/granted) for people who agreed to be called. Up to 5,000 rows. Using another CRM? See <Link className="font-medium" href="/integrations">Integrations</Link>.</p></div>
             <ColumnMatch raw={raw} onChange={onMatched} industry={pIndustry} />
             {preview && !preview.fatal && <Notice tone="blue">{fileName}: {preview.summary.valid} look valid, {preview.summary.rejected} rejected, {preview.summary.consentUnknown} without a consent note.</Notice>}
             {preview?.fatal && <Notice tone="red">{preview.fatal}</Notice>}
@@ -143,7 +143,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-500">Fine-tune the greeting and language on the project's <Link className="underline" href={p ? `/projects/${p.id}/training` : "/projects"}>training page</Link>.</p>
+          <p className="mt-2 text-xs text-slate-500">Fine-tune the greeting and language on the project's <Link className="font-medium" href={p ? `/projects/${p.id}/training` : "/projects"}>training page</Link>.</p>
         </Step>
         <Step n={4} title="Start calling">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -155,7 +155,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
           <p className="mt-2 text-xs text-slate-500">Times are IST, always within 9 am to 9 pm. The round runs in the chosen language; the agent follows the customer if they switch.</p>
           {state?.blockers && <div className="mt-3"><Notice tone="red"><div className="font-medium">Calling could not start:</div><ul className="list-disc pl-5">{state.blockers.map((b) => <li key={b}>{b}</li>)}</ul></Notice></div>}
           {state?.error && <div className="mt-3"><Notice tone="red">{state.error}</Notice></div>}
-          {state?.queued !== undefined && state.campaignId && <div className="mt-3"><Notice tone="green">{state.queued} leads queued. <Link className="font-medium underline" href={`/campaigns/${state.campaignId}`}>Watch progress</Link></Notice></div>}
+          {state?.queued !== undefined && state.campaignId && <div className="mt-3"><Notice tone="green">{state.queued} leads queued. <Link className="font-medium" href={`/campaigns/${state.campaignId}`}>Watch progress</Link></Notice></div>}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button className={btn} disabled={pending || !canCall}>{pending ? "Starting…" : "Start calling"}</button>
             {!canCall && <span className="text-sm text-slate-500">{p ? "Add leads to enable this." : "Choose a project first."}</span>}

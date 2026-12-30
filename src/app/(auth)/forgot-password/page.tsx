@@ -12,7 +12,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
       {sp.error === "expired-link" && <div className="mb-4"><Notice>That link has expired or was already used. Request a new one.</Notice></div>}
       <AuthForm action={requestPasswordReset} submit="Send reset link" fields={[{ name: "email", label: "Email", type: "email", autoComplete: "email" }]} />
       <div className="mt-4 text-center text-sm">
-        <Link href="/login" className="text-indigo-600 hover:underline">Back to sign in</Link>
+        <Link href="/login" className="text-indigo-600">Back to sign in</Link>
       </div>
     </>
   );
