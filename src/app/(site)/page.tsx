@@ -8,7 +8,7 @@ import { HowSteps } from "@/components/landing/HowSteps";
 import { UseCases } from "@/components/landing/UseCases";
 import { DemoCall } from "@/components/landing/DemoCall";
 import { VoicePlayer } from "@/components/landing/VoicePlayer";
-import { BookDemo } from "@/components/site/DemoProvider";
+import { BookDemo, CallMe } from "@/components/site/DemoProvider";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Mark } from "@/components/site/Mark";
 import { BRAND, CONTACT_EMAIL, DESCRIPTION, INSTAGRAM_URL, SITE_URL, THREADS_URL } from "@/components/site/config";
@@ -67,7 +67,7 @@ export default function Home() {
           <p className="status-pill"><span className="status-dot" /> AI voice agents for Indian businesses</p>
           <h1>Call every lead while they are <em>still interested.</em></h1>
           <p className="lead">CallWale AI&rsquo;s voice agents call your enquiries in 13 languages, answer from facts you approve, and hand warm leads to your team.</p>
-          <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><a className="btn btn-line btn-lg" href="#how">See how it works</a></div>
+          <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><CallMe className="btn btn-line btn-lg" where="hero-call"><i className="ri-phone-line" aria-hidden="true" /> Get a call in 60 seconds</CallMe></div>
           <ul className="ticks"><li>13 languages</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
         </div>
         <div id="product" className="hero-demo"><DemoCall /><p className="sim-note">An example conversation with made-up names.</p></div>
