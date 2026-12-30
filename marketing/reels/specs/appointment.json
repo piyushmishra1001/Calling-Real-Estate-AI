@@ -1,0 +1,48 @@
+{
+ "headline": [
+  "Appointment booked,",
+  "without a receptionist."
+ ],
+ "agent": "Riya",
+ "outro": [
+  "Every booking,",
+  "with a reminder call."
+ ],
+ "turns": [
+  {
+   "role": "agent",
+   "text": "Hello, this is Riya, an AI assistant from SmileCare Dental Clinic. You asked for a check-up appointment. Shall I find you a slot?",
+   "wav": "appointment-1"
+  },
+  {
+   "role": "customer",
+   "text": "Yes please. Do you have anything tomorrow?",
+   "wav": "appointment-2"
+  },
+  {
+   "role": "agent",
+   "text": "Tomorrow we have eleven in the morning, or four in the evening. Which one suits you?",
+   "wav": "appointment-3"
+  },
+  {
+   "role": "customer",
+   "text": "Four in the evening.",
+   "wav": "appointment-4"
+  },
+  {
+   "role": "agent",
+   "text": "Done. I've requested four pm tomorrow. The clinic will confirm, and I'll call to remind you an hour before.",
+   "wav": "appointment-5"
+  },
+  {
+   "role": "customer",
+   "text": "Great, thank you.",
+   "wav": "appointment-6"
+  },
+  {
+   "role": "agent",
+   "text": "You're welcome. See you tomorrow!",
+   "wav": "appointment-7"
+  }
+ ]
+}

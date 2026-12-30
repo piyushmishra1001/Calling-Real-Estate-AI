@@ -1,0 +1,58 @@
+{
+ "headline": [
+  "Loan enquiry,",
+  "qualified in two minutes."
+ ],
+ "agent": "Arjun",
+ "outro": [
+  "Every applicant,",
+  "called while it's hot."
+ ],
+ "turns": [
+  {
+   "role": "agent",
+   "text": "नमस्ते, मैं अर्जुन हूँ, क्विकफिन की AI असिस्टेंट। आपने पर्सनल लोन के बारे में पूछा था। क्या दो मिनट बात कर सकते हैं?",
+   "wav": "loan-1"
+  },
+  {
+   "role": "customer",
+   "text": "हाँ, बताइए।",
+   "wav": "loan-2"
+  },
+  {
+   "role": "agent",
+   "text": "आपको कितनी रकम का लोन चाहिए?",
+   "wav": "loan-3"
+  },
+  {
+   "role": "customer",
+   "text": "लगभग तीन लाख।",
+   "wav": "loan-4"
+  },
+  {
+   "role": "agent",
+   "text": "ठीक है। आप नौकरी करती हैं या अपना काम?",
+   "wav": "loan-5"
+  },
+  {
+   "role": "customer",
+   "text": "नौकरी, एक आईटी कंपनी में।",
+   "wav": "loan-6"
+  },
+  {
+   "role": "agent",
+   "text": "और आपकी महीने की सैलरी लगभग कितनी है?",
+   "wav": "loan-7"
+  },
+  {
+   "role": "customer",
+   "text": "पचास हज़ार के आसपास।",
+   "wav": "loan-8"
+  },
+  {
+   "role": "agent",
+   "text": "धन्यवाद। आपकी जानकारी हमारे लोन सलाहकार को भेज दी है। वे आज ही आपको कॉल करेंगे।",
+   "wav": "loan-9"
+  }
+ ]
+}

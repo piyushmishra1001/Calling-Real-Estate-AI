@@ -1,0 +1,58 @@
+{
+ "headline": [
+  "Property enquiry,",
+  "turned into a site visit."
+ ],
+ "agent": "Meera",
+ "outro": [
+  "Every buyer,",
+  "called in minutes."
+ ],
+ "turns": [
+  {
+   "role": "agent",
+   "text": "Hi, this is Meera, an AI assistant calling from Green Valley Homes. You enquired about our two-bedroom apartments. Is now a good time?",
+   "wav": "realestate-1"
+  },
+  {
+   "role": "customer",
+   "text": "Yes, go ahead.",
+   "wav": "realestate-2"
+  },
+  {
+   "role": "agent",
+   "text": "Are you buying for yourself, or as an investment?",
+   "wav": "realestate-3"
+  },
+  {
+   "role": "customer",
+   "text": "For my family. We want to move in next year.",
+   "wav": "realestate-4"
+  },
+  {
+   "role": "agent",
+   "text": "Got it. And what budget are you looking at?",
+   "wav": "realestate-5"
+  },
+  {
+   "role": "customer",
+   "text": "Around eighty lakhs.",
+   "wav": "realestate-6"
+  },
+  {
+   "role": "agent",
+   "text": "We have two-bedroom homes in that range. Would you like to visit the site this Saturday or Sunday?",
+   "wav": "realestate-7"
+  },
+  {
+   "role": "customer",
+   "text": "Sunday morning works.",
+   "wav": "realestate-8"
+  },
+  {
+   "role": "agent",
+   "text": "Perfect. I've requested a site visit for Sunday morning. Our team will call you to confirm the time.",
+   "wav": "realestate-9"
+  }
+ ]
+}

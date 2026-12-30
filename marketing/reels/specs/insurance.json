@@ -1,0 +1,48 @@
+{
+ "headline": [
+  "Insurance renewal,",
+  "called before it lapses."
+ ],
+ "agent": "Riya",
+ "outro": [
+  "Every renewal,",
+  "called on time."
+ ],
+ "turns": [
+  {
+   "role": "agent",
+   "text": "नमस्ते, मैं रिया हूँ, शील्ड इंश्योरेंस की AI असिस्टेंट। क्या मेरी बात अमित जी से हो रही है?",
+   "wav": "insurance-1"
+  },
+  {
+   "role": "customer",
+   "text": "हाँ, बोलिए।",
+   "wav": "insurance-2"
+  },
+  {
+   "role": "agent",
+   "text": "आपकी कार इंश्योरेंस पॉलिसी अगले हफ्ते खत्म हो रही है। क्या आप इसे रिन्यू करना चाहेंगे?",
+   "wav": "insurance-3"
+  },
+  {
+   "role": "customer",
+   "text": "हाँ, पर इस बार प्रीमियम कितना होगा?",
+   "wav": "insurance-4"
+  },
+  {
+   "role": "agent",
+   "text": "आपकी पॉलिसी के हिसाब से सही रकम हमारे सलाहकार बताएंगे। क्या मैं आज शाम पाँच बजे उनसे कॉल करवा दूँ?",
+   "wav": "insurance-5"
+  },
+  {
+   "role": "customer",
+   "text": "ठीक है, पाँच बजे चलेगा।",
+   "wav": "insurance-6"
+  },
+  {
+   "role": "agent",
+   "text": "बढ़िया। आज शाम पाँच बजे हमारे सलाहकार आपको कॉल करेंगे। धन्यवाद अमित जी!",
+   "wav": "insurance-7"
+  }
+ ]
+}
