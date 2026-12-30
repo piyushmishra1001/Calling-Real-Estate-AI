@@ -76,6 +76,8 @@ for (st, fr) in [(0.4, 523.25), (0.9, 659.25), (1.4, 783.99), (3.0, 1046.5), (6.
     aud[m] += 0.12 * np.sin(2 * np.pi * fr * tt) * np.exp(-tt * 2.2) + 0.04 * np.sin(2 * np.pi * fr * 2 * tt) * np.exp(-tt * 3)
 pad = 0.035 * (np.sin(2 * np.pi * 130.81 * t) + np.sin(2 * np.pi * 196 * t) + np.sin(2 * np.pi * 261.63 * t)) * np.minimum(1, t / 2) * np.minimum(1, (T - t) / 1.5)
 aud = (aud + pad) * 0.45
+with wave.open("/home/claude/cw/reels/ny/chime.wav", "w") as _cw:
+    _cw.setnchannels(1); _cw.setsampwidth(2); _cw.setframerate(sr); _cw.writeframes((np.clip(aud, -1, 1) * 32000).astype(np.int16).tobytes())
 import wave as _w
 for (st, fn) in VOICE:
     with _w.open("/home/claude/cw/reels/ny/" + fn) as vf:
