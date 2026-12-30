@@ -426,3 +426,71 @@ async def voice_sample(key: str):
         media_type="audio/wav",
         headers={"Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable"},
     )
+
+
+# --- Sample two-way calls for CallWale's own Instagram reels ----------------------------------------------
+# Fixed, made-up demo conversations (no user input). Each turn is one line: (voice, language, text).
+# Generated once per warm instance and CDN-cached for a year. Add new keys for new reels; never edit an existing one.
+DEMO_CALL_LINES = {
+    # Insurance renewal, Hindi. Agent Riya, customer Rahul voice.
+    "insurance-1": ("riya", "hi-IN", "नमस्ते, मैं रिया हूँ, शील्ड इंश्योरेंस की AI असिस्टेंट। क्या मेरी बात अमित जी से हो रही है?"),
+    "insurance-2": ("arjun", "hi-IN", "हाँ, बोलिए।"),
+    "insurance-3": ("riya", "hi-IN", "आपकी कार इंश्योरेंस पॉलिसी अगले हफ्ते खत्म हो रही है। क्या आप इसे रिन्यू करना चाहेंगे?"),
+    "insurance-4": ("arjun", "hi-IN", "हाँ, पर इस बार प्रीमियम कितना होगा?"),
+    "insurance-5": ("riya", "hi-IN", "आपकी पॉलिसी के हिसाब से सही रकम हमारे सलाहकार बताएंगे। क्या मैं आज शाम पाँच बजे उनसे कॉल करवा दूँ?"),
+    "insurance-6": ("arjun", "hi-IN", "ठीक है, पाँच बजे चलेगा।"),
+    "insurance-7": ("riya", "hi-IN", "बढ़िया। आज शाम पाँच बजे हमारे सलाहकार आपको कॉल करेंगे। धन्यवाद अमित जी!"),
+    # Personal loan qualification, Hindi. Agent Arjun, customer Meera voice.
+    "loan-1": ("arjun", "hi-IN", "नमस्ते, मैं अर्जुन हूँ, क्विकफिन की AI असिस्टेंट। आपने पर्सनल लोन के बारे में पूछा था। क्या दो मिनट बात कर सकते हैं?"),
+    "loan-2": ("meera", "hi-IN", "हाँ, बताइए।"),
+    "loan-3": ("arjun", "hi-IN", "आपको कितनी रकम का लोन चाहिए?"),
+    "loan-4": ("meera", "hi-IN", "लगभग तीन लाख।"),
+    "loan-5": ("arjun", "hi-IN", "ठीक है। आप नौकरी करती हैं या अपना काम?"),
+    "loan-6": ("meera", "hi-IN", "नौकरी, एक आईटी कंपनी में।"),
+    "loan-7": ("arjun", "hi-IN", "और आपकी महीने की सैलरी लगभग कितनी है?"),
+    "loan-8": ("meera", "hi-IN", "पचास हज़ार के आसपास।"),
+    "loan-9": ("arjun", "hi-IN", "धन्यवाद। आपकी जानकारी हमारे लोन सलाहकार को भेज दी है। वे आज ही आपको कॉल करेंगे।"),
+    # Real estate site visit, English. Agent Meera, customer Arjun voice.
+    "realestate-1": ("meera", "en-IN", "Hi, this is Meera, an AI assistant calling from Green Valley Homes. You enquired about our two-bedroom apartments. Is now a good time?"),
+    "realestate-2": ("arjun", "en-IN", "Yes, go ahead."),
+    "realestate-3": ("meera", "en-IN", "Are you buying for yourself, or as an investment?"),
+    "realestate-4": ("arjun", "en-IN", "For my family. We want to move in next year."),
+    "realestate-5": ("meera", "en-IN", "Got it. And what budget are you looking at?"),
+    "realestate-6": ("arjun", "en-IN", "Around eighty lakhs."),
+    "realestate-7": ("meera", "en-IN", "We have two-bedroom homes in that range. Would you like to visit the site this Saturday or Sunday?"),
+    "realestate-8": ("arjun", "en-IN", "Sunday morning works."),
+    "realestate-9": ("meera", "en-IN", "Perfect. I've requested a site visit for Sunday morning. Our team will call you to confirm the time."),
+    # Appointment booking, English. Agent Riya, customer Arjun voice.
+    "appointment-1": ("riya", "en-IN", "Hello, this is Riya, an AI assistant from SmileCare Dental Clinic. You asked for a check-up appointment. Shall I find you a slot?"),
+    "appointment-2": ("arjun", "en-IN", "Yes please. Do you have anything tomorrow?"),
+    "appointment-3": ("riya", "en-IN", "Tomorrow we have eleven in the morning, or four in the evening. Which one suits you?"),
+    "appointment-4": ("arjun", "en-IN", "Four in the evening."),
+    "appointment-5": ("riya", "en-IN", "Done. I've requested four pm tomorrow. The clinic will confirm, and I'll call to remind you an hour before."),
+    "appointment-6": ("arjun", "en-IN", "Great, thank you."),
+    "appointment-7": ("riya", "en-IN", "You're welcome. See you tomorrow!"),
+}
+_demo_call_cache: dict[str, bytes] = {}
+
+
+@app.get("/demo-call/{key}.wav")
+async def demo_call_line(key: str):
+    import base64
+    import httpx
+
+    if key not in DEMO_CALL_LINES:
+        raise HTTPException(status_code=404, detail="Unknown line")
+    voice, lang, text = DEMO_CALL_LINES[key]
+    if key not in _demo_call_cache:
+        if not settings.sarvam_api_key:
+            raise HTTPException(status_code=503, detail="Voice is not configured")
+        async with httpx.AsyncClient(timeout=60) as client:
+            r = await client.post(
+                "https://api.sarvam.ai/text-to-speech",
+                headers={"api-subscription-key": settings.sarvam_api_key},
+                json={"text": text, "target_language_code": lang, "speaker": SAMPLE_VOICES[voice], "model": "bulbul:v4-flash"},
+            )
+        if r.status_code != 200:
+            logger.error("Demo call line {} failed: Sarvam answered {} {}", key, r.status_code, r.text[:300])
+            raise HTTPException(status_code=502, detail="Could not generate the line")
+        _demo_call_cache[key] = base64.b64decode(r.json()["audios"][0])
+    return Response(content=_demo_call_cache[key], media_type="audio/wav", headers={"Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable"})
