@@ -468,6 +468,11 @@ DEMO_CALL_LINES = {
     "appointment-5": ("riya", "en-IN", "Done. I've requested four pm tomorrow. The clinic will confirm, and I'll call to remind you an hour before."),
     "appointment-6": ("arjun", "en-IN", "Great, thank you."),
     "appointment-7": ("riya", "en-IN", "You're welcome. See you tomorrow!"),
+    # New Year 2027 reel voice-over, English. Meera.
+    "newyear-1": ("meera", "en-IN", "Hello, twenty twenty-seven!"),
+    "newyear-2": ("meera", "en-IN", "New year. Every lead, called."),
+    "newyear-3": ("meera", "en-IN", "Our New Year offer: zero setup, no agent fee, and just four and a half rupees a minute on the ten thousand minute plan."),
+    "newyear-4": ("meera", "en-IN", "Only for the first ten customers. Comment New Year to claim, or book a demo at callwale dot com."),
 }
 _demo_call_cache: dict[str, bytes] = {}
 
