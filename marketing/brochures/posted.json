@@ -1,2 +1,12 @@
-{"posted": [],
- "queue": ["about", "plans"]}
+{
+ "posted": [
+  {
+   "name": "about",
+   "date": "2026-12-31",
+   "platform": "instagram"
+  }
+ ],
+ "queue": [
+  "plans"
+ ]
+}

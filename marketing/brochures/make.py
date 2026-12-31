@@ -48,7 +48,7 @@ def brochure(out):
     for (r, c, x, y) in ((22, ((240, 175, 70), (170, 95, 20)), 230, 640), (16, ((60, 150, 115), (12, 70, 50)), 820, 560), (12, ((240, 175, 70), (170, 95, 20)), 860, 900)):
         s = sphere(r, *c); im.paste(s, (x, y), s)
     d = ImageDraw.Draw(im); t = "AI voice agents for Indian businesses"; f = inter(38, True); d.text(((W - d.textlength(t, font=f)) / 2, 1030), t, font=f, fill=INK)
-    t = "Hindi · English · 10+ Indian languages"; f = inter(32); d.text(((W - d.textlength(t, font=f)) / 2, 1092), t, font=f, fill=MUTED)
+    t = "13 Indian languages · Hindi, English and more"; f = inter(32); d.text(((W - d.textlength(t, font=f)) / 2, 1092), t, font=f, fill=MUTED)
     t = "Swipe →"; f = inter(30, True); d.text((W - 70 - d.textlength(t, font=f), 64), t, font=f, fill=GREEN)
     slides.append(im)
     # 2 problem
@@ -126,7 +126,7 @@ def plans(out):
         y += 245
     d.text((70, 1195), "CRM included. Phone number rental extra.", font=inter(30), fill=MUTED); slides.append(im)
     im = base(0); head(im, "Every plan", "includes.")
-    items = ["Riya, Arjun and Meera, your AI agents", "Hindi, English and 10+ Indian languages", "Built-in CRM with every call logged", "Callbacks and reminder calls", "Bulk calling campaigns", "Book a demo: callwale.com"]
+    items = ["Riya, Arjun and Meera, your AI agents", "13 Indian languages, from Hindi to Tamil", "Built-in CRM with every call logged", "Callbacks and reminder calls", "Bulk calling campaigns", "Book a demo: callwale.com"]
     card(im, 70, 450, 940, 650); d = ImageDraw.Draw(im); y = 500
     for it in items: check(d, 115, y + 4); d.text((170, y), it, font=inter(38), fill=INK); y += 96
     slides.append(im)
