@@ -3,7 +3,7 @@ import type { Post } from "./types";
 export const post: Post = {
   slug: "loan-lead-qualification-questions",
   title: "Loan lead qualification: the three questions to ask first",
-  metaTitle: "Loan lead qualification questions to ask first",
+  metaTitle: "Loan lead qualification: 3 questions to ask",
   description: "The three questions to ask a loan enquiry before an advisor calls, with a 13 languages script, call notes, and what never to ask on the phone.",
   summary: "Before a loan enquiry reaches your advisor, ask three questions: what the loan is for, roughly how much is needed, and by when. These sort serious enquiries from casual ones without making eligibility promises. Leave eligibility, rates and documents to the advisor, and never ask for an OTP, PIN, card details or ID numbers on a qualification call.",
   published: "2026-12-24",

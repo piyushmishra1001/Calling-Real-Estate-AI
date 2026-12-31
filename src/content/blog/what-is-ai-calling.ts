@@ -3,7 +3,7 @@ import type { Post } from "./types";
 export const post: Post = {
   slug: "what-is-ai-calling",
   title: "What is AI calling? A plain guide for Indian businesses",
-  metaTitle: "What is AI calling? A guide for Indian businesses",
+  metaTitle: "What is AI calling? A guide for businesses",
   description: "AI calling explained simply: how an AI voice agent phones your leads, what it does well, where it falls short, the rules in India and how to start a pilot.",
   summary: "AI calling is when software, not a person, phones your customers and holds a real two-way conversation. An AI voice agent listens, answers from information you approve, asks a few questions and records the outcome, so your team only speaks to people who are ready. In India it can speak 13 languages, and it still has to follow TRAI rules for automated calls.",
   published: "2026-12-24",
