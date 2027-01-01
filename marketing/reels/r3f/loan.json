@@ -1,0 +1,18 @@
+{
+ "headline": ["Loan enquiry,", "qualified in one call."],
+ "agent": "Arjun", "customer": "Customer",
+ "outro": ["Every applicant,", "called while it's hot."],
+ "turns": [
+  ["agent", "loan-1", "नमस्ते, मैं अर्जुन हूँ, क्विकफिन की AI असिस्टेंट। आपने पर्सनल लोन के बारे में पूछा था। क्या दो मिनट बात कर सकते हैं?", "Hello, I'm Arjun, QuickFin's AI assistant. You asked about a personal loan. Do you have two minutes?"],
+  ["customer", "loan-2", "हाँ, बताइए।", "Yes, go ahead."],
+  ["agent", "loan-3", "आपको कितनी रकम का लोन चाहिए?", "How much do you need?"],
+  ["customer", "loan-4", "लगभग तीन लाख।", "About three lakh."],
+  ["agent", "loan-5", "ठीक है। आप नौकरी करती हैं या अपना काम?", "Okay. Are you employed or self-employed?"],
+  ["customer", "loan-6", "नौकरी, एक आईटी कंपनी में।", "Employed, at an IT company."],
+  ["agent", "loan-7", "और आपकी महीने की सैलरी लगभग कितनी है?", "And roughly what is your monthly salary?"],
+  ["customer", "loan-8", "पचास हज़ार के आसपास।", "Around fifty thousand."],
+  ["agent", "loan-9", "धन्यवाद। आपकी जानकारी हमारे लोन सलाहकार को भेज दी है। वे आज ही आपको कॉल करेंगे।", "Thank you. I've passed your details to our loan adviser. They'll call you today."]
+ ],
+ "result": [["Loan amount", "₹3 lakh"], ["Work", "Employed, IT"], ["Monthly salary", "About ₹50,000"], ["Next", "Adviser calls today"]],
+ "offer": {"tag": "New Year offer · ends 5 January", "price": "₹4", "unit": "per minute", "line": "No setup fee. CRM included.", "fine": "Phone number ₹600 a month. Taxes extra."}
+}

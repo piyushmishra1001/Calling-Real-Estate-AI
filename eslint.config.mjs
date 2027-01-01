@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Separate video project with its own build, not part of the app.
+    "marketing/reels/r3f/**",
   ]),
 ]);
 

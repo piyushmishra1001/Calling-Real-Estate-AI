@@ -6,8 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { summariseUsage } from "@/lib/usage";
 import { istMonth, loadPlatformMonth } from "@/lib/platform-report";
 import { PlatformOverview } from "@/components/platform-overview";
-import { Badge, Card, Empty, Notice, PageHeader, Stat, Tile, LEAD_TONE, words } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, Stat, Tile, words } from "@/components/ui";
 import { dt, inr, num, pct } from "@/lib/format";
+import { BarList } from "@/components/bar-chart";
 import { LiveCalls } from "@/components/live-calls";
 import { costPerAttendedVisit } from "@/lib/voice/cost";
 import { loadInsights } from "@/lib/insights/load";
@@ -303,7 +304,7 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
           )}
         </Card>
         <Card title="Where your leads are">
-          <div className="flex flex-wrap gap-2">{[...counts.entries()].map(([k, v]) => <Badge key={k} tone={LEAD_TONE[k] ?? "slate"}>{words(k)}: {v}</Badge>)}</div>
+          {counts.size === 0 ? <Empty>No leads yet.</Empty> : <BarList items={[...counts.entries()].map(([k, v]) => ({ key: k, name: words(k), value: v }))} />}
         </Card>
       </div>
     </>

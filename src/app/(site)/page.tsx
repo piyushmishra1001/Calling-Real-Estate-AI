@@ -10,6 +10,7 @@ import { HowSteps } from "@/components/landing/HowSteps";
 import { UseCases } from "@/components/landing/UseCases";
 import { DemoCall } from "@/components/landing/DemoCall";
 import { VoicePlayer } from "@/components/landing/VoicePlayer";
+import { VOICE_PEAKS } from "@/components/landing/voice-peaks";
 import { BookDemo, CallMe } from "@/components/site/DemoProvider";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Mark } from "@/components/site/Mark";
@@ -83,7 +84,7 @@ export default function Home() {
 
       <section className="meet" id="meet"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>Meet Riya, Arjun and Meera</h2></div><p className="lead">AI voice agents that speak 13 languages, and know when to hand over to your team.</p></div>
-        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice}</span><p>{a.note}</p><VoicePlayer src={sampleSrc(a.key)} label={a.name} /></article>)}</div>
+        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice}</span><p>{a.note}</p><VoicePlayer src={sampleSrc(a.key)} label={a.name} peaks={VOICE_PEAKS[a.key]} /></article>)}</div>
         <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 

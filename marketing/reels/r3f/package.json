@@ -1,0 +1,15 @@
+{
+  "name": "callwale-reels-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild reel.jsx --bundle --jsx=automatic --minify --outfile=dist/reel.js --define:process.env.NODE_ENV=\\\"production\\\""
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "three": "^0.188.0"
+  }
+}

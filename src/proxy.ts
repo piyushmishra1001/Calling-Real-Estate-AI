@@ -9,7 +9,7 @@ const PUBLIC = ["/api/v1", "/", "/login", "/forgot-password", "/auth/callback", 
 
 export async function proxy(request: NextRequest) {
   // The demo form is a server action that posts back to whichever public page it is on, so these paths allow any method.
-  if (SEO_PATHS.includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith("/industries/") || request.nextUrl.pathname.startsWith("/blog/")) return NextResponse.next();
+  if (SEO_PATHS.includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith("/industries/") || request.nextUrl.pathname.startsWith("/blog/") || request.nextUrl.pathname.startsWith("/voices/")) return NextResponse.next();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {

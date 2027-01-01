@@ -35,7 +35,6 @@ export default async function BillingPage() {
   for (const c of calls ?? []) if (c.provider !== "browser_test") perDay.set(istDay(c.started_at), (perDay.get(istDay(c.started_at)) ?? 0) + c.duration_seconds / 60);
   const days = Array.from({ length: DAYS }, (_, i) => istDay(new Date(Date.now() - (DAYS - 1 - i) * 86_400_000)));
   const series = days.map((d) => ({ d, m: perDay.get(d) ?? 0 }));
-  const max = Math.max(1, ...series.map((x) => x.m));
   const totalMin = series.reduce((a, x) => a + x.m, 0);
   const busiest = series.reduce((b, x) => (x.m > b.m ? x : b), series[0]);
   const dayName = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -58,7 +57,6 @@ export default async function BillingPage() {
         <div className="lg:col-span-3"><Card className="h-full" title={`Daily talktime, last ${DAYS} days`}>
           <p className="mb-2 text-sm text-[var(--text-body)]">{totalMin > 0 ? <>{totalMin.toFixed(1)} min talked in {DAYS} days. Busiest day: <strong>{dayName(busiest.d)}</strong> ({busiest.m.toFixed(1)} min).</> : "No answered calls in this period."}</p>
           <Bars
-            max={max}
             single
             format={(n) => (n >= 10 ? String(Math.round(n)) : n.toFixed(1))}
             empty="No answered calls in this period."

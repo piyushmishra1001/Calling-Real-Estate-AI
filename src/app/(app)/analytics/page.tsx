@@ -32,12 +32,10 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const pn = new Map<string, string>([[TEST_PROJECT, "Test calls"], ...(projects ?? []).map((p) => [p.id, p.name] as [string, string])]), on = new Map((orgs ?? []).map((o) => [o.id, o.name]));
   const k = kpis(rows, admin);
   const trend = daily(rows, dateWindow(f).from);
-  const maxDay = Math.max(1, ...trend.map((d) => d.dials));
   const byProject = groupBy(rows, (r) => (r.isTest ? TEST_PROJECT : r.projectId ?? "—"), admin);
   const byOutcome = groupBy(rows, (r) => r.outcome, admin);
   const byOrg = admin ? groupBy(rows, (r) => r.orgId, true) : [];
   const byHour = groupBy(rows.filter((r) => r.provider !== "browser_test"), (r) => String(r.hour).padStart(2, "0"), false).sort((a, b) => a.key.localeCompare(b.key));
-  const maxHour = Math.max(1, ...byHour.map((h) => h.answered));
   const totalPlaced = trend.reduce((x, d) => x + d.dials, 0), totalAnswered = trend.reduce((x, d) => x + d.answered, 0);
   const busiestDay = trend.reduce<(typeof trend)[number] | null>((best, d) => (!best || d.dials > best.dials ? d : best), null);
   const bestHour = byHour.reduce<(typeof byHour)[number] | null>((best, h) => (!best || h.answered > best.answered ? h : best), null);
@@ -90,7 +88,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <p className="mb-2 text-sm text-[var(--text-body)]">{totalPlaced} call{totalPlaced === 1 ? "" : "s"} placed, {totalAnswered} answered{busiestDay && busiestDay.dials ? `. Busiest day: ${dayLabel(busiestDay.day)} (${busiestDay.dials}).` : "."}</p>
           <Bars
             items={trend.map((d, i) => ({ key: d.day, label: dayLabel(d.day), show: trend.length <= 10 || i % Math.ceil(trend.length / 8) === 0, value: d.dials, inner: d.answered, tip: `${dayLabel(d.day)}: ${d.dials} placed, ${d.answered} answered` }))}
-            max={maxDay}
           />
           <div className="mt-2 flex gap-4 text-xs text-slate-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-[var(--brand)]" />Answered</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-slate-300" />Not answered</span><span>Number on top = calls placed</span></div>
         </Card>
@@ -98,7 +95,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <p className="mb-2 text-sm text-[var(--text-body)]">{bestHour && bestHour.answered ? `Most calls were answered around ${hourLabel(bestHour.key)} (${bestHour.answered} of ${bestHour.dials}).` : "No answered calls in this period yet."}</p>
           <Bars
             items={byHour.map((h, i) => ({ key: h.key, label: hourLabel(h.key), show: byHour.length <= 12 || i % 2 === 0, value: h.answered, tip: `${hourLabel(h.key)}: ${h.answered} answered of ${h.dials} placed`, highlight: bestHour?.key === h.key && h.answered > 0 }))}
-            max={maxHour}
             single
           />
           <div className="mt-2 text-xs text-slate-500">Number on top = calls answered in that hour.</div>
