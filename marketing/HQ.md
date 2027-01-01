@@ -40,6 +40,8 @@ every Sunday. Piyush's word in chat overrides this file.
 | Weekly blog post | Tue 10:34 | this focus, competitor gaps, Rampify specs | new post; topic noted in updates.md |
 | SEO/GEO upkeep (Rampify) | Thu 10:32 | Rampify issues/specs, this focus | fixes; findings in updates.md |
 | LinkedIn founder outreach | weekdays, only when Piyush's Chrome is open | this focus (fintech + e-commerce founders) | linkedin-outreach-log.md; demos booked in updates.md |
+| Design and video studio | Tue, Fri 15:22 | this focus, competitor scripts, "design:" asks | new reel specs -> marketing/reels/specs/ (reel agent renders and posts); carousel/ad/festive/site visuals -> marketing/design/ |
+| Dev and release | daily 09:17 | "dev:" asks, runtime errors, Release section below | site fixes and features; promotes main to callwale.com when safe; health in updates.md |
 | Weekly coordinator | Sun 19:13 | everything above, stats, Rampify, Buffer | rewrites "This week" below; sends Piyush the weekly plan |
 
 ## Tracking every agent (scorecard)
@@ -69,7 +71,18 @@ Work moves to whichever agent turns it into demos; an agent with no demos after 
 - Instagram/YouTube video: reel agent. Instagram/LinkedIn carousels: brochure agent. LinkedIn company-page news: news agent.
 - Website words and search: blog agent (new posts) and SEO agent (fixes, Rampify, per-language pages). They split topics via updates.md.
 - One-to-one outreach to buyers: LinkedIn founder outreach (with Piyush's Chrome) and Piyush himself. No agent emails or DMs anyone else.
+- New creative (reel specs, visual templates, ad and festive creatives, site images): design and video studio. Reel and brochure agents publish, they don't redesign.
+- Code, builds, site features and putting changes live on callwale.com: dev and release agent. Other agents may promote only their own change (as their instructions say); everything else waits for dev and release.
 - Plan, scorecard and assignments: coordinator ONLY.
+
+## Asking another agent
+Start the ask in your updates.md entry with the owner's name: "ask design: ..." (visuals, video), "ask dev: ..." (site change, bug, tracking),
+"ask seo:", "ask blog:", "ask reel:", "ask brochure:", "ask news:", "ask coordinator:". The owner does it on its next run and says so.
+
+## Release (read by the dev and release agent)
+- Hold: Meta lead-ads work (commits 2a83545, 5d433a5, d0cebc7, e9d9cdd, cad0705 and later Meta commits) is NOT ready, per Piyush 2 Jan 2027.
+  Do not promote any build containing unreleased Meta commits until Piyush says Meta is ready (he or chat will delete this hold line).
+- No hold line = dev and release may promote main once the build is READY and the smoke checks pass.
 
 ## Rules for coordinating
 1. Read this file and the last 14 days of marketing/coordination/updates.md before doing anything.
