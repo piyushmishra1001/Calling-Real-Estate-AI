@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, PageHeader, Pager, btn, btnGhost, input, LEAD_TONE, words } from "@/components/ui";
+import { FilterBar } from "@/components/filter-bar";
 import { daysAgoIso, dt } from "@/lib/format";
 import { loadPriceFloors } from "@/lib/insights/price";
 import { BAND_LABEL, BAND_TONE, scoreLead, strongestVisitStatus } from "@/lib/insights/score";
@@ -78,24 +79,16 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </div>
         ) : undefined}
       />
-      <form className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3 sm:flex-wrap sm:items-center">
-        <input name="q" defaultValue={q} placeholder="Search by name or phone" className={input + " col-span-2 sm:max-w-xs"} />
-        <select name="status" defaultValue={status} className={input + " sm:max-w-[12rem]"}>
-          <option value="">Any status</option>
-          {STATUSES.map((x) => <option key={x} value={x}>{words(x)}</option>)}
-        </select>
-        <select name="project" defaultValue={project} className={input + " sm:max-w-[13rem]"}>
-          <option value="">All projects</option>
-          {(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <button className={btnGhost + " col-span-2"}>Search</button>
-      </form>
+      <FilterBar path="/leads" search={{ name: "q", value: q, placeholder: "Search by name or phone" }} fields={[
+        { name: "status", label: "Where they are", value: status, options: [["", "Any status"], ...STATUSES.map((x): [string, string] => [x, words(x)])] },
+        { name: "project", label: "Project", value: project, options: [["", "All projects"], ...(projects ?? []).map((p): [string, string] => [p.id, p.name])] },
+      ]} />
       <Card>
         {(leads ?? []).length === 0 ? <Empty>No leads here yet. <Link href="/leads/new" className="font-medium text-[var(--brand)]">Click here to add one</Link>, or <Link href="/leads/import" className="font-medium text-[var(--brand)]">click here to upload a list</Link>.</Empty> : (
           <form action={bulkAssign}>
           {isAdmin && (
-            <div className="mb-3 hidden flex-wrap items-center gap-2 text-sm sm:flex">
-              <span className="text-slate-600">For the leads you tick:</span>
+            <div className="bulk-bar mb-3 hidden flex-wrap items-center gap-2 text-sm sm:flex">
+              <span className="text-slate-600">For the ticked leads:</span>
               <select name="assigned_to" className={input + " max-w-[13rem]"}>
                 <option value="">Take off the team member</option>
                 {(employees ?? []).map((e) => <option key={e.id} value={e.id}>Assign to {e.full_name ?? e.email}</option>)}

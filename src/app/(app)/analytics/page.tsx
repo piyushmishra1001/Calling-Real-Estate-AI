@@ -2,7 +2,8 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Badge, Card, Notice, PageHeader, Pager, Stat, btn, btnGhost, input } from "@/components/ui";
+import { Badge, Card, Notice, PageHeader, Pager, Stat, btnGhost } from "@/components/ui";
+import { FilterBar } from "@/components/filter-bar";
 import { Bars } from "@/components/bar-chart";
 import { OUTCOMES, RANGES, TEST_PROJECT, daily, groupBy, kpis, parseFilters, dateWindow, type Group } from "@/lib/call-analytics";
 import { loadRows } from "@/lib/call-analytics-data";
@@ -13,7 +14,6 @@ const pc = (n: number | null) => (n === null ? "—" : `${(n * 100).toFixed(1)}%
 const mins = (s: number) => (s >= 3600 ? `${(s / 3600).toFixed(1)} h` : `${(s / 60).toFixed(1)} min`);
 const dur = (s: number | null) => (s === null ? "—" : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`);
 const ist = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
-const sel = `${input} py-1.5 text-sm`;
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const s = await requireRole("super_admin", "partner_admin", "partner_employee");
@@ -58,18 +58,17 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Analytics" subtitle={admin ? "Every client's calling performance and cost. Filter by client, project, result and date." : "How your calling is performing. Filter by project, result and date."} actions={<a href={`/api/analytics/export?${exportQs}`} className={btnGhost}>Export CSV</a>} />
-      <form method="get" className="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3 md:grid-cols-4 xl:grid-cols-8">
-        <label className="text-xs text-slate-500">Date<select name="range" defaultValue={f.range} className={sel}>{Object.entries(RANGES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        <label className="text-xs text-slate-500">From (custom)<input type="date" name="from" defaultValue={f.from} className={sel} /></label>
-        <label className="text-xs text-slate-500">To (custom)<input type="date" name="to" defaultValue={f.to} className={sel} /></label>
-        {admin && <label className="text-xs text-slate-500">Client<select name="org" defaultValue={f.org} className={sel}><option value="">All clients</option>{(orgs ?? []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
-        <label className="text-xs text-slate-500">Project<select name="project" defaultValue={f.project} className={sel}><option value="">All projects</option><option value={TEST_PROJECT}>Test calls</option>{(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <label className="text-xs text-slate-500">Calling round<select name="campaign" defaultValue={f.campaign} className={sel}><option value="">All rounds</option>{(campaigns ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label className="text-xs text-slate-500">Result<select name="outcome" defaultValue={f.outcome} className={sel}><option value="">Any result</option>{Object.entries(OUTCOMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}<option value="not_answered">Not answered</option></select></label>
-        <label className="text-xs text-slate-500">Answered<select name="answered" defaultValue={f.answered} className={sel}><option value="">Any</option><option value="yes">Answered</option><option value="no">Not answered</option></select></label>
-        <div className="flex items-end gap-2"><button className={btn}>Apply</button><Link href="/analytics" className={btnGhost}>Reset</Link></div>
-      </form>
+      <PageHeader title="Analytics" subtitle={admin ? "Every client's calling performance and cost." : "How your calling is performing."} actions={<a href={`/api/analytics/export?${exportQs}`} className={btnGhost}>Export CSV</a>} />
+      <FilterBar path="/analytics" fields={[
+        { name: "range", label: "Date", value: f.range, none: "7d", pinned: true, options: Object.entries(RANGES) },
+        { name: "from", label: "From", value: f.range === "custom" ? f.from ?? "" : "", onlyWhen: "range" },
+        { name: "to", label: "To", value: f.range === "custom" ? f.to ?? "" : "", onlyWhen: "range" },
+        ...(admin ? [{ name: "org", label: "Client", value: f.org ?? "", options: [["", "All clients"], ...(orgs ?? []).map((o): [string, string] => [o.id, o.name])] as [string, string][] }] : []),
+        { name: "project", label: "Project", value: f.project ?? "", options: [["", "All projects"], [TEST_PROJECT, "Test calls"], ...(projects ?? []).map((p): [string, string] => [p.id, p.name])] },
+        { name: "campaign", label: "Calling round", value: f.campaign ?? "", options: [["", "All rounds"], ...(campaigns ?? []).map((c): [string, string] => [c.id, c.name])] },
+        { name: "outcome", label: "Result", value: f.outcome ?? "", options: [["", "Any result"], ...Object.entries(OUTCOMES), ["not_answered", "Not answered"]] },
+        { name: "answered", label: "Answered", value: f.answered ?? "", options: [["", "Any"], ["yes", "Answered"], ["no", "Not answered"]] },
+      ]} />
       {truncated && <div className="mb-3"><Notice tone="amber">Showing the latest 5,000 calls for these filters. Narrow the dates for exact totals.</Notice></div>}
       <div className="strip">
         <Stat label="Calls placed" value={k.dials} hint={`${k.answered} answered`} />

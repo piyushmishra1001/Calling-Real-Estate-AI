@@ -254,3 +254,10 @@ main section.rounded-2xl > .p-4 > table { width: calc(100% + 32px); }
   main table.stack td, main table.stack td:first-child, main table.stack td:last-child { padding: 3px 16px; border-bottom: 0; }
   main table.stack td.acts > div { margin: 0 0 -6px -12px; }
 }
+/* Custom dates show only when the date filter is set to a custom range. */
+.pop:not(:has(option[value="custom"]:checked)) .only-custom { display: none; }
+/* The "assign" bar on Leads appears once a lead is ticked. */
+form:not(:has(input[name="ids"]:checked)) > .bulk-bar { display: none; }
+/* A wide table scrolls inside its own box on phones; it never widens the page. */
+main section.rounded-2xl, main .grid > * { min-width: 0; }
+@media (max-width: 640px) { main section.rounded-2xl > .p-4:has(table:not(.stack)) { overflow-x: auto; } }
