@@ -74,12 +74,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             {/* A file download, not a page: a plain link is correct here. */}
             <Link href="/leads/new" className={btn}>Add a lead</Link>
             <Link href="/leads/import" className={btnGhost}>Upload a list</Link>
-            <a href="/leads/export" download className={btnGhost}>Download list</a>
+            <a href="/leads/export" download className={btnGhost + " !hidden sm:!inline-flex"}>Download list</a>
           </div>
         ) : undefined}
       />
-      <form className="mb-5 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
-        <input name="q" defaultValue={q} placeholder="Search by name or phone" className={input + " sm:max-w-xs"} />
+      <form className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3 sm:flex-wrap sm:items-center">
+        <input name="q" defaultValue={q} placeholder="Search by name or phone" className={input + " col-span-2 sm:max-w-xs"} />
         <select name="status" defaultValue={status} className={input + " sm:max-w-[12rem]"}>
           <option value="">Any status</option>
           {STATUSES.map((x) => <option key={x} value={x}>{words(x)}</option>)}
@@ -88,13 +88,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <option value="">All projects</option>
           {(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <button className={btnGhost}>Search</button>
+        <button className={btnGhost + " col-span-2"}>Search</button>
       </form>
       <Card>
         {(leads ?? []).length === 0 ? <Empty>No leads here yet. <Link href="/leads/new" className="font-medium text-[var(--brand)]">Click here to add one</Link>, or <Link href="/leads/import" className="font-medium text-[var(--brand)]">click here to upload a list</Link>.</Empty> : (
           <form action={bulkAssign}>
           {isAdmin && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <div className="mb-3 hidden flex-wrap items-center gap-2 text-sm sm:flex">
               <span className="text-slate-600">For the leads you tick:</span>
               <select name="assigned_to" className={input + " max-w-[13rem]"}>
                 <option value="">Take off the team member</option>
@@ -103,8 +103,24 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               <button className={btnGhost}>Save</button>
             </div>
           )}
-          <div>
-            <table className="stack w-full text-sm">
+          {/* Phones: two lines per lead, and the whole row opens it. */}
+          <ul className="-m-4 divide-y divide-[var(--border-subtle)] sm:hidden">
+            {leads!.map((l) => {
+              const r = scoreOf(l);
+              return (
+                <li key={l.id}>
+                  <Link href={`/leads/${l.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3">
+                    <span className="truncate font-medium">{l.name}</span>
+                    <span className="justify-self-end"><Badge tone={LEAD_TONE[l.status] ?? "slate"}>{statusWord(industryOf(l), l.status, words)}</Badge></span>
+                    <span className="truncate text-sm text-[var(--text-body)]">{l.phone}{r.band === "excluded" ? "" : ` · ${BAND_LABEL[r.band]}`}</span>
+                    <span className="text-right text-xs text-[var(--text-body)]">{l.next_follow_up_at ? dt(l.next_follow_up_at) : "No follow-up"}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden sm:block">
+            <table className="w-full text-sm">
               <thead><tr className="text-left text-xs font-medium uppercase tracking-wide text-slate-500">{isAdmin && <th className="w-8 pb-3" />}<th className="pb-3">Lead</th><th className="pb-3">Priority</th><th className="pb-3">Key details</th><th className="pb-3">Where they are</th><th className="pb-3">Looked after by</th><th className="pb-3">Next follow-up</th></tr></thead>
               <tbody>
                 {leads!.map((l) => {
@@ -112,13 +128,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                   const r = scoreOf(l);
                   return (
                     <tr key={l.id} className="border-t border-[var(--border-subtle)] hover:bg-[var(--surface-sunken)]">
-                      {isAdmin && <td className="py-3 pr-2 !hidden sm:!table-cell"><input type="checkbox" name="ids" value={l.id} aria-label={`Select ${l.name}`} /></td>}
+                      {isAdmin && <td className="py-3 pr-2"><input type="checkbox" name="ids" value={l.id} aria-label={`Select ${l.name}`} /></td>}
                       <td className="py-3 pr-4"><Link href={`/leads/${l.id}`} className="block font-medium text-[var(--text-title)] hover:text-[var(--brand-accent)]">{l.name}</Link><span className="t-sub">{l.phone}</span></td>
-                      <td data-label="Priority" className="py-3 pr-4 badge-cell">{r.band === "excluded" ? <span className="text-slate-400">—</span> : <span title={r.reasons.map((x) => `${x.label}: ${x.points}/${x.max}`).join("\n")}><Badge tone={BAND_TONE[r.band]}>{BAND_LABEL[r.band]}</Badge></span>}</td>
-                      <td data-label="Key details" className="py-3 pr-4 text-slate-600">{summaryLine(profileFor(industryOf(l)), l) || "—"}</td>
-                      <td data-label="Where they are" className="py-3 pr-4 badge-cell"><Badge tone={LEAD_TONE[l.status] ?? "slate"}>{statusWord(industryOf(l), l.status, words)}</Badge></td>
-                      <td data-label="Looked after by" className="py-3 pr-4 text-slate-600">{owner?.full_name ?? owner?.email ?? "No one yet"}</td>
-                      <td data-label="Next follow-up" className="py-3 text-slate-600">{dt(l.next_follow_up_at)}</td>
+                      <td className="py-3 pr-4 badge-cell">{r.band === "excluded" ? <span className="text-slate-400">—</span> : <span title={r.reasons.map((x) => `${x.label}: ${x.points}/${x.max}`).join("\n")}><Badge tone={BAND_TONE[r.band]}>{BAND_LABEL[r.band]}</Badge></span>}</td>
+                      <td className="py-3 pr-4 text-slate-600">{summaryLine(profileFor(industryOf(l)), l) || "—"}</td>
+                      <td className="py-3 pr-4 badge-cell"><Badge tone={LEAD_TONE[l.status] ?? "slate"}>{statusWord(industryOf(l), l.status, words)}</Badge></td>
+                      <td className="py-3 pr-4 text-slate-600">{owner?.full_name ?? owner?.email ?? "No one yet"}</td>
+                      <td className="py-3 text-slate-600">{dt(l.next_follow_up_at)}</td>
                     </tr>
                   );
                 })}
