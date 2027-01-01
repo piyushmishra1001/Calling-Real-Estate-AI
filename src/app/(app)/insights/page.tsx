@@ -81,10 +81,10 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         <Card><Empty>No leads yet. Import a CSV from the Leads page to see insights.</Empty></Card>
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="mb-4 strip">
             {tiles.map((t) => <Stat key={t.label} label={t.label} value={t.value} hint={t.hint} />)}
           </div>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="strip">
             <Stat label={chosen === "collections" ? "Chase first" : "Hot leads"} value={num(ins.bands.hot)} hint={chosen === "collections" ? "Highest priority accounts" : "Score 70 and above"} />
             <Stat label="Warm leads" value={num(ins.bands.warm)} hint="Score 45 to 69" />
             <Stat label="Follow-ups overdue" value={num(ins.overdueFollowUps)} hint="Past their due date" />

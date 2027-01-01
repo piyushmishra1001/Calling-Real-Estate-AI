@@ -1,7 +1,8 @@
 import { realName, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
-import { Badge, Card, Empty, PageHeader, btnGhost, input, label, words } from "@/components/ui";
+import { Pop } from "@/components/pop";
+import { Badge, Card, PageHeader, btn, btnRow, input, label, words } from "@/components/ui";
 import { dt } from "@/lib/format";
 import { inviteEmployee, setEmployeeActive, updateMyName } from "./actions";
 
@@ -16,51 +17,34 @@ export default async function TeamPage() {
   const active = (members ?? []).filter((m) => m.is_active).length;
   return (
     <>
-      <PageHeader title="Team" subtitle={`${active} of ${ent?.seats ?? "—"} seats used on the ${ent?.plan ?? ""} plan.`} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <Card title="Members">
-            <ul className="divide-y divide-[var(--border-subtle)]">
-              {(members ?? []).map((m) => (
-                <li key={m.id} className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-                  <div className="min-w-0">
-                    <div className="t-h3 truncate">{m.full_name ?? m.email}</div>
-                    <div className="mt-0.5 break-all text-sm text-[var(--text-body)]">{m.email}</div>
-                    <div className="text-sm text-[var(--text-body)]">{words(m.role)}</div>
-                  </div>
-                  <div className="flex items-center gap-3 sm:justify-end">
-                    <span className="flex min-w-[7rem] justify-center"><Badge tone={m.is_active ? "green" : "slate"}>{m.is_active ? "Active" : "Deactivated"}</Badge></span>
-                    <span className="flex w-32 justify-end">
-                      {m.role === "partner_employee" ? (
-                        <form action={setEmployeeActive} className="w-full"><input type="hidden" name="id" value={m.id} /><input type="hidden" name="active" value={String(!m.is_active)} />
-                          <button className={btnGhost + " w-full"}>{m.is_active ? "Deactivate" : "Reactivate"}</button></form>
-                      ) : null}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <div className="mt-4"><Card title="Pending invitations">
-            {(invites ?? []).length === 0 ? <Empty>None.</Empty> : (
-              <ul className="divide-y divide-[var(--border-subtle)]">{invites!.map((i) => <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"><span className="break-all">{i.email}</span><span className="text-sm text-[var(--text-body)]">Expires {dt(i.expires_at)}</span></li>)}</ul>
-            )}
-          </Card></div>
-        </div>
-        <div className="space-y-4">
-        <Card title="Your name">
-          <ActionForm action={updateMyName} submit="Save name">
+      <PageHeader title="Team" subtitle={`${active} of ${ent?.seats ?? "—"} seats used on the ${ent?.plan ?? ""} plan.`}
+        actions={<div className="flex flex-wrap gap-2"><Pop label="Change my name" title="Your name"><ActionForm action={updateMyName} submit="Save name">
             <div><label className={label} htmlFor="full_name">Name shown in greetings</label><input id="full_name" name="full_name" defaultValue={realName(s.fullName, s.email) ?? ""} placeholder="e.g. Piyush Mishra" required className={input} /></div>
-          </ActionForm>
-        </Card>
-        <Card title="Invite an employee">
-          <ActionForm action={inviteEmployee} submit="Send invitation">
+          </ActionForm></Pop>
+          <Pop label="Invite an employee" title="Invite an employee" className={btn} icon="ri-add-line"><ActionForm action={inviteEmployee} submit="Send invitation">
             <div><label className={label} htmlFor="email">Email</label><input id="email" name="email" type="email" required className={input} /></div>
             <p className="text-xs text-slate-500">They get an email link to set a password. Employees see only the leads assigned to them.</p>
-          </ActionForm>
-        </Card>
-        </div>
-      </div>
+          </ActionForm></Pop></div>} />
+      <Card title="Members">
+        <div className="overflow-x-auto"><table className="stack">
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            {(members ?? []).map((m) => (
+              <tr key={m.id}>
+                <td className="font-medium">{m.full_name ?? m.email}</td>
+                <td data-label="Email" className="break-all">{m.email}</td>
+                <td data-label="Role">{words(m.role)}</td>
+                <td data-label="Status"><Badge tone={m.is_active ? "green" : "slate"}>{m.is_active ? "Active" : "Deactivated"}</Badge></td>
+                <td className="acts">{m.role === "partner_employee" && <div><form action={setEmployeeActive}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="active" value={String(!m.is_active)} /><button className={btnRow}>{m.is_active ? "Deactivate" : "Reactivate"}</button></form></div>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      </Card>
+      {(invites ?? []).length > 0 && <div className="mt-4"><Card title="Pending invitations">
+        <table className="stack"><thead><tr><th>Email</th><th className="text-right">Expires</th></tr></thead>
+          <tbody>{invites!.map((i) => <tr key={i.id}><td className="break-all">{i.email}</td><td data-label="Expires" className="text-right">{dt(i.expires_at)}</td></tr>)}</tbody></table>
+      </Card></div>}
     </>
   );
 }

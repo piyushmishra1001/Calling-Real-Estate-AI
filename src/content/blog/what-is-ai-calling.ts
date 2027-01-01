@@ -82,7 +82,7 @@ export const post: Post = {
   faq: [
     ["Is AI calling legal in India?", "Yes, when it follows TRAI's rules for commercial communication. Automated and artificial-voice calls must be declared to the telecom operator in advance, consent and Do Not Disturb preferences apply, and calls based only on an enquiry are allowed for seven days."],
     ["Will customers know they are talking to an AI?", "They should. A responsible AI voice agent introduces itself as an AI assistant from your business and never claims to be human."],
-    ["Which languages can an AI calling agent speak?", "It depends on the product. CallWale AI speaks English and Hindi today and switches with the customer. Other Indian languages are in testing."],
+    ["Which languages can an AI calling agent speak?", "It depends on the product. CallWale AI speaks 13 languages, including Hindi and English, and switches with the customer."],
     ["Does AI calling replace telecallers?", "No. It handles first calls, reminders and routine questions, so your team spends its time on customers who are ready to talk."],
     ["What do I need to start?", "A short sheet of approved facts, a list of leads you are allowed to contact, and one person to pick up warm leads."],
   ],

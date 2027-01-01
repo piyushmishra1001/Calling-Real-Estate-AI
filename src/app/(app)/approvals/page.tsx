@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { Pop } from "@/components/pop";
+import { Badge, Card, Empty, PageHeader, btnRow } from "@/components/ui";
 import { dt } from "@/lib/format";
 import { loadApprovals, waitingLabel, type Group } from "@/lib/approvals";
 
@@ -24,10 +25,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Approvals" subtitle="What is waiting, and whose turn it is." />
-
-      <Card title="How approval works">
-        <ol className="grid gap-3 sm:grid-cols-4">
+      <PageHeader title="Approvals" subtitle="What is waiting, and whose turn it is."
+        actions={<Pop label="How approval works" title="How approval works">
+        <ol className="grid gap-3 sm:grid-cols-2">
           {STEPS.map(([t, d], i) => (
             <li key={t} className="rounded-[10px] border border-[var(--border-default)] p-3 text-sm">
               <div className="mb-1 flex items-center gap-2 font-medium"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs text-[var(--brand)]">{i + 1}</span>{t}</div>
@@ -36,7 +36,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           ))}
         </ol>
         <p className="mt-3 text-xs text-slate-600">Site visits follow a similar rule: the AI only <em>requests</em> a visit, and a person on the partner team confirms it. Invitations wait for the invited person to accept.</p>
-      </Card>
+      </Pop>} />
 
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by whose turn">
         <Link href="/approvals" className={`rounded-full border px-3 py-1.5 text-sm ${!filter ? "border-[var(--brand)] bg-[var(--brand-soft)] font-medium text-[var(--brand)]" : "border-[var(--border-default)] bg-white"}`}>All ({all.length})</Link>
@@ -49,18 +49,21 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
 
       <div className="mt-4"><Card title={filter ? `Waiting on ${waitingLabel(filter, s.role)}` : "Everything pending"}>
         {shown.length === 0 ? <Empty>Nothing is waiting. You are all caught up.</Empty> : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <div className="overflow-x-auto"><table className="stack">
+            <thead><tr><th>Item</th><th>Type</th><th>Status</th><th>Waiting on</th><th>Since</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
             {shown.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2"><Badge tone="slate">{i.kind}</Badge><Link href={i.href} className="font-medium text-indigo-700">{i.title}</Link></div>
-                  <div className="mt-1">{i.status}</div>
-                  <div className="text-xs text-slate-500">{i.note}{i.since ? ` Since ${dt(i.since)}.` : ""}</div>
-                </div>
-                <div className="flex items-center gap-2"><Badge tone="amber">Waiting on {waitingLabel(i.group, s.role)}</Badge><Link href={i.href} className="text-sm font-medium text-indigo-700">Open</Link></div>
-              </li>
+              <tr key={i.id}>
+                <td><Link href={i.href} className="font-medium text-[var(--brand)]">{i.title}</Link></td>
+                <td data-label="Type">{i.kind}</td>
+                <td data-label="Status">{i.status}<span className="t-sub">{i.note}</span></td>
+                <td data-label="Waiting on"><Badge tone="amber">{waitingLabel(i.group, s.role)}</Badge></td>
+                <td data-label="Since" className="whitespace-nowrap">{i.since ? dt(i.since) : "—"}</td>
+                <td className="acts"><div><Link href={i.href} className={btnRow}>Open</Link></div></td>
+              </tr>
             ))}
-          </ul>
+            </tbody>
+          </table></div>
         )}
       </Card></div>
     </>

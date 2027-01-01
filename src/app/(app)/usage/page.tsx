@@ -68,7 +68,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
         const fl = priceFloor(cpm, 0.5);
         return (
           <Card title="Pricing guide">
-            <div className="tile-row">
+            <div className="strip">
               <Tile label="Our cost per billed minute" value={cpm == null ? "—" : inr(cpm)} hint={platform.carrierRecorded ? "AI + carrier, from records" : "AI only; carrier not recorded yet"} />
               <Tile label="Price for a 50% margin" value={fl == null ? "—" : inr(fl)} hint="per minute, at least" />
             </div>
@@ -78,14 +78,14 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
       })()}
       {!isAdmin && (u.attempted === 0 ? <Card><Empty>No phone calls in {r.label}.</Empty></Card> : (
         <>
-          <div className="tile-row mb-3">
+          <div className="mb-3 strip">
             <Tile label="Calls placed" value={num(u.attempted)} hint={`${num(u.attempted - u.connected)} not answered`} />
             <Tile label="Answered" value={num(u.connected)} hint={u.verifiedConnected ? `verified average ${Math.round(u.averageSeconds)} seconds` : "Carrier verification pending"} />
             <Tile label="Billable calls" value={num(u.billable)} hint={`${u.billableMinutes.toFixed(1)} minutes used`} />
             {!isAdmin && <Tile label="Practice sessions" value={num(u.testCalls)} hint={`${(billed.practiceSeconds / 60).toFixed(1)} min charged`} />}
           </div>
           <Card title="What you were billed">
-            <div className="tile-row">
+            <div className="strip">
               <Tile label="Minutes used" value={u.billableMinutes.toFixed(1)} hint={`${num(u.billable)} answered calls`} />
               <Tile label="Charged this month" value={paiseToInr(billed.total)} hint={billed.rate ? `${num(billed.calls)} charged call${billed.calls === 1 ? "" : "s"}, taken from your balance` : "Not charged: no rate is set"} />
               <Tile label="Minutes charged" value={(billed.seconds / 60).toFixed(1)} hint={`${(billed.practiceSeconds / 60).toFixed(1)} min practice · ${paiseToInr(billed.practiceTotal)}`} />

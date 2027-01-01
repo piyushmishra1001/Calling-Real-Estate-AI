@@ -36,17 +36,19 @@ export function Reminders() {
   }, [poll]);
 
   const dismiss = (key: string) => { writeSeen([...readSeen(), key]); setItems((xs) => xs.filter((x) => x.key !== key)); };
+  const dismissAll = () => { writeSeen([...readSeen(), ...items.map((i) => i.key)]); setItems([]); };
   const ask = async () => { if (typeof Notification !== "undefined") setPerm(await Notification.requestPermission()); };
 
   if (items.length === 0 && perm !== "default") return null;
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex w-[min(92vw,360px)] flex-col gap-3" role="region" aria-label="Reminders">
-      {items.map((i) => (
+    <div className="fixed bottom-20 right-4 md:bottom-4 z-50 flex w-[min(92vw,360px)] flex-col gap-3" role="region" aria-label="Reminders">
+      {/* One card at a time, so reminders never cover the page; the rest wait behind it. */}
+      {items.slice(0, 1).map((i) => (
         <div key={i.key} role="alert" className="rounded-xl border border-[var(--border-subtle)] bg-white p-4 shadow-lg">
           <div className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">{i.kind === "visit" ? (i.noun ?? "Appointment") : "Callback due"}</div>
           <div className="mt-1 font-medium">{i.title}</div>
-          <div className="text-sm text-slate-600">{new Date(i.when).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}{i.detail ? ` · ${i.detail}` : ""}</div>
-          <div className="mt-3 flex gap-3 text-sm"><Link href={i.href} onClick={() => dismiss(i.key)} className="font-medium text-[var(--brand)]">Open</Link><button type="button" onClick={() => dismiss(i.key)} className="text-slate-600">Dismiss</button></div>
+          <div className="line-clamp-2 text-sm text-slate-600">{new Date(i.when).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}{i.detail ? ` · ${i.detail}` : ""}</div>
+          <div className="mt-3 flex gap-3 text-sm"><Link href={i.href} onClick={() => dismiss(i.key)} className="font-medium text-[var(--brand)]">Open</Link><button type="button" onClick={() => dismiss(i.key)} className="text-slate-600">Dismiss</button>{items.length > 1 && <button type="button" onClick={dismissAll} className="ml-auto text-slate-600">Dismiss all {items.length}</button>}</div>
         </div>
       ))}
       {perm === "default" && <button type="button" onClick={ask} className="rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-2 text-left text-xs text-slate-700 shadow">Turn on desktop alerts so reminders reach you even when this tab is in the background</button>}

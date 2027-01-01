@@ -34,7 +34,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
           <Link key={k} href={`/admin/costs?range=${k}`} className={`rounded-full px-3 py-1 text-sm ring-1 ring-inset ${k === r ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-200"}`}>{RANGES[k]}</Link>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="strip">
         <Stat label="Cost per conversation" value={inr(s.perConversation)} hint={`${s.conversations || "No"} real conversation${s.conversations === 1 ? "" : "s"} (answered, AI ran, 15 s or more)`} />
         <Stat label="Cost per talk minute" value={inr(s.perTalkMinute)} hint={s.talkMinutes ? `${s.talkMinutes.toFixed(1)} talk minutes. Few calls, so not a pricing basis yet.` : "No talk time in this period"} />
         <Stat label="Total spent" value={inr(s.total)} hint={`AI ${inr(s.ai)} · Vobiz ${inr(s.telephony)}`} />

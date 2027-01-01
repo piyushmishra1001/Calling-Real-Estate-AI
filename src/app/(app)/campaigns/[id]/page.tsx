@@ -45,7 +45,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
         {c.status === "running" && <form action={setCampaignStatus}><input type="hidden" name="id" value={id} /><button name="to" value="paused" className={btnGhost}>Pause</button></form>}
         {["draft", "running", "paused"].includes(c.status) && <form action={setCampaignStatus}><input type="hidden" name="id" value={id} /><button name="to" value="stopped" className={btnDanger}>Stop</button></form>}
       </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="strip">
         <Stat label="Queued" value={num(states.get("queued") ?? 0)} />
         <Stat label="Calls attempted" value={num(callList.length)} />
         <Stat label="Connected" value={num(connected)} hint={pct(connected, callList.length)} />

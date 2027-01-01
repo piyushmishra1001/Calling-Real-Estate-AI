@@ -2,7 +2,8 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { StatementTable } from "@/components/statement-table";
 import { ActionForm } from "@/components/simple-form";
-import { Badge, Card, Empty, Notice, PageHeader, input, label } from "@/components/ui";
+import { Pop } from "@/components/pop";
+import { Badge, Card, Empty, Notice, PageHeader, btnRow, input, label } from "@/components/ui";
 import { minutesLeft, paiseToInr } from "@/lib/wallet";
 import { setWalletPrice, topUpWallet } from "../actions";
 
@@ -25,37 +26,44 @@ export default async function WalletsPage() {
     <>
       <PageHeader title="Client wallets" subtitle="Set each client's price per minute, and record the money they pay. Calls stop by themselves when a client's balance cannot cover a minute." />
       {(orgs ?? []).length === 0 ? <Empty>No partners yet.</Empty> : (
-        <div className="space-y-4">
-          {(orgs ?? []).map((o) => {
-            const w = by.get(o.id);
-            const bal = Number(w?.balance_paise ?? 0);
-            const price = Number(w?.price_per_min_paise ?? 0);
-            const left = minutesLeft(bal, price);
-            return (
-              <Card key={o.id} title={o.name}>
-                <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
-                  <Badge tone={w?.enforced ? "green" : "slate"}>{w?.enforced ? "Wallet on" : "No price set: not charged"}</Badge>
-                  <span>Balance <b>{paiseToInr(bal)}</b></span>
-                  <span>Price <b>{price ? `${paiseToInr(price)}/min` : "—"}</b></span>
-                  {left !== null && <span>≈ {left} min left</span>}
-                  {w?.enforced && bal < price && <Badge tone="red">Calls blocked</Badge>}
-                </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <ActionForm action={setWalletPrice} submit="Save price" className="grid grid-cols-2 gap-2 items-end">
+        <Card>
+          <div className="overflow-x-auto"><table className="stack">
+            <thead><tr><th>Client</th><th>Status</th><th className="text-right">Balance</th><th className="text-right">Price per minute</th><th className="text-right">Minutes left</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              {(orgs ?? []).map((o) => {
+                const w = by.get(o.id);
+                const bal = Number(w?.balance_paise ?? 0);
+                const price = Number(w?.price_per_min_paise ?? 0);
+                const left = minutesLeft(bal, price);
+                return (
+                  <tr key={o.id}>
+                    <td className="font-medium">{o.name}</td>
+                    <td data-label="Status">{w?.enforced ? (bal < price ? <Badge tone="red">Calls blocked</Badge> : <Badge tone="green">Wallet on</Badge>) : <Badge tone="slate">Not charged</Badge>}</td>
+                    <td data-label="Balance" className="text-right">{paiseToInr(bal)}</td>
+                    <td data-label="Price per minute" className="text-right">{price ? paiseToInr(price) : "—"}</td>
+                    <td data-label="Minutes left" className="text-right">{left ?? "—"}</td>
+                    <td className="acts"><div>
+                      <Pop label="Set price" title={`Price for ${o.name}`} className={btnRow}>
+                  <ActionForm action={setWalletPrice} submit="Save price" className="grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="org_id" value={o.id} />
                     <div><label className={label}>Price per minute (₹)</label><input name="price" defaultValue={price ? (price / 100).toFixed(2) : ""} className={input} placeholder="2.75" /></div>
                     <div><label className={label}>Warn below (₹)</label><input name="low" defaultValue={w?.low_balance_paise ? (Number(w.low_balance_paise) / 100).toFixed(0) : ""} className={input} placeholder="500" /></div>
                   </ActionForm>
-                  <ActionForm action={topUpWallet} submit="Add money" className="grid grid-cols-2 gap-2 items-end">
+                      </Pop>
+                      <Pop label="Add money" title={`Add money for ${o.name}`} className={btnRow}>
+                  <ActionForm action={topUpWallet} submit="Add money" className="grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="org_id" value={o.id} />
                     <div><label className={label}>Amount received (₹)</label><input name="amount" className={input} placeholder="10000" /></div>
                     <div><label className={label}>Payment reference</label><input name="reference" className={input} placeholder="UPI / UTR" /></div>
                   </ActionForm>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                      </Pop>
+                    </div></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table></div>
+        </Card>
       )}
       <div className="mt-6"><Card title="Latest wallet entries">
         {(ledger ?? []).length === 0 ? <Empty>Nothing yet.</Empty> : (

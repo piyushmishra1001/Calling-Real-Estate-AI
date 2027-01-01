@@ -47,7 +47,7 @@ export default async function BillingPage() {
       {!price && <div className="mb-3"><Notice tone="amber">No per-minute rate is set on this account, so calls are not being deducted from your balance. Ask your account manager to set the rate.</Notice></div>}
       {w?.enforced && bal < price && <div className="mb-4"><Notice tone="red">Your talktime is used up, so AI calling is paused. Add credits to continue.</Notice></div>}
       {lowNow && <div className="mb-4"><Notice tone="amber">Your balance is running low. Add credits so calling is not interrupted.</Notice></div>}
-      <div className="tile-row mb-3">
+      <div className="mb-3 strip">
         <Tile label="Talktime remaining" value={left === null ? "Not set up" : <>{left.toLocaleString("en-IN")} min</>} hint={<>Credit balance {paiseToInr(bal)}{price ? ` at ${paiseToInr(price)} per minute` : ". Your per-minute rate is set by your account manager."}</>} />
         <Tile label="Spent this month" value={paiseToInr(spent)} hint={price ? `${spentCalls} charged call${spentCalls === 1 ? "" : "s"}` : "No rate is set, so calls are not being charged"} />
         <Tile label={`Talk time, last ${DAYS} days`} value={`${totalMin.toFixed(1)} min`} hint={price ? undefined : "Used, but not charged until a rate is set"} />

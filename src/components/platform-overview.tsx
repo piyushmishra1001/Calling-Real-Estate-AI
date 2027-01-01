@@ -15,7 +15,7 @@ export function PlatformOverview({ d, label }: { d: PlatformMonth; label: string
   const margin = revenue - t.aiCost - t.carrierCost;
   return (
     <>
-      <div className="tile-row mb-3">
+      <div className="mb-3 strip">
         <Tile label={`Billed to clients · ${label}`} value={paiseToInr(t.chargedPaise)} hint={`${mins(t.billedSeconds)} min billed (30-second steps)`} />
         <Tile label="Our AI cost" value={inr(t.aiCost)} hint="Listening, speaking, thinking. Includes practice." />
         <Tile label="Carrier cost" value={d.carrierRecorded ? inr(t.carrierCost) : "Not recorded"} hint={d.carrierRecorded ? "From call records" : "Not captured yet; check the carrier invoice"} />

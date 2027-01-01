@@ -1,6 +1,6 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, Notice, PageHeader, Stat, btn, btnDanger, words } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, Stat, btn, btnDanger, btnRow, words } from "@/components/ui";
 import { num } from "@/lib/format";
 import { setKillSwitch, stopAnyCampaign } from "../actions";
 
@@ -34,19 +34,24 @@ export default async function CallingPage() {
           <button name="on" value={String(!on)} className={on ? btn : btnDanger}>{on ? "Resume calling" : "Stop all calling now"}</button>
         </form>
       </Card>
-      <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4"><Stat label="Open campaigns" value={num((campaigns ?? []).length)} /><Stat label="Usage alerts" value={num(alerts.length)} /></div>
+      <div className="mt-4 strip"><Stat label="Open campaigns" value={num((campaigns ?? []).length)} /><Stat label="Usage alerts" value={num(alerts.length)} /></div>
       {alerts.length > 0 && <div className="mt-4 space-y-2">{alerts.map((a) => <Notice key={a.org} tone={a.level === 100 ? "red" : "amber"}>{a.org} has used {a.level}% of this month&apos;s AI minutes.</Notice>)}</div>}
       <div className="mt-4"><Card title="Campaigns">
         {(campaigns ?? []).length === 0 ? <Empty>No open campaigns.</Empty> : (
-          <ul className="divide-y divide-slate-100 text-sm">
+          <table className="stack">
+            <thead><tr><th>Campaign</th><th>Partner</th><th>Project</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
             {campaigns!.map((c) => { const p = Array.isArray(c.projects) ? c.projects[0] : c.projects; return (
-              <li key={c.id} className="flex items-center justify-between py-2">
-                <div><div className="font-medium">{c.name}</div><div className="text-xs text-slate-500">{orgName.get(c.org_id)} · {p?.name}</div></div>
-                <div className="flex items-center gap-2"><Badge tone={c.status === "running" ? "green" : "amber"}>{words(c.status)}</Badge>
-                  <form action={stopAnyCampaign}><input type="hidden" name="id" value={c.id} /><button className={btnDanger}>Stop</button></form></div>
-              </li>
+              <tr key={c.id}>
+                <td className="font-medium">{c.name}</td>
+                <td data-label="Partner">{orgName.get(c.org_id)}</td>
+                <td data-label="Project">{p?.name ?? "—"}</td>
+                <td data-label="Status"><Badge tone={c.status === "running" ? "green" : "amber"}>{words(c.status)}</Badge></td>
+                <td className="acts"><div><form action={stopAnyCampaign}><input type="hidden" name="id" value={c.id} /><button className={btnRow + " !text-red-700 hover:!bg-red-50"}>Stop</button></form></div></td>
+              </tr>
             ); })}
-          </ul>
+            </tbody>
+          </table>
         )}
       </Card></div>
     </>

@@ -7,6 +7,8 @@ export const btnGhost =
   BTN + " border-[var(--border-default)] bg-white text-[var(--text-title)] shadow-[var(--shadow-xs)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)]";
 export const btnDanger =
   BTN + " border-transparent bg-[var(--state-error-base)] text-white shadow-[var(--shadow-button-primary)] hover:bg-[var(--red-900)] disabled:opacity-50";
+/** A quiet button or link at the end of a table row. */
+export const btnRow = "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-[var(--brand)] transition-colors hover:bg-[var(--brand-soft)] sm:min-h-9";
 export const input =
   "block min-h-11 w-full sm:min-h-10 rounded-lg border border-[var(--border-default)] bg-white px-3 text-base text-[var(--text-title)] shadow-[var(--shadow-xs)] sm:text-sm placeholder:text-[var(--text-soft-400)] focus:border-[var(--brand-accent)] focus:outline-none focus:shadow-[var(--ring-primary)]";
 export const label = "mb-1.5 block text-sm font-medium text-[var(--text-title)]";
@@ -28,9 +30,9 @@ export function Card({ title, children, action, className = "" }: { title?: stri
 export function Stat({ label: l, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: string }) {
   return (
     <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--v-surface)] p-4">
-      <div className="flex items-center gap-2 text-[13px] text-[var(--text-body)]">{icon && <i className={`${icon} text-[16px] text-[var(--brand)]`} aria-hidden="true" />}{l}</div>
+      <div className="flex items-center gap-2 text-sm text-[var(--text-body)]">{icon && <i className={`${icon} text-[16px] text-[var(--brand)]`} aria-hidden="true" />}{l}</div>
       <div className="figure mt-1 font-[family-name:var(--v-display)] text-[24px] font-[550] leading-8 tracking-tight text-[var(--text-title)]">{value}</div>
-      {hint && <div className="mt-1 text-[13px] text-[var(--text-body)]">{hint}</div>}
+      {hint && <div className="mt-0.5 text-xs text-[var(--text-body)]">{hint}</div>}
     </div>
   );
 }

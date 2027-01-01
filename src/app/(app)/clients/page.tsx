@@ -1,7 +1,8 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
-import { Badge, Card, Empty, PageHeader, btn, btnGhost, input, label } from "@/components/ui";
+import { Pop } from "@/components/pop";
+import { Badge, Card, Empty, PageHeader, btn, btnRow, input, label } from "@/components/ui";
 import { inviteClient, setClientActive, setClientProjects } from "./actions";
 
 export default async function ClientsPage() {
@@ -19,49 +20,46 @@ export default async function ClientsPage() {
   void s;
   return (
     <>
-      <PageHeader title="Client access" subtitle="Give each end-client a login that shows only their assigned products’ leads and progress. Client logins do not use a seat." />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <Card title="Client users">
-            {(clients ?? []).length === 0 ? <Empty>No client users yet.</Empty> : (
-              <ul className="divide-y divide-slate-100 text-sm">
-                {clients!.map((c) => (
-                  <li key={c.id} className="py-3">
-                    <div className="flex items-center justify-between">
-                      <div><div className="font-medium">{c.full_name ?? c.email}</div><div className="text-xs text-slate-500">{c.email}</div></div>
-                      <div className="flex items-center gap-2">
-                        <Badge tone={c.is_active ? "green" : "slate"}>{c.is_active ? "Active" : "Deactivated"}</Badge>
-                        <form action={setClientActive}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="active" value={String(!c.is_active)} /><button className={btnGhost}>{c.is_active ? "Deactivate" : "Reactivate"}</button></form>
-                      </div>
-                    </div>
-                    <form action={setClientProjects} className="mt-2 flex flex-wrap items-center gap-3">
-                      <input type="hidden" name="user_id" value={c.id} />
-                      {(projects ?? []).map((p) => (
-                        <label key={p.id} className="flex items-center gap-1 text-xs"><input type="checkbox" name="project" value={p.id} defaultChecked={byUser.get(c.id)?.has(p.id)} />{p.name}</label>
-                      ))}
-                      <button className={btn}>Save access</button>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card title="Pending client invitations">
-            {(invites ?? []).length === 0 ? <Empty>None.</Empty> : (
-              <ul className="text-sm">{invites!.map((i) => <li key={i.id} className="py-1">{i.email} <span className="text-slate-500">· {(i.project_ids ?? []).map((id: string) => pName.get(id)).filter(Boolean).join(", ")}</span></li>)}</ul>
-            )}
-          </Card>
-        </div>
-        <Card title="Invite a client">
-          <ActionForm action={inviteClient} submit="Send invitation">
+      <PageHeader title="Client access" subtitle="A login for each end-client that shows only their own products’ leads. It does not use a seat."
+        actions={<Pop label="Invite a client" title="Invite a client" className={btn} icon="ri-add-line"><ActionForm action={inviteClient} submit="Send invitation">
             <div><label className={label} htmlFor="email">Email</label><input id="email" name="email" type="email" required className={input} /></div>
             <fieldset><legend className={label}>Products and projects they can see</legend>
               {(projects ?? []).map((p) => <label key={p.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="project" value={p.id} />{p.name}</label>)}
             </fieldset>
             <p className="text-xs text-slate-500">They see leads, status and the activity timeline for these projects only. No notes, transcripts, costs or other projects.</p>
-          </ActionForm>
-        </Card>
-      </div>
+          </ActionForm></Pop>} />
+      <Card title="Client users">
+        {(clients ?? []).length === 0 ? <Empty>No client users yet.</Empty> : (
+          <div className="overflow-x-auto"><table className="stack">
+            <thead><tr><th>Client</th><th>Can see</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              {clients!.map((c) => (
+                <tr key={c.id}>
+                  <td><span className="font-medium">{c.full_name ?? c.email}</span>{c.full_name && <span className="t-sub">{c.email}</span>}</td>
+                  <td data-label="Can see">{[...(byUser.get(c.id) ?? [])].map((id) => pName.get(id)).filter(Boolean).join(", ") || "Nothing yet"}</td>
+                  <td data-label="Status"><Badge tone={c.is_active ? "green" : "slate"}>{c.is_active ? "Active" : "Deactivated"}</Badge></td>
+                  <td className="acts"><div>
+                    <Pop label="Change access" title={`What ${c.full_name ?? c.email} can see`} className={btnRow}>
+                      <form action={setClientProjects} data-close className="space-y-4">
+                        <input type="hidden" name="user_id" value={c.id} />
+                        <div className="space-y-2">{(projects ?? []).map((p) => (
+                          <label key={p.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="project" value={p.id} defaultChecked={byUser.get(c.id)?.has(p.id)} />{p.name}</label>
+                        ))}</div>
+                        <button className={btn}>Save access</button>
+                      </form>
+                    </Pop>
+                    <form action={setClientActive}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="active" value={String(!c.is_active)} /><button className={btnRow}>{c.is_active ? "Deactivate" : "Reactivate"}</button></form>
+                  </div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        )}
+      </Card>
+      {(invites ?? []).length > 0 && <div className="mt-4"><Card title="Pending client invitations">
+        <table className="stack"><thead><tr><th>Email</th><th>Will see</th></tr></thead>
+          <tbody>{invites!.map((i) => <tr key={i.id}><td className="break-all">{i.email}</td><td data-label="Will see">{(i.project_ids ?? []).map((id: string) => pName.get(id)).filter(Boolean).join(", ") || "—"}</td></tr>)}</tbody></table>
+      </Card></div>}
     </>
   );
 }

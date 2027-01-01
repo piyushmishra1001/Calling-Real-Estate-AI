@@ -71,13 +71,13 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <div className="flex items-end gap-2"><button className={btn}>Apply</button><Link href="/analytics" className={btnGhost}>Reset</Link></div>
       </form>
       {truncated && <div className="mb-3"><Notice tone="amber">Showing the latest 5,000 calls for these filters. Narrow the dates for exact totals.</Notice></div>}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="strip">
         <Stat label="Calls placed" value={k.dials} hint={`${k.answered} answered`} />
         <Stat label="Answer rate" value={pc(k.answerRate)} hint="Answered ÷ calls placed" />
         <Stat label="Conversations" value={k.conversations} hint={`${mins(k.talkSeconds)} talk time · avg ${dur(k.avgTalk)}`} />
         <Stat label="Interested or callback" value={k.interested + k.callbacks} hint={`${pc(k.conversion)} of conversations · ${k.optOuts} opted out`} />
       </div>
-      {admin && <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {admin && <div className="mt-3 strip">
         <Stat label="Total spend" value={inr(k.spend)} hint="Estimated, excludes GST" />
         <Stat label="Cost per conversation" value={inr(k.perConversation)} />
         <Stat label="Cost per talk minute" value={inr(k.perTalkMinute)} />

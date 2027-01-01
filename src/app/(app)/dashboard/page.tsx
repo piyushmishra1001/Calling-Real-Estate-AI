@@ -58,7 +58,7 @@ async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" |
   const items = await loadApprovals(supabase, role);
   const groups: Group[] = ["super_admin", "partner_team", "invitee"];
   return (
-    <div className="mb-4"><Card title="Waiting on someone" action={<Link href="/approvals" className="text-sm font-medium text-[var(--brand)]">Click here to see all</Link>}>
+    <div className="mb-4"><Card title="Waiting on someone" action={<Link href="/approvals" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
       {items.length === 0 ? <p className="text-sm text-[var(--text-body)]">All clear. Nothing is waiting for a yes.</p> : (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{items.length} to look at:</span>
@@ -99,7 +99,7 @@ async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admi
   return (
     <>
       <PageHeader title={first ? `Good to see you, ${first}` : "Good to see you"} subtitle="Here is what needs you today." />
-      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 strip">
         <Stat icon="ri-phone-line" label="Callbacks to make" value={num(callbacksOpen)} hint="Due today" />
         <Stat icon="ri-map-pin-time-line" label={`${W.plural} to confirm`} value={num(visits.count ?? 0)} hint="Pick a time to confirm" />
         <Stat icon="ri-phone-fill" label="Calls answered" value={num(answered.count ?? 0)} hint="This month" />
@@ -137,7 +137,7 @@ async function UsageCounters() {
   const u = summariseUsage(data ?? []);
   const seconds = Math.round(u.testMinutes * 60);
   return <div className="mt-4"><Card title="Calling usage this month (IST)">
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="strip">
       <Stat label="Practice sessions" value={num(u.testCalls)} />
       <Stat label="Recorded practice duration" value={`${Math.floor(seconds/60)}m ${seconds%60}s`} hint="Not customer-billable" />
       <Stat label="Verified billable minutes" value={u.billableMinutes.toFixed(2)} hint="Duration only, never per task" />
@@ -156,7 +156,7 @@ async function SuperAdminDashboard() {
     <>
       <PageHeader title="Platform overview" subtitle={`${m.label} (IST). Totals and client-wise usage; customer records stay private to each client.`} actions={<Link href="/usage" className="text-sm font-medium text-[var(--brand)]">Other months</Link>} />
       <ApprovalsCard role="super_admin" />
-      <div className="tile-row mb-3">
+      <div className="mb-3 strip">
         <Tile label="Clients" value={num(d.clients)} hint={d.clientsPaused ? `${d.clientsPaused} paused` : "All active"} />
         <Tile label="Projects · Leads" value={`${num(d.projects)} · ${num(d.leads)}`} />
         <Tile label="Phone calls" value={dash(t.placed)} hint={t.placed ? `${num(t.answered)} answered (${pct(t.answered, t.placed)})` : "None this month"} />
@@ -207,23 +207,20 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
       {level === 85 && <div className="mb-4"><Notice tone="amber">85% of this month&apos;s AI minutes are used.</Notice></div>}
       {level === 70 && <div className="mb-4"><Notice tone="blue">70% of this month&apos;s AI minutes are used.</Notice></div>}
       <DoNext />
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="mt-6 strip">
         <Stat label="Leads" value={num(st.leads_total)} />
         <Stat label="Waiting for a first call" value={num(st.leads_new)} />
         <Stat label="Interested" value={num(st.leads_interested)} />
-        <Stat label="Callbacks to make" value={num(st.callbacks_open)} />
-      </div>
-      {calling && (
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {calling && <>
           <Stat label="Ready for AI to call" value={num(st.leads_eligible)} hint="Consent recorded, not opted out" />
           <Stat label="Calls made" value={num(st.calls_attempted)} />
           <Stat label="Calls answered" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
           <Stat label={`${W.plural} booked / done`} value={`${st.visits_confirmed} / ${st.visits_attended}`} />
-        </div>
-      )}
+        </>}
+      </div>
       {calling && <UsageCounters />}
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {calling && <Card title="Plan usage meter (legacy)">
+        {calling && <Card title="Plan minutes">
           {limit > 0 ? (
             <>
               <div className="mb-2 text-sm text-[var(--text-body)]">{used.toFixed(1)} of {num(limit)} recorded minutes, {Math.max(limit - used, 0).toFixed(1)} remaining under current limit</div>
@@ -278,7 +275,7 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
       <PageHeader title="Your day" subtitle={`Your leads, callbacks and ${W.lowerPlural}.`} />
       <ApprovalsCard role="partner_employee" />
       <DoNext />
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="mt-6 strip">
         <Stat label="Your leads" value={num((leads ?? []).length)} />
         <Stat label="New" value={num(counts.get("new") ?? 0)} />
         <Stat label="Interested" value={num(counts.get("interested") ?? 0)} />

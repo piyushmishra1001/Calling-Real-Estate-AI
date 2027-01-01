@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { AgentPanel } from "./AgentPanel";
+import { PRICE_FACTS } from "./facts";
 import { BookDemo } from "./DemoProvider";
 import { JsonLd } from "./JsonLd";
 import { BRAND, SITE_URL } from "./config";
 
 /** Shared frame for the smaller public pages: breadcrumb, title, readable column, and a closing call to action. */
-export function DocPage({ path, title, lead, children, cta = true }: { path: string; title: string; lead?: string; children: ReactNode; cta?: boolean }) {
+export function DocPage({ path, title, lead, children, cta = true, aside = false }: { path: string; title: string; lead?: string; children: ReactNode; cta?: boolean; aside?: boolean }) {
   return (
     <>
       <JsonLd data={{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
@@ -17,10 +19,15 @@ export function DocPage({ path, title, lead, children, cta = true }: { path: str
         <h1>{title}</h1>
         {lead && <p className="lead">{lead}</p>}
       </div></section>
-      <section className="doc"><div className="wrap"><div className="prose">
+      <section className="doc"><div className={`wrap ${aside ? "doc-grid" : ""}`}><div className="prose">
         {children}
         {cta && <div className="article-cta"><div><h2>See it on your own leads.</h2><p>Book a short, personal demo. No payment needed.</p></div><BookDemo where="article" /></div>}
-      </div></div></section>
+      </div>
+      {aside && <aside className="doc-side" aria-label="Hear the agents and see the price">
+        <div className="side-box"><h2>Hear the agents</h2><AgentPanel /></div>
+        <div className="side-box"><h2>Pay only for talk time</h2><dl className="facts">{PRICE_FACTS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl><BookDemo className="btn btn-primary btn-block" where="aside" /></div>
+      </aside>}
+      </div></section>
     </>
   );
 }

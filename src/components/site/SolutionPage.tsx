@@ -18,7 +18,7 @@ export function solutionMetadata(s: Solution): Metadata {
 /** Template for the public solution pages. Keeps copy in the page files and markup in one place. */
 export function SolutionPage({ s }: { s: Solution }) {
   return (
-    <DocPage path={s.path} title={s.title} lead={s.lead}>
+    <DocPage path={s.path} title={s.title} lead={s.lead} aside>
       <JsonLd data={[
         { "@context": "https://schema.org", "@type": "Service", name: `${BRAND}: ${s.title}`, serviceType: s.serviceType, areaServed: "IN", provider: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL }, url: `${SITE_URL}${s.path}` },
         { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: s.qa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
@@ -27,13 +27,13 @@ export function SolutionPage({ s }: { s: Solution }) {
         <div key={x.h}>
           <h2>{x.h}</h2>
           {x.p && <p>{x.p}</p>}
-          {x.items && <ul>{x.items.map(([b, t]) => <li key={b}><strong>{b}</strong> {t}</li>)}</ul>}
+          {x.items && <ul className="points">{x.items.map(([b, t]) => <li key={b}><strong>{b}</strong> {t}</li>)}</ul>}
         </div>
       ))}
       <h2>Common questions</h2>
-      {s.qa.map(([q, a]) => <div key={q}><h3>{q}</h3><p>{a}</p></div>)}
+      <div className="faq-list">{s.qa.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
       <h2>Related</h2>
-      <ul className="related-grid">{s.related.map(([href, label]) => <li key={href}><a className="box-link" href={href}><span>{label}</span><span aria-hidden="true">→</span></a></li>)}</ul>
+      <ul className="related-grid">{s.related.filter(([href]) => href !== "/" && href !== s.path).map(([href, label]) => <li key={href}><a className="box-link" href={href}><span>{label}</span><span aria-hidden="true">→</span></a></li>)}</ul>
     </DocPage>
   );
 }

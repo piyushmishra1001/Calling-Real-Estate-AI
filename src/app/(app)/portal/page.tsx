@@ -30,22 +30,25 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
               <Link key={p.id} href={`/portal?project=${p.id}`} className={`rounded-full border px-3 py-1 ${project === p.id ? "border-[var(--brand)] bg-[var(--brand-soft)]" : "border-slate-200"}`}>{p.name}</Link>
             ))}
           </div>
-          <div className="mb-4 grid gap-3 sm:grid-cols-4">
+          <div className="mb-4 strip">
             <Stat label="Leads" value={shown.length} />
             {[...counts.entries()].slice(0, 3).map(([k, v]) => <Stat key={k} label={words(k)} value={v} />)}
           </div>
           <Card title="Leads">
             {shown.length === 0 ? <Empty>No leads yet.</Empty> : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <table className="stack">
+                <thead><tr><th>Lead</th><th>Project</th><th>Status</th><th>Last activity</th></tr></thead>
+                <tbody>
                 {shown.map((l) => (
-                  <li key={l.id} className="py-2">
-                    <Link href={`/portal/leads/${l.id}`} className="flex items-center justify-between gap-3">
-                      <div><div className="font-medium">{l.name}</div><div className="text-xs text-slate-500">{names.get(l.project_id)} · last activity {l.last_interaction_at ? dt(l.last_interaction_at) : "none yet"}</div></div>
-                      <Badge tone={LEAD_TONE[l.status] ?? "slate"}>{words(l.status)}</Badge>
-                    </Link>
-                  </li>
+                  <tr key={l.id}>
+                    <td><Link href={`/portal/leads/${l.id}`} className="font-medium text-[var(--brand)]">{l.name}</Link></td>
+                    <td data-label="Project">{names.get(l.project_id)}</td>
+                    <td data-label="Status"><Badge tone={LEAD_TONE[l.status] ?? "slate"}>{words(l.status)}</Badge></td>
+                    <td data-label="Last activity">{l.last_interaction_at ? dt(l.last_interaction_at) : "None yet"}</td>
+                  </tr>
                 ))}
-              </ul>
+                </tbody>
+              </table>
             )}
           </Card>
         </>

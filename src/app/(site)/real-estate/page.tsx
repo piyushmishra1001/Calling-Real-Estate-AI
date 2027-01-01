@@ -21,7 +21,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function RealEstate() {
   return (
-    <DocPage path="/real-estate" title={TITLE} lead="Reach every property enquiry quickly, answer the basics, and give your sales team warm leads with a site visit already requested.">
+    <DocPage path="/real-estate" title={TITLE} lead="Reach every property enquiry quickly, answer the basics, and give your sales team warm leads with a site visit already requested." aside>
       <JsonLd data={[
         { "@context": "https://schema.org", "@type": "Service", name: `${BRAND}: AI calling for real estate`, serviceType: "AI voice agent for property lead follow-up", areaServed: "IN", provider: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL }, url: `${SITE_URL}/real-estate` },
         { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: QA.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
@@ -30,8 +30,8 @@ export default function RealEstate() {
       <p>Enquiries arrive from portals, ads and walk-ins at all hours. Sales teams cannot call everyone straight away, and the same questions about location, configurations, possession and amenities take up most of the first call. Meanwhile the buyer is talking to other developers.</p>
 
       <h2>How Riya handles a property enquiry</h2>
-      <ul>
-        <li><strong>Calls the enquiry</strong> and introduces herself by name and company, in English or Hindi.</li>
+      <ul className="points">
+        <li><strong>Calls the enquiry</strong> and introduces herself by name and company, in the customer&rsquo;s language.</li>
         <li><strong>Understands the need</strong> with short questions, such as the type of home and when they are looking to move.</li>
         <li><strong>Answers from your brochure</strong>, using only the facts you approved for that project.</li>
         <li><strong>Requests a site visit</strong> or a call with your manager, and records the preferred day.</li>
@@ -45,7 +45,7 @@ export default function RealEstate() {
       <p>Upload a text-based project brochure. We turn it into a fact sheet, you approve it, and Riya can start on that project. Brokers and channel partners can keep each developer&rsquo;s project separate, so Riya only ever speaks about the project of the lead she is calling.</p>
 
       <h2>Questions about AI calling for real estate</h2>
-      {QA.map(([q, a]) => <div key={q}><h3>{q}</h3><p>{a}</p></div>)}
+      <div className="faq-list">{QA.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
     </DocPage>
   );
 }

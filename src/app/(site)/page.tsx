@@ -1,6 +1,5 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { AGENTS } from "@/components/site/agents";
+import { AgentPanel } from "@/components/site/AgentPanel";
+import { PRICE_FACTS } from "@/components/site/facts";
 import { INDUSTRY_PAGES, hrefFor } from "@/components/site/industry-pages";
 import type { Metadata } from "next";
 import { OfferGate } from "@/components/landing/OfferGate";
@@ -9,8 +8,6 @@ import { Calculator } from "@/components/landing/Calculator";
 import { HowSteps } from "@/components/landing/HowSteps";
 import { UseCases } from "@/components/landing/UseCases";
 import { DemoCall } from "@/components/landing/DemoCall";
-import { VoicePlayer } from "@/components/landing/VoicePlayer";
-import { VOICE_PEAKS } from "@/components/landing/voice-peaks";
 import { BookDemo, CallMe } from "@/components/site/DemoProvider";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Mark } from "@/components/site/Mark";
@@ -22,38 +19,21 @@ import { FAQ } from "@/components/site/content";
 
 export const metadata: Metadata = pageMetadata({ path: "/", title: `${BRAND}: AI calling agent in 13 languages`, description: DESCRIPTION, absoluteTitle: true });
 
-const problems = [
-  ["ri-timer-flash-line", "The first call comes late", "A customer who enquired this morning is comparing other options by evening. Manual calling rarely keeps up with new enquiries."],
-  ["ri-repeat-line", "The same questions, all day", "Your best people spend hours answering the same basics about price, features and timelines."],
-  ["ri-file-unknow-line", "Nothing on record", "Notes live in notebooks and chats. When someone leaves your team, what the customer said leaves with them."],
-] as const;
-
 const abilities = [
-  ["ri-translate-2", "Speaks their language", "13 languages, from Hindi and English to Tamil, Marathi and Bengali. The agent switches when the customer does."],
-  ["ri-book-open-line", "Knows your business", "Upload a brochure or share approved facts. Your agent answers from those facts and nothing else."],
-  ["ri-chat-check-line", "Asks the right questions", "Short, natural questions, one at a time, to understand what the customer is really looking for."],
-  ["ri-user-star-line", "Hands over to a person", "Warm leads are passed to your team, with a requested appointment, visit or callback and the whole conversation attached."],
-  ["ri-shield-check-line", "Respects the customer", "Stops when asked, never pretends to be human, and never promises what your team has not approved."],
-  ["ri-file-list-3-line", "Records everything", "Every call's outcome and transcript is saved on the lead, so nothing depends on someone's memory."],
+  ["ri-translate-2", "Speaks their language", "13 languages, and it switches when the customer does."],
+  ["ri-book-open-line", "Keeps to your facts", "It answers only from what you approve. For anything else, a colleague follows up."],
+  ["ri-chat-check-line", "Asks the right questions", "Short and natural, one at a time, saved on the lead."],
+  ["ri-user-star-line", "Hands over to a person", "It requests the visit or meeting. Your team confirms it."],
+  ["ri-shield-check-line", "Respects the customer", "Consent and opt-outs are checked before campaign calls. It stops when asked and never pretends to be human."],
+  ["ri-lock-2-line", "Keeps businesses apart", "Your leads, calls and knowledge are separate from everyone else’s."],
 ] as const;
 
 const steps = [
-  ["Add your knowledge", "Upload a brochure, price list or FAQ, or share the facts customers ask about. We turn them into a clear fact sheet."],
-  ["Approve it", "A named person on your team reviews and approves the facts. Until then, no agent calls for that project."],
-  ["The agent starts the conversation", "It calls the enquiry, answers their questions from your facts and asks about their needs."],
-  ["Your team takes over", "Warm leads appear in your workspace with the outcome and transcript, ready for a confirmed booking or meeting."],
+  ["Add your knowledge", "Upload a brochure, price list or FAQ. We turn it into a fact sheet."],
+  ["Approve it", "A named person on your team approves the facts. No calls until then."],
+  ["The agent calls", "It answers questions from your facts and asks what they need."],
+  ["Your team takes over", "Warm leads arrive with the outcome and transcript."],
 ] as const;
-
-const trust = [
-  ["ri-book-open-line", "Grounded in your facts", "Your agent uses only information you have approved. For anything else it says a colleague will follow up."],
-  ["ri-user-follow-line", "A person confirms", "The agent requests visits and meetings. Your team confirms them, so no customer is promised something you have not agreed to."],
-  ["ri-hand-heart-line", "Consent and opt-out", "The workspace checks consent and opt-outs before campaign calls, and the agent ends politely when someone asks it to stop."],
-  ["ri-lock-2-line", "Separated by business", "Each organisation's leads, calls and knowledge are separated from everyone else's, with roles for your team."],
-] as const;
-
-// A recorded file in public/voices wins; otherwise the voice worker serves the sample (generated once, then cached by the CDN).
-const VOICE_WORKER = process.env.NEXT_PUBLIC_VOICE_WORKER_URL || "https://leadpilot-voice-worker.vercel.app";
-const sampleSrc = (key: string) => (existsSync(join(process.cwd(), "public", "voices", `${key}.wav`)) ? `/voices/${key}.wav` : `${VOICE_WORKER}/voice-sample/${key}.wav`);
 
 export default function Home() {
   return (
@@ -76,25 +56,19 @@ export default function Home() {
         <div id="product" className="hero-demo"><DemoCall /><p className="sim-note">An example conversation with made-up names.</p></div>
       </div></section>
 
-      <section className="problem" id="problem"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">The problem</span><h2>Leads don&rsquo;t wait</h2></div><p className="lead">Every enquiry is interested right now. Most teams can&rsquo;t call them all in time.</p></div>
-        <div className="cards3">{problems.map(([icon, t, c]) => <article className="card-plain" key={t}><i className={icon} aria-hidden="true" /><h3>{t}</h3><p>{c}</p></article>)}</div>
-        <p className="bridge"><span>So we built voice agents.</span> They take the first conversation, so your people can spend their time on the customers who are ready to talk.</p>
-      </div></section>
-
       <section className="meet" id="meet"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>Meet Riya, Arjun and Meera</h2></div><p className="lead">AI voice agents that speak 13 languages, and know when to hand over to your team.</p></div>
-        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice}</span><p>{a.note}</p><VoicePlayer src={sampleSrc(a.key)} label={a.name} peaks={VOICE_PEAKS[a.key]} /></article>)}</div>
-        <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
+        <div className="section-intro"><h2>Meet Riya, Arjun and Meera</h2><p className="lead">Three voices, 13 languages, one set of facts you approve. Press play.</p></div>
+        <AgentPanel />
+        <ul className="can-rows" id="trust">{abilities.map(([icon, t, c]) => <li key={t}><i className={icon} aria-hidden="true" /><span><strong>{t}</strong><small>{c}</small></span></li>)}</ul>
       </div></section>
 
       <section id="how" className="how"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">How it works</span><h2>Live in four simple steps</h2></div><p className="lead">Share your facts, approve them, and let the agent make the calls.</p></div>
+        <div className="section-intro"><h2>Live in four simple steps</h2><p className="lead">Share your facts, approve them, and let the agent make the calls.</p></div>
         <HowSteps steps={steps} />
       </div></section>
 
       <section className="workspace" id="workspace"><div className="wrap workspace-grid">
-        <div className="workspace-copy"><span className="eyebrow">The workspace</span><h2>Every call, on record</h2><p className="lead">Outcome, transcript and next step, right beside each lead.</p>
+        <div className="workspace-copy"><h2>Every call, on record</h2><p className="lead">Outcome, transcript and next step, right beside each lead.</p>
           <div className="feature-lines">
             <div><i className="ri-list-check-3" aria-hidden="true" /><span><strong>Conversations in context</strong><small>Call history, outcome and transcript beside each lead.</small></span></div>
             <div><i className="ri-calendar-event-line" aria-hidden="true" /><span><strong>Visible next steps</strong><small>Requested visits and callbacks waiting for your team.</small></span></div>
@@ -113,40 +87,29 @@ export default function Home() {
       </div></section>
 
       <section id="usecases" className="usecases"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Use cases</span><h2>Pick a job. We&rsquo;ll make the calls.</h2></div><p className="lead">See what the agent does, and what it hands to your team.</p></div>
+        <div className="section-intro"><h2>Pick a job. We&rsquo;ll make the calls.</h2><p className="lead">See what the agent does, and what it hands to your team.</p></div>
         <UseCases />
       </div></section>
 
       <section id="who" className="solutions"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Industries</span><h2>Built for your industry</h2></div><p className="lead">Education, lending, insurance, clinics and more.</p></div>
-        <div className="ind-grid">{INDUSTRY_PAGES.map((i) => <a className="ind-card box-link" key={i.slug} href={hrefFor(i)}><i className={i.icon} aria-hidden="true" /><h3>{i.name}</h3><p>{i.card}</p><span className="more">See how it works <span aria-hidden="true">→</span></span></a>)}</div>
+        <div className="section-intro"><h2>Built for your industry</h2><p className="lead">Education, lending, insurance, clinics and more.</p></div>
+        <ul className="ind-rows">{INDUSTRY_PAGES.map((i) => <li key={i.slug}><a className="box-link" href={hrefFor(i)}><i className={i.icon} aria-hidden="true" /><span><strong>{i.name}</strong><small>{i.card}</small></span><span className="go" aria-hidden="true">→</span></a></li>)}</ul>
         <p className="ind-more">Do not see your industry? <BookDemo className="" where="industries">Tell us what you need</BookDemo>, and we will show you how an agent would handle it.</p>
       </div></section>
 
       <section id="save" className="value"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">The value of time</span><h2>What slow follow-up costs you</h2></div><p className="lead">Try it with your own numbers.</p></div>
+        <div className="section-intro"><h2>What slow follow-up costs you</h2><p className="lead">Try it with your own numbers.</p></div>
         <Calculator />
       </div></section>
 
-      <section id="trust" className="band"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Trust by design</span><h2>Your business. Your rules.</h2></div><p className="lead">Built into every call, not a setting to remember.</p></div>
-        <div className="grid4">{trust.map(([icon, t, c]) => <article className="principle" key={t}><i className={icon} aria-hidden="true" /><h3>{t}</h3><p>{c}</p></article>)}</div>
-      </div></section>
-
       <section id="pricing" className="pricing"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Pricing</span><h2>Pay only for talk time</h2></div><p className="lead">Starts at ₹5 per minute. No seat licences, CRM included.</p></div>
+        <div className="section-intro"><h2>Pay only for talk time</h2><p className="lead">Starts at ₹5 per minute. No seat licences, CRM included.</p></div>
         {offerLive() && <OfferGate><div className="offer"><div><h3>New Year offer: ₹4 per minute on every plan</h3><p>No setup fee. Start with 1,000 minutes for ₹4,000. Phone number ₹600 a month. Taxes extra where they apply. Ends 5 January 2027.</p></div><BookDemo className="btn btn-primary" where="offer">Claim the offer</BookDemo></div></OfferGate>}
-        <div className="cards3">
-          <article className="card-plain"><i className="ri-timer-line" aria-hidden="true" /><h3>Per minute of conversation</h3><p>You pay for time spent talking to customers. No per-seat licence for each agent.</p></article>
-          <article className="card-plain"><i className="ri-wallet-3-line" aria-hidden="true" /><h3>A prepaid balance</h3><p>Top up when you like and watch your balance and statement in the workspace.</p></article>
-          <article className="card-plain"><i className="ri-hourglass-line" aria-hidden="true" /><h3>Billed in 30-second steps</h3><p>Every answered call is billed in 30-second steps at your per-minute rate. Calls nobody answers are never charged.</p></article>
-        </div>
-        <div className="center"><BookDemo className="btn btn-primary btn-lg" where="pricing">Book a demo</BookDemo></div>
+        <dl className="facts facts-wide">{PRICE_FACTS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div></section>
 
       <section id="faq" className="faq"><div className="wrap faq-grid">
         <div className="faq-head"><span className="eyebrow">Good to know</span><h2>Questions? Answered.</h2><p className="lead">Quick answers before you book a demo.</p>
-          <div className="faq-help"><i className="ri-chat-smile-3-line" aria-hidden="true" /><div><strong>Still have a question?</strong><p>Book a short demo and ask us directly.</p></div><BookDemo className="btn btn-primary" where="faq">Book a demo</BookDemo></div>
         </div>
         <div className="faq-list">{FAQ.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
       </div></section>

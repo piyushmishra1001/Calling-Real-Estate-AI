@@ -21,7 +21,7 @@ export default async function WalletPage() {
       <PageHeader title="Calling wallet" subtitle="Calls are paid from this balance, for every answered call, in 30-second steps at your rate. Practice calls are billed the same way." />
       {w?.enforced && bal < price && <div className="mb-4"><Notice tone="red">Your balance cannot cover another minute, so AI calling is paused. Please recharge to continue.</Notice></div>}
       {w?.enforced && bal >= price && bal < low && <div className="mb-4"><Notice tone="amber">Your balance is running low. Recharge soon so campaigns are not interrupted.</Notice></div>}
-      <div className="mb-4 grid grid-cols-3 gap-3">
+      <div className="mb-4 strip">
         <Stat label="Balance" value={paiseToInr(bal)} />
         <Stat label="Your rate" value={price ? `${paiseToInr(price)}/min` : "Not set"} />
         <Stat label="Minutes left" value={left === null ? "—" : String(left)} />

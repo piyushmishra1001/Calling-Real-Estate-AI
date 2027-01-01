@@ -220,3 +220,37 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
   border-color: var(--state-error-base) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-error-base) 20%, transparent) !important;
 }
+
+/* ── Compact CRM: one box of numbers, one row per record, forms in a pop-up ───────────────────────── */
+/* Numbers that belong together share one box split by hairlines, not a card each. */
+main .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--v-surface); }
+main .strip > * { border: 0; border-radius: 0; padding: 14px 16px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--border-subtle); }
+@media (max-width: 640px) { main .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } main .strip > * { padding: 12px; } }
+
+/* Buttons at the end of a table row. */
+main table td.acts { width: 1%; white-space: nowrap; }
+main table td.acts > div { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-block: -8px; }
+main table:has(td.acts) td { vertical-align: middle; }
+@media (max-width: 640px) { main table.stack td.acts { width: 100%; } main table.stack td.acts > div { margin: 4px 0 0 -12px; } }
+
+/* Pop-up */
+.pop { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 16px; background: var(--v-surface); color: var(--text-title); overflow-y: auto; text-align: left; white-space: normal; box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.35); }
+.pop::backdrop { background: rgb(19 33 28 / 0.45); }
+.pop-box { padding: 20px; }
+.pop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.pop-x { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -8px -8px -8px 0; border-radius: 10px; font-size: 22px; color: var(--text-body); }
+.pop-x:hover { background: var(--surface-sunken); }
+.pop-part { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-subtle); }
+.pop-part > h3 { margin-bottom: 10px; }
+main .strip { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+/* A table placed straight in a box reaches both edges of it. */
+main section.rounded-2xl > .p-4 > table { width: calc(100% + 32px); }
+@media (max-width: 640px) {
+  main .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  main .strip > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* Stacked rows: every line starts and ends on the same edge as the box title, with one rule between records. */
+  main table.stack tbody tr { padding: 12px 0; border-top: 1px solid var(--border-subtle); }
+  main table.stack tbody tr:first-child { border-top: 0; }
+  main table.stack td, main table.stack td:first-child, main table.stack td:last-child { padding: 3px 16px; border-bottom: 0; }
+  main table.stack td.acts > div { margin: 0 0 -6px -12px; }
+}

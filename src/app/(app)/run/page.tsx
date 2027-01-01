@@ -38,7 +38,7 @@ export default async function RunPage() {
   return (
     <>
       <PageHeader title="Start calling" subtitle="Four steps: pick a project, add your leads, choose an agent, start. Your agent calls only people who agreed to be contacted." />
-      <div className="tile-row mb-5">
+      <div className="mb-5 strip">
         <Tile label="Talktime left" value={left === null ? "Not set up" : `${left.toLocaleString("en-IN")} min`} hint={<>Balance {paiseToInr(bal)}{price ? ` · ${paiseToInr(price)}/min` : ""}. <Link className="font-medium" href="/billing">Billing</Link></>} />
         <Tile label="Phone line" value={telOk ? "Ready" : "Being set up"} hint={telOk ? "Your calling number is verified." : "Calls start once your number is verified by our team."} />
         <Tile label="Industries enabled for calling" value={industryCallingAllowed() ? "All" : "Real estate"} hint={industryCallingAllowed() ? "Other industries are switched on." : "Others can be set up and tested in the browser now."} />
