@@ -5,7 +5,7 @@ src = open("/home/claude/calling-real-estate-ai/marketing/brochures/make.py").re
 exec(src)
 from PIL import Image, ImageDraw, ImageFont
 
-VALID = "Offer valid till 31 January 2027"
+VALID = "Offer valid only till 5 January 2027"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/cw/offer"
 os.makedirs(OUT, exist_ok=True)
 
@@ -66,7 +66,7 @@ def festive(fname, l1, l2, sub, langs, seed):
     ctext(d, 900, sub, inter(38, True), INK)
     y = 970
     for ln in langs: ctext(d, y, ln, inter(32), MUTED); y += 48
-    ctext(d, 1170, "New Year offer: ₹4/min · ₹0 setup · ₹0 CRM".replace("₹", "Rs "), inter(30, True), GREEN)
+    ctext(d, 1170, "Book a free demo at callwale.com", inter(30, True), GREEN)
     footer(im, 0, 1)
     im.save(f"{OUT}/{fname}.png")
 
