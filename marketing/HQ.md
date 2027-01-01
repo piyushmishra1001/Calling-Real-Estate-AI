@@ -42,6 +42,35 @@ every Sunday. Piyush's word in chat overrides this file.
 | LinkedIn founder outreach | weekdays, only when Piyush's Chrome is open | this focus (fintech + e-commerce founders) | linkedin-outreach-log.md; demos booked in updates.md |
 | Weekly coordinator | Sun 19:13 | everything above, stats, Rampify, Buffer | rewrites "This week" below; sends Piyush the weekly plan |
 
+## Tracking every agent (scorecard)
+Each agent links to callwale.com with ITS OWN tag, so every demo request is credited to the agent that earned it
+(stored in the pilot_requests.source column; call-me-now requests show as call_now:<tag>):
+
+| Agent | Link to use |
+|---|---|
+| Reel (Instagram) | callwale.com/?utm_source=ig_reel#demo |
+| Reel (YouTube Short) | callwale.com/?utm_source=yt_short#demo |
+| Brochure on Instagram | callwale.com/?utm_source=ig_brochure#demo |
+| Brochure on LinkedIn page | callwale.com/?utm_source=li_brochure#demo |
+| LinkedIn news post | callwale.com/?utm_source=li_news#demo |
+| LinkedIn founder outreach | callwale.com/?utm_source=li_outreach#demo |
+| Blog posts | callwale.com/?utm_source=blog#demo |
+| Quora answers | callwale.com/?utm_source=quora#demo |
+| Paid Meta ad (only if Piyush approves) | callwale.com/?utm_source=meta_ad#demo |
+| WhatsApp shares | callwale.com/?utm_source=whatsapp#demo |
+
+The coordinator keeps marketing/coordination/scorecard.md, one row per agent per week:
+runs due, runs done, output (posts/scripts/invites), reach and engagement (Buffer metrics), demo requests credited,
+demos booked, paying customers credited, cost, and a verdict: double down / keep / fix / reassign.
+Work moves to whichever agent turns it into demos; an agent with no demos after 3 weeks gets reassigned or changed.
+
+## Who owns what (one owner per job, no overlap)
+- Competitor research and reel scripts: competitor watch agent ONLY (others read its findings, they don't redo research).
+- Instagram/YouTube video: reel agent. Instagram/LinkedIn carousels: brochure agent. LinkedIn company-page news: news agent.
+- Website words and search: blog agent (new posts) and SEO agent (fixes, Rampify, per-language pages). They split topics via updates.md.
+- One-to-one outreach to buyers: LinkedIn founder outreach (with Piyush's Chrome) and Piyush himself. No agent emails or DMs anyone else.
+- Plan, scorecard and assignments: coordinator ONLY.
+
 ## Rules for coordinating
 1. Read this file and the last 14 days of marketing/coordination/updates.md before doing anything.
 2. Don't repeat a topic, hook, story or angle another agent used in the last 14 days (check updates.md and the logs).
