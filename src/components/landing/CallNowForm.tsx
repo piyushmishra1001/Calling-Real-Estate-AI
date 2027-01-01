@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { trackConversion } from "@/lib/rampify";
 import { requestCallNow } from "@/app/(site)/actions";
 import { WEB_CALL_AGENTS, WEB_CALL_CONSENT, WEB_CALL_LANGS } from "@/lib/web-callback";
 
@@ -37,6 +38,8 @@ export function CallNowForm({ autoFocus = false, onDone }: { autoFocus?: boolean
   const [state, action, pending] = useActionState(requestCallNow, undefined);
   const [source, setSource] = useState("");
   useEffect(() => { try { setSource(sessionStorage.getItem("cw_src") ?? ""); } catch { /* blocked */ } }, []);
+  const got = Boolean(state?.calling || state?.later);
+  useEffect(() => { if (got) trackConversion("booking_callback"); }, [got]);
 
   if (state?.calling) {
     return (

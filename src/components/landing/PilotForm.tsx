@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { requestPilot } from "@/app/(site)/actions";
 import { CONSENT_TEXT, PILOT_INTERESTS } from "@/lib/pilot-request";
+import { trackConversion } from "@/lib/rampify";
 
 export function PilotForm({ autoFocus = false, onDone }: { autoFocus?: boolean; onDone?: () => void }) {
   const [state, action, pending] = useActionState(requestPilot, undefined);
@@ -15,6 +16,7 @@ export function PilotForm({ autoFocus = false, onDone }: { autoFocus?: boolean; 
       setSource(sessionStorage.getItem("cw_src") ?? "");
     } catch { /* storage blocked: leave it blank */ }
   }, []);
+  useEffect(() => { if (state?.done) trackConversion("booking_demo"); }, [state?.done]);
   if (state?.done) {
     return (
       <div className="thanks" role="status">

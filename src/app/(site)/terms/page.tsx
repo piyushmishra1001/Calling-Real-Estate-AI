@@ -6,7 +6,7 @@ import { BRAND, UPDATED } from "@/components/site/config";
 export const metadata: Metadata = pageMetadata({
   path: "/terms",
   title: "Terms of use",
-  description: `The terms that apply when you use the ${BRAND} website and the early pilot of its AI voice agent.`,
+  description: `The terms that apply when you use the ${BRAND} website and the early pilot of its AI voice agents, including accounts, acceptable use, payments and liability.`,
 });
 
 export default function Terms() {

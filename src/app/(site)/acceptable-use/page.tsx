@@ -6,7 +6,7 @@ import { BRAND, UPDATED } from "@/components/site/config";
 export const metadata: Metadata = pageMetadata({
   path: "/acceptable-use",
   title: "Acceptable use",
-  description: `Responsible use of ${BRAND} voice agents and calling workflows.`,
+  description: `How ${BRAND} voice agents and calling workflows may be used: consent, opt-outs, TRAI rules, honest AI disclosure, and what is never allowed.`,
 });
 
 export default function AcceptableUse() {

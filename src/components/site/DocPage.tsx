@@ -11,6 +11,7 @@ export function DocPage({ path, title, lead, children, cta = true }: { path: str
         { "@type": "ListItem", position: 1, name: BRAND, item: SITE_URL },
         { "@type": "ListItem", position: 2, name: title, item: `${SITE_URL}${path}` },
       ] }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", name: title, url: `${SITE_URL}${path}`, ...(lead ? { description: lead } : {}), isPartOf: { "@type": "WebSite", name: BRAND, url: SITE_URL }, publisher: { "@type": "Organization", name: BRAND, url: SITE_URL } }} />
       <section className="doc-hero"><div className="wrap">
         <nav className="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span>{title}</span></nav>
         <h1>{title}</h1>

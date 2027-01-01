@@ -6,7 +6,7 @@ import { BRAND, CONTACT_EMAIL, UPDATED } from "@/components/site/config";
 export const metadata: Metadata = pageMetadata({
   path: "/privacy",
   title: "Privacy policy",
-  description: `How ${BRAND} collects, uses and protects personal information on this website and in the product.`,
+  description: `How ${BRAND} collects, uses, stores and protects personal information on this website and in its AI calling product, and the choices and rights you have.`,
 });
 
 export default function Privacy() {
