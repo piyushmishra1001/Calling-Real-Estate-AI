@@ -1,5 +1,6 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger } from "@/components/ui";
 import { ApiKeyForm, WebhookForm } from "@/components/integrations-forms";
 import { WEBHOOK_EVENTS } from "@/lib/webhooks";
@@ -30,7 +31,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
     supabase.from("webhook_endpoints").select("id, url, events, active, last_status, last_delivery_at").eq("org_id", s.orgId!).order("created_at", { ascending: false }),
     supabase.from("projects").select("id, name").order("name").limit(5),
     supabase.from("webhook_deliveries").select("id, event, status, error, created_at").eq("org_id", s.orgId!).order("created_at", { ascending: false }).limit(10),
-    supabase.from("meta_connections").select("id, page_name, project_id, active, last_lead_at, last_error").eq("org_id", s.orgId!).order("connected_at", { ascending: false }),
+    createAdminClient().from("meta_connections").select("id, page_name, project_id, active, last_lead_at, last_error").eq("org_id", s.orgId!).order("connected_at", { ascending: false }),
     supabase.from("projects").select("id, name").order("name"),
   ]);
   const pname = new Map((allProjects ?? []).map((p) => [p.id, p.name]));
