@@ -9,7 +9,7 @@ import { isWithinWindow } from "@/lib/campaign-safety";
 import { WEB_CALL_AGENTS, WEB_CALL_CONSENT, WEB_CALL_LANGS, WEB_CALL_MAX_PER_DAY, WEB_CALL_MAX_PER_IP_PER_HOUR, WEB_CALL_MAX_PER_PHONE_PER_DAY, WEB_CALL_ORG_ID, WEB_CALL_PROJECT_ID } from "@/lib/web-callback";
 
 // Channels a demo request can be credited to (from ?utm_source=). Anything else counts as "website".
-const SOURCES = new Set(["cold_email", "linkedin", "instagram", "youtube", "quora", "facebook", "google_business", "indiamart", "justdial", "blog"]);
+const SOURCES = new Set(["cold_email", "linkedin", "instagram", "youtube", "quora", "facebook", "google_business", "indiamart", "justdial", "blog", "ig_reel", "ig_brochure", "yt_short", "li_news", "li_brochure", "li_outreach", "meta_ad", "whatsapp"]);
 
 export type PilotState = { error?: string; done?: { name: string } } | undefined;
 
