@@ -58,3 +58,14 @@ def test_every_language_has_a_working_engine_route(monkeypatch):
     assert sarvam_language("as-IN") == "bn-IN" and sarvam_language("ne-IN") == "hi-IN" and sarvam_language("gu-IN") == "gu-IN"
     for short in ("mr", "kn", "gu", "bn", "ta", "te", "ml", "pa", "or", "as", "ne"):
         assert short not in plivo_tts.SUPPORTED
+
+
+def test_no_language_opens_in_english_unless_it_is_english():
+    from app.guard import opening_line, intro_after_confirmation, decide
+    langs = ("hi-IN", "mr-IN", "gu-IN", "kn-IN", "bn-IN", "ta-IN", "te-IN", "ml-IN", "pa-IN", "od-IN", "as-IN", "ne-IN")
+    for lang in langs:
+        for name in ("Piyush", None):
+            line = opening_line(language=lang, company="X", project="P", customer_name=name)
+            assert not line.startswith(("Hello", "Thanks")), (lang, line)
+        assert not intro_after_confirmation(language=lang, project="P", customer_name="Piyush").startswith("Thanks"), lang
+        assert "Goodbye" not in decide("don't call me again", language=lang, company="X").say, lang
