@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { processLeadEvent } from "@/lib/meta";
 
 /** Meta calls this when someone submits a lead form. GET answers Meta's one-time check; POST carries the notifications. */
 export async function GET(req: Request) {
@@ -31,5 +32,7 @@ export async function POST(req: Request) {
     .filter((c) => c.field === "leadgen" && c.value?.leadgen_id)
     .map((c) => ({ leadgen_id: c.value!.leadgen_id!, page_id: c.value!.page_id ?? null, form_id: c.value!.form_id ?? null, payload: c.value as object }));
   if (rows.length) await createAdminClient().from("meta_lead_events").upsert(rows, { onConflict: "leadgen_id", ignoreDuplicates: true });
+  // Answer Meta straight away; fetching and saving each lead continues in the background.
+  after(async () => { for (const r of rows) await processLeadEvent(r.leadgen_id); });
   return NextResponse.json({ received: rows.length });
 }

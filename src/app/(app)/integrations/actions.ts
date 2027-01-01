@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { audit, requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { newApiKey } from "@/lib/api-keys";
+import { decryptJson } from "@/lib/telephony/crypto";
+import { graph } from "@/lib/meta";
+import { ownsProject } from "@/lib/lead-intake";
 import { WEBHOOK_EVENTS, newWebhookSecret, validWebhookUrl } from "@/lib/webhooks";
 
 export type KeyState = { error?: string; key?: string; name?: string } | undefined;
@@ -54,5 +57,37 @@ export async function removeWebhook(form: FormData) {
   const id = String(form.get("id") ?? "");
   await createAdminClient().from("webhook_endpoints").delete().eq("id", id).eq("org_id", s.orgId!);
   await audit(s, "webhook.delete", "webhook", id);
+  revalidatePath("/integrations");
+}
+
+/** Turn lead capture on for one connected Facebook Page: subscribe it to our app and pick the project that receives its leads. */
+export async function activateMetaPage(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const id = String(form.get("id") ?? "");
+  const projectId = String(form.get("project_id") ?? "");
+  if (!(await ownsProject(s.orgId!, projectId))) return;
+  const admin = createAdminClient();
+  const { data: c } = await admin.from("meta_connections").select("id, page_id, token_enc").eq("id", id).eq("org_id", s.orgId!).maybeSingle();
+  if (!c) return;
+  try {
+    const token = decryptJson<{ token: string }>(c.token_enc).token;
+    await graph(`${c.page_id}/subscribed_apps`, { token, method: "POST", params: { subscribed_fields: "leadgen" } });
+    await admin.from("meta_connections").update({ project_id: projectId, active: true, last_error: null }).eq("id", c.id);
+    await audit(s, "meta.activate", "meta_page", c.page_id, { project_id: projectId });
+  } catch (e) {
+    await admin.from("meta_connections").update({ last_error: (e instanceof Error ? e.message : "Could not turn on").slice(0, 300) }).eq("id", c.id);
+  }
+  revalidatePath("/integrations");
+}
+
+export async function disconnectMetaPage(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const id = String(form.get("id") ?? "");
+  const admin = createAdminClient();
+  const { data: c } = await admin.from("meta_connections").select("id, page_id, token_enc").eq("id", id).eq("org_id", s.orgId!).maybeSingle();
+  if (!c) return;
+  try { await graph(`${c.page_id}/subscribed_apps`, { token: decryptJson<{ token: string }>(c.token_enc).token, method: "POST", params: { subscribed_fields: "" } }); } catch { /* token may already be revoked; still remove our copy */ }
+  await admin.from("meta_connections").delete().eq("id", c.id);
+  await audit(s, "meta.disconnect", "meta_page", c.page_id);
   revalidatePath("/integrations");
 }

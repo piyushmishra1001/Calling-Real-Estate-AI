@@ -1,10 +1,11 @@
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Card, Empty, PageHeader, btnDanger } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger } from "@/components/ui";
 import { ApiKeyForm, WebhookForm } from "@/components/integrations-forms";
 import { WEBHOOK_EVENTS } from "@/lib/webhooks";
 import { dt } from "@/lib/format";
-import { removeWebhook, revokeApiKey } from "./actions";
+import { activateMetaPage, disconnectMetaPage, removeWebhook, revokeApiKey } from "./actions";
+import { metaConfigured } from "@/lib/meta";
 
 const BASE = "https://callwale.com";
 
@@ -12,20 +13,61 @@ function Code({ children }: { children: string }) {
   return <pre className="overflow-x-auto rounded-[10px] bg-slate-900 p-3 text-xs leading-relaxed text-emerald-100">{children}</pre>;
 }
 
-export default async function IntegrationsPage() {
+const META_NOTES: Record<string, { tone: "green" | "amber" | "red"; text: string }> = {
+  connected: { tone: "green", text: "Facebook connected. Choose a project for each Page below and turn it on." },
+  nopages: { tone: "amber", text: "Facebook connected, but no Pages were shared. Connect again and tick the Page you run ads from." },
+  cancelled: { tone: "amber", text: "Facebook connection was cancelled." },
+  failed: { tone: "red", text: "Could not connect Facebook. Please try again." },
+  unavailable: { tone: "amber", text: "Facebook connection is not switched on for this platform yet." },
+};
+
+export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ meta?: string }> }) {
+  const note = META_NOTES[(await searchParams).meta ?? ""];
   const s = await requireRole("partner_admin");
   const supabase = await createClient();
-  const [{ data: keys }, { data: hooks }, { data: projects }, { data: deliveries }] = await Promise.all([
+  const [{ data: keys }, { data: hooks }, { data: projects }, { data: deliveries }, { data: pages }, { data: allProjects }] = await Promise.all([
     supabase.from("api_keys").select("id, name, key_prefix, created_at, last_used_at, revoked_at").eq("org_id", s.orgId!).order("created_at", { ascending: false }),
     supabase.from("webhook_endpoints").select("id, url, events, active, last_status, last_delivery_at").eq("org_id", s.orgId!).order("created_at", { ascending: false }),
     supabase.from("projects").select("id, name").order("name").limit(5),
     supabase.from("webhook_deliveries").select("id, event, status, error, created_at").eq("org_id", s.orgId!).order("created_at", { ascending: false }).limit(10),
+    supabase.from("meta_connections").select("id, page_name, project_id, active, last_lead_at, last_error").eq("org_id", s.orgId!).order("connected_at", { ascending: false }),
+    supabase.from("projects").select("id, name").order("name"),
   ]);
+  const pname = new Map((allProjects ?? []).map((p) => [p.id, p.name]));
   const pid = projects?.[0]?.id ?? "YOUR_PROJECT_ID";
   return (
     <>
       <PageHeader title="Integrations" subtitle="Connect any CRM or tool. Send leads in with the API, and get every finished call back with a webhook. No code from us needed." />
       <div className="space-y-4">
+        <Card title="Facebook and Instagram lead ads" action={metaConfigured() ? <a href="/api/meta/connect" className={btn}>Connect Facebook</a> : undefined}>
+          {note && <div className="mb-3"><Notice tone={note.tone === "green" ? "green" : note.tone}>{note.text}</Notice></div>}
+          <p className="mb-3 text-sm text-slate-600">Every time someone fills your Facebook or Instagram lead form, they appear in your chosen project within seconds, ready to be called. Connect once, no code or keys needed.</p>
+          {(pages ?? []).length === 0 ? <Empty>{metaConfigured() ? "No Facebook Page connected yet." : "Facebook connection is not switched on for this platform yet."}</Empty> : (
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-slate-500"><th className="py-1.5 pr-3 font-medium">Page</th><th className="pr-3 font-medium">Leads go to</th><th className="pr-3 font-medium">Status</th><th /></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {pages!.map((p) => (
+                  <tr key={p.id}>
+                    <td className="py-2 pr-3 font-medium">{p.page_name}</td>
+                    <td className="pr-3">
+                      <form action={activateMetaPage} className="flex items-center gap-2">
+                        <input type="hidden" name="id" value={p.id} />
+                        <select name="project_id" defaultValue={p.project_id ?? ""} required className="rounded-lg border border-slate-200 px-2 py-1 text-sm">
+                          <option value="" disabled>Choose project</option>
+                          {(allProjects ?? []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                        </select>
+                        <button className={btn}>{p.active ? "Change" : "Turn on"}</button>
+                      </form>
+                    </td>
+                    <td className="pr-3 text-xs">{p.last_error ? <span className="text-red-600">{p.last_error}</span> : p.active ? <Badge tone="green">On{p.project_id && pname.get(p.project_id) ? ` · ${pname.get(p.project_id)}` : ""}</Badge> : <Badge tone="slate">Not on yet</Badge>}{p.last_lead_at && <div className="text-slate-500">Last lead {dt(p.last_lead_at)}</div>}</td>
+                    <td className="text-right"><form action={disconnectMetaPage}><input type="hidden" name="id" value={p.id} /><button className={btnDanger}>Disconnect</button></form></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+
         <Card title="1 · API keys"><ApiKeyForm />
           <div className="mt-4">
             {(keys ?? []).length === 0 ? <Empty>No keys yet.</Empty> : (
