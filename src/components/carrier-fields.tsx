@@ -18,8 +18,8 @@ export function CarrierFields({ provider, callerId, saved }: { provider: string;
       <div><label className={label} htmlFor="cid">Caller number</label><input id="cid" name="caller_id" value={caller} onChange={(e) => setCaller(e.target.value)} className={input} placeholder="+912269986054" /></div>
       <div className="hidden sm:block" />
       <div className="sm:col-span-3 grid gap-2 sm:grid-cols-3" hidden={p === "exotel"}>
-        <div><label className={label} htmlFor="aid">Auth ID</label><input id="aid" name="vobiz_auth_id" className={input} autoComplete="off" placeholder={p === "plivo" ? "From the Plivo Home page" : "MA_…"} /></div>
-        <div><label className={label} htmlFor="atk">Auth token</label><input id="atk" name="vobiz_token" type="password" className={input} autoComplete="new-password" placeholder={keep} /></div>
+        <div><label className={label} htmlFor="aid">Auth ID</label><input id="aid" name="vobiz_auth_id" className={input} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore placeholder={p === "plivo" ? "From the Plivo Home page" : "MA_…"} /></div>
+        <div><label className={label} htmlFor="atk">Auth token</label><input id="atk" name="vobiz_token" type="password" className={input} autoComplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore placeholder={keep} /></div>
         <div><label className={label} htmlFor="wk">Voice worker address</label><input id="wk" name="worker_url" className={input} placeholder="https://leadpilot-voice-worker.vercel.app" /></div>
       </div>
       <div className="sm:col-span-3 grid gap-2 sm:grid-cols-3" hidden={p !== "exotel"}>
