@@ -9,7 +9,7 @@ const QA: [string, string][] = [
   ["What does the AI say to a property enquiry?", "Riya greets the customer by name, introduces herself and your company, and asks about what they are looking for. She answers questions about the project from the facts in your approved brochure, and asks one short question at a time."],
   ["Can the AI book a site visit?", "It requests one. The customer chooses a day, the request is saved on the lead, and your team confirms the time. The customer is never told a visit is booked until a person on your team has agreed it."],
   ["What happens when the customer asks about price?", "Riya does not quote prices or discounts that are not in your approved facts. She offers to arrange a call or meeting with your manager, who shares the details."],
-  ["Does it work in Hindi?", "Yes. Riya speaks English and Hindi and switches with the customer."],
+  ["Does it work in Hindi?", "Yes. Riya speaks Hindi, English and 11 more languages, and switches with the customer."],
   ["What do we need to start?", "A text-based PDF brochure for the project. We turn it into a fact sheet that you review and approve before any call is made."],
 ];
 

@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { AGENTS } from "@/components/site/agents";
 import { INDUSTRY_PAGES, hrefFor } from "@/components/site/industry-pages";
 import type { Metadata } from "next";
+import { OfferGate } from "@/components/landing/OfferGate";
+import { offerLive } from "@/lib/offer";
 import { Calculator } from "@/components/landing/Calculator";
 import { HowSteps } from "@/components/landing/HowSteps";
 import { UseCases } from "@/components/landing/UseCases";
@@ -26,7 +28,7 @@ const problems = [
 ] as const;
 
 const abilities = [
-  ["ri-translate-2", "Speaks their language", "English and Hindi, switching with the customer. More Indian languages are on the way."],
+  ["ri-translate-2", "Speaks their language", "13 languages, from Hindi and English to Tamil, Marathi and Bengali. The agent switches when the customer does."],
   ["ri-book-open-line", "Knows your business", "Upload a brochure or share approved facts. Your agent answers from those facts and nothing else."],
   ["ri-chat-check-line", "Asks the right questions", "Short, natural questions, one at a time, to understand what the customer is really looking for."],
   ["ri-user-star-line", "Hands over to a person", "Warm leads are passed to your team, with a requested appointment, visit or callback and the whole conversation attached."],
@@ -68,7 +70,7 @@ export default function Home() {
           <h1>Call every lead while they are <em>still interested.</em></h1>
           <p className="lead">CallWale AI&rsquo;s voice agents call your enquiries in 13 languages, answer from facts you approve, and hand warm leads to your team.</p>
           <div className="cta"><BookDemo className="btn btn-primary btn-lg" where="hero">Book a demo <span aria-hidden="true">→</span></BookDemo><CallMe className="btn btn-line btn-lg" where="hero-call"><i className="ri-phone-line" aria-hidden="true" /> Get a call in 60 seconds</CallMe></div>
-          <ul className="ticks"><li>13 languages</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
+          <ul className="ticks"><li>From ₹5 per minute</li><li>Answers only from your approved facts</li><li>Your team confirms every booking</li></ul>
         </div>
         <div id="product" className="hero-demo"><DemoCall /><p className="sim-note">An example conversation with made-up names.</p></div>
       </div></section>
@@ -81,7 +83,7 @@ export default function Home() {
 
       <section className="meet" id="meet"><div className="wrap">
         <div className="section-intro"><div><span className="eyebrow">Meet the agents</span><h2>Meet Riya, Arjun and Meera</h2></div><p className="lead">AI voice agents that speak 13 languages, and know when to hand over to your team.</p></div>
-        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice} · English and Hindi</span><p>{a.note}</p><VoicePlayer src={sampleSrc(a.key)} label={a.name} /></article>)}</div>
+        <div className="agents-row">{AGENTS.map((a) => <article className="agent-card" key={a.key}><span className="avatar" aria-hidden="true">{a.name[0]}</span><h3>{a.name}</h3><span className="voice">{a.voice}</span><p>{a.note}</p><VoicePlayer src={sampleSrc(a.key)} label={a.name} /></article>)}</div>
         <div className="grid3">{abilities.map(([icon, t, c]) => <article className="tile" key={t}><span className="tile-icon"><i className={icon} aria-hidden="true" /></span><h3>{t}</h3><p>{c}</p></article>)}</div>
       </div></section>
 
@@ -131,13 +133,14 @@ export default function Home() {
       </div></section>
 
       <section id="pricing" className="pricing"><div className="wrap">
-        <div className="section-intro"><div><span className="eyebrow">Pricing</span><h2>Pay only for talk time</h2></div><p className="lead">No seat licences. Per-minute pricing from a prepaid balance, shared in your demo.</p></div>
+        <div className="section-intro"><div><span className="eyebrow">Pricing</span><h2>Pay only for talk time</h2></div><p className="lead">Starts at ₹5 per minute. No seat licences, CRM included.</p></div>
+        {offerLive() && <OfferGate><div className="offer"><div><h3>New Year offer: ₹4 per minute on every plan</h3><p>No setup fee. Start with 1,000 minutes for ₹4,000. Phone number ₹600 a month. Taxes extra where they apply. Ends 5 January 2027.</p></div><BookDemo className="btn btn-primary" where="offer">Claim the offer</BookDemo></div></OfferGate>}
         <div className="cards3">
           <article className="card-plain"><i className="ri-timer-line" aria-hidden="true" /><h3>Per minute of conversation</h3><p>You pay for time spent talking to customers. No per-seat licence for each agent.</p></article>
           <article className="card-plain"><i className="ri-wallet-3-line" aria-hidden="true" /><h3>A prepaid balance</h3><p>Top up when you like and watch your balance and statement in the workspace.</p></article>
           <article className="card-plain"><i className="ri-hourglass-line" aria-hidden="true" /><h3>Billed in 30-second steps</h3><p>Every answered call is billed in 30-second steps at your per-minute rate. Calls nobody answers are never charged.</p></article>
         </div>
-        <div className="center"><BookDemo className="btn btn-primary btn-lg" where="pricing">Get your rate in a demo</BookDemo></div>
+        <div className="center"><BookDemo className="btn btn-primary btn-lg" where="pricing">Book a demo</BookDemo></div>
       </div></section>
 
       <section id="faq" className="faq"><div className="wrap faq-grid">

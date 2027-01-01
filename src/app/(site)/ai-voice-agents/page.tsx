@@ -7,7 +7,7 @@ const S: Solution = {
   sections: [
     { h: "Choose your agent", items: [["Riya", "a female voice."], ["Arjun", "a male voice, with Hindi forms to match."], ["Meera", "a second female voice."]] },
     { h: "What each agent does on a call", items: [["Introduces herself", "by name and company, and checks it is a good time."], ["Understands the need", "with one short question at a time."], ["Answers from your facts", "and says a colleague will follow up on anything else."], ["Records the next step", "such as a callback or a visit request."]] },
-    { h: "Voices and languages", p: "The agents speak English and Hindi and switch with the customer. All three share the same facts and rules and differ in name and voice. Other Indian languages are in testing and are not yet offered to customers." },
+    { h: "Voices and languages", p: "The agents speak 13 languages, including Hindi, English, Marathi, Tamil, Telugu and Bengali, and switch with the customer. We confirm the voice with you on a test call before you go live. All three share the same facts and rules and differ in name and voice." },
     { h: "Honest by design", p: "The agent does not invent prices, offers or promises. If a customer asks whether they are speaking to an AI, it says so." },
   ],
   qa: [["Can it replace my sales team?", "No. It handles first contact and follow-up. Your team closes."], ["Can I hear it first?", "Yes. Book a demo and we will play it on a sample project, or on your own leads."]],
