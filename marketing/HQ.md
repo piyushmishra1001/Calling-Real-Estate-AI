@@ -4,9 +4,15 @@ Every scheduled marketing agent reads this file FIRST and follows it where it di
 (except its own hard safety rules, which always win). The weekly coordinator rewrites the "This week" section
 every Sunday. Piyush's word in chat overrides this file.
 
-## Goal
-- **4-5 demo calls booked in the week of 1-7 Jan 2027, then keep the pipeline growing.** Every piece of content ends with a way to book a demo
-  (callwale.com/#demo, "Comment DEMO", or WhatsApp/call +91 73851 98477).
+## Goal (set by Piyush, 2 Jan 2027)
+- **North star: CallWale MRR of Rs 1 crore a month.** Every agent's work should move a buyer closer to a paid plan.
+- What that takes at list prices (Rs 4.5-5/min): about 20-22 lakh billed minutes a month, e.g. ~40 customers on 50,000 min/month,
+  or ~200 customers on the 10,000-minute plan. So the work is: demos -> pilots -> paid plans -> customers using more minutes.
+- Milestones: first 5 paying customers -> Rs 5 lakh MRR -> Rs 25 lakh -> Rs 1 crore. The coordinator tracks which one we're at.
+- Near term: 4-5 demo calls booked in the week of 1-7 Jan 2027, then a steady weekly demo target set by the coordinator.
+  Every piece of content ends with a way to book a demo (callwale.com/#demo, "Comment DEMO", or +91 73851 98477).
+- Prefer buyers who call at volume (NBFC collections and lead qualification, D2C brands confirming many COD orders):
+  one of them can be worth more than ten small customers.
 
 ## Focus (set by Piyush, 1 Jan 2027)
 - **Primary:** FINTECH (NBFCs, lenders, loan DSAs, fintech apps: lead qualification, KYC/document follow-up, EMI reminders) and
