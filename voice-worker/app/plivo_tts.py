@@ -28,8 +28,13 @@ PLIVO_API = "https://api.plivo.com"
 PLIVO_MODEL = "plivo"            # the name used inside our own Voice/cache keys
 KOYAL_MODEL_ID = "koyal-v1"
 SAMPLE_RATE = 24000
-# Languages Koyal speaks, by our short code. English is spoken with an Indian-English voice and en-IN number reading.
-SUPPORTED = {"hi", "bn", "ta", "te", "mr", "gu", "kn", "en", "pa", "or", "as", "ne"}  # Plivo's Koyal page lists Punjabi, Odia, Assamese and Nepali; it has no Malayalam
+# Languages we let Koyal speak, by our short code. English is spoken with an Indian-English voice and en-IN number reading.
+# Only Hindi and English are confirmed to have voices on our Plivo account: on a live call, Gujarati and Assamese failed with
+# "Plivo has no female ... voice for this account" and the call dropped after a few seconds. Every other language goes to the next
+# engine (Navana, then Sarvam Bulbul), which speaks all of them. Once a language is verified on the account, add it with
+# PLIVO_TTS_LANGS=hi,en,mr (comma separated short codes) without a code change.
+_DEFAULT_LANGS = "hi,en"
+SUPPORTED = {c.strip() for c in os.environ.get("PLIVO_TTS_LANGS", _DEFAULT_LANGS).split(",") if c.strip()}
 # Preferred voices by name, per persona and language; anything else falls back to the first voice of the right gender.
 PREFERRED = {
     ("riya", "hi"): "Ritika", ("meera", "hi"): "Meera", ("arjun", "hi"): "Aman",

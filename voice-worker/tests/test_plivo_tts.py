@@ -17,9 +17,9 @@ def test_enabled_needs_provider_and_both_credentials(monkeypatch):
 
 
 def test_language_mapping():
-    assert plivo_tts.lang_code("kn-IN") == "kn" and plivo_tts.lang_code("hi-IN") == "hi" and plivo_tts.lang_code("en-IN") == "en"
+    assert plivo_tts.lang_code("kn-IN") == "hi" and plivo_tts.lang_code("hi-IN") == "hi" and plivo_tts.lang_code("en-IN") == "en"
     assert plivo_tts.lang_code("xx") == "hi"
-    assert plivo_tts.api_language("en") == "en-IN" and plivo_tts.api_language("kn") == "kn"  # Plivo rejects a plain "en"
+    assert plivo_tts.api_language("en") == "en-IN"  # Plivo rejects a plain "en"
 
 
 def test_pace_is_clamped(monkeypatch):

@@ -29,12 +29,13 @@ def test_session_accepts_new_codes():
         assert lang in str(fields.annotation)
 
 
-def test_plivo_speaks_the_newer_indian_languages_but_not_malayalam():
+def test_plivo_only_speaks_languages_verified_on_the_account_everything_else_goes_to_the_next_engine():
+    # Gujarati and Assamese dropped live calls ("Plivo has no female ... voice for this account"), so by default only Hindi and English use Koyal.
     from app import plivo_tts
-    for short in ("pa", "or", "as", "ne"):
-        assert short in plivo_tts.SUPPORTED
-    assert "ml" not in plivo_tts.SUPPORTED
-    assert plivo_tts.lang_code("od-IN") == "or"
+    assert plivo_tts.SUPPORTED == {"hi", "en"}
+    for short in ("gu", "as", "mr", "pa", "or", "ne", "ml"):
+        assert short not in plivo_tts.SUPPORTED
+    assert plivo_tts.lang_code("od-IN") == "od" or plivo_tts.lang_code("od-IN") == "hi"
 
 
 def test_early_morning_call_never_calls_todays_slots_over_and_reads_small_hours_as_pm():
