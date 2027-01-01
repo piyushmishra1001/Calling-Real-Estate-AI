@@ -35,6 +35,15 @@ def tts_pace() -> float:
         return 1.2
 
 
+# Sarvam's Bulbul voices have no Assamese or Nepali setting (the call would fail). Assamese is written in the Bengali script and Nepali in
+# Devanagari, so each is spoken by the voice for the script it is written in.
+_SARVAM_SCRIPT_LANG = {"as-IN": "bn-IN", "ne-IN": "hi-IN"}
+
+
+def sarvam_language(code: str) -> str:
+    return _SARVAM_SCRIPT_LANG.get(code, code)
+
+
 @dataclass(frozen=True)
 class Voice:
     model: str
@@ -94,7 +103,7 @@ async def synthesize(text: str, voice: Voice, api_key: str, *, timeout: float = 
         return None
     import httpx
 
-    payload = {"text": text, "target_language_code": voice.language, "speaker": voice.speaker, "model": voice.model,
+    payload = {"text": text, "target_language_code": sarvam_language(voice.language), "speaker": voice.speaker, "model": voice.model,
                "pace": voice.pace, "speech_sample_rate": voice.sample_rate}
     started = time.monotonic()
     try:

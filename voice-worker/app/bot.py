@@ -44,7 +44,7 @@ from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
 from . import navana_tts, plivo_tts, spoken_names
-from .speech_cache import Clip, Voice, tts_pace
+from .speech_cache import Clip, Voice, tts_pace, sarvam_language
 from .tools import TOOL_SPECS, CallState, make_handlers, qualification_spec, visit_spec
 
 _TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN,
@@ -204,7 +204,7 @@ class SafetyGuard(FrameProcessor):
                 else:
                     tts_cls = (plivo_tts.PlivoTTSService if model == plivo_tts.PLIVO_MODEL
                                else navana_tts.NavanaTTSService if model == navana_tts.NAVANA_MODEL else SarvamTTSService)
-                    await self.push_frame(TTSUpdateSettingsFrame(delta=tts_cls.Settings(language=_TTS_LANGUAGES[self._language])))
+                    await self.push_frame(TTSUpdateSettingsFrame(delta=tts_cls.Settings(language=_TTS_LANGUAGES[sarvam_language(self._language) if tts_cls is SarvamTTSService else self._language])))
             d = decide(frame.text, language=self._language, company=self._s.project_name)
             if d is not None:
                 base = {"call_id": self._s.call_id, "org_id": self._s.org_id, "lead_id": self._s.lead_id, "project_id": self._s.project_id}
@@ -309,6 +309,20 @@ class RecoveryGuard(FrameProcessor):
             else:
                 await self._speak("Sorry, I did not catch that. Could you say it once more?")
             return
+        await self.push_frame(frame, direction)
+
+
+class ActivityTracker(FrameProcessor):
+    """Records when the bot last started or stopped speaking, so a stalled pipeline can be detected from outside it."""
+
+    def __init__(self):
+        super().__init__()
+        self.last = time.monotonic()
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, (BotStartedSpeakingFrame, BotStoppedSpeakingFrame, TTSSpeakFrame)):
+            self.last = time.monotonic()
         await self.push_frame(frame, direction)
 
 
@@ -450,9 +464,9 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             names_key=settings.sarvam_api_key)
     else:
         tts = SarvamTTSService(api_key=settings.sarvam_api_key, settings=SarvamTTSService.Settings(
-        model=model, voice=voice, language=languages[session.language],
+        model=model, voice=voice, language=languages[sarvam_language(session.language)],
         pace=tts_pace(), temperature=0.7, min_buffer_size=30, max_chunk_length=int(os.environ.get("TTS_MAX_CHUNK_CHARS", "120"))),
-        text_transforms=[("*", _say_brand(languages[session.language]))])
+        text_transforms=[("*", _say_brand(languages[sarvam_language(session.language)]))])
     llm = _build_llm(settings)
 
     holder: dict[str, PipelineTask] = {}
@@ -512,7 +526,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
 
     recovery = RecoveryGuard(state, speak, speak_and_end, fail_call)
     usage = Usage()
-    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, SpeechBudget(), tts, UsageMeter(usage), transport.output(), aggregators.assistant()])
+    activity = ActivityTracker()
+    pipeline = Pipeline([transport.input(), stt, guard, aggregators.user(), recovery, llm, SpeechBudget(), tts, UsageMeter(usage), transport.output(), activity, aggregators.assistant()])
     task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=sample_rate, audio_out_sample_rate=sample_rate, enable_usage_metrics=True),
                         idle_timeout_secs=float(os.environ.get("VOICE_IDLE_TIMEOUT_SECS", "40")))
     holder["task"] = task
@@ -567,6 +582,23 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
                 await hangup()
         watchdog["n"] = asyncio.get_running_loop().create_task(_no_speech_watch())
 
+        async def _stall_watch():
+            # Backstop for a pipeline stuck mid-turn (customer turn never closes, so the idle timer never fires): the bot has neither
+            # spoken nor finished speaking for this long, so hang up instead of holding a paid line open in silence.
+            limit = float(os.environ.get("CALL_STALL_HANGUP_SECS", "45"))
+            while True:
+                await asyncio.sleep(2)
+                if state.end_reason:
+                    continue
+                if time.monotonic() - activity.last > limit:
+                    state.end_reason = "stalled"
+                    logger.warning("Call stalled: no bot activity for {}s; hanging up", limit)
+                    await hangup()
+                    await asyncio.sleep(5)
+                    await task.cancel()  # if the queued EndFrame is stuck behind the stalled turn, cancel outright
+                    return
+        watchdog["s"] = asyncio.get_running_loop().create_task(_stall_watch())
+
     @task.event_handler("on_idle_timeout")
     async def _idle(_task):
         # Nobody has spoken for the whole window (voicemail, a left-open tab): stop paying for silence.
@@ -580,7 +612,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     try:
         await PipelineRunner(handle_sigint=False).run(task)
     finally:
-        for _k in ("t", "n"):
+        for _k in ("t", "n", "s"):
             if _k in watchdog:
                 watchdog[_k].cancel()
         speech_cache.per_call.drop(session.call_id)

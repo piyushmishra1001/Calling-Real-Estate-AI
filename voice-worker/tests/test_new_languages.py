@@ -49,3 +49,12 @@ def test_early_morning_call_never_calls_todays_slots_over_and_reads_small_hours_
     assert "means the afternoon" in text and "never say that time is over" in text
     day = _slot_rule(datetime(2026, 12, 28, 11, 0, tzinfo=ZoneInfo("Asia/Kolkata")), t)
     assert "EARLY MORNING" not in day
+
+
+def test_every_language_has_a_working_engine_route(monkeypatch):
+    # Hindi/English may use Plivo Koyal; every other language must reach Navana or Sarvam, and Sarvam never gets Assamese/Nepali codes it rejects.
+    from app import plivo_tts, navana_tts
+    from app.speech_cache import sarvam_language
+    assert sarvam_language("as-IN") == "bn-IN" and sarvam_language("ne-IN") == "hi-IN" and sarvam_language("gu-IN") == "gu-IN"
+    for short in ("mr", "kn", "gu", "bn", "ta", "te", "ml", "pa", "or", "as", "ne"):
+        assert short not in plivo_tts.SUPPORTED
