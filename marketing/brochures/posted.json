@@ -4,9 +4,13 @@
    "name": "about",
    "date": "2026-12-31",
    "platform": "instagram"
+  },
+  {
+   "name": "plans",
+   "date": "2027-01-01",
+   "platform": "instagram, linkedin page",
+   "note": "New Year pricing offer"
   }
  ],
- "queue": [
-  "plans"
- ]
+ "queue": []
 }
