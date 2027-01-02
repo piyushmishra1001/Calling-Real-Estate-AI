@@ -37,7 +37,7 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
   if (!resolution.ok) return resolution;
   const industry = resolution.industry;
 
-  // The closer settings are read on their own: before migration 0034 that read fails, and the call simply goes ahead as a validator.
+  // The closer settings are read on their own: before migration 0035 that read fails, and the call simply goes ahead as a validator.
   const [{ data: trainingRow }, { data: closerRow }] = await Promise.all([
     admin.from("agent_training").select(TRAINING_COLS).eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle(),
     admin.from("agent_training").select("agent_role, closer_plans").eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle(),

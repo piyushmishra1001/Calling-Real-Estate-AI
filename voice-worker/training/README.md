@@ -29,7 +29,7 @@ No schedule is set up. Whoever schedules it runs the command above once a night,
 2. Practice calls use the live `build_system_prompt`, tools, handlers, safety guard, fixed lines and reply limit (`simulate.py`).
 3. Hard checks in code give a score of 0 for: a price that is not approved, claiming something was sent, paid or booked, requesting a link without a clear yes, ignoring a no or an opt-out, hiding being an AI, pressure, two questions in a turn, or an over-long turn. Otherwise a model judges understanding, objections and the next step (`scoring.py`).
 4. GEPA rewrites only `tone_notes`, `dos`, `donts`, `handover_line` and `examples`. Wording that adds a number, price, discount, guarantee, result or name is refused (`wording.py`).
-5. The result is kept only if the **held-out** customers, never shown to GEPA, score at least 0.03 higher with no new hard failure. It is saved in `training_proposals` (migration 0034), and the owner applies or undoes it on the training page.
+5. The result is kept only if the **held-out** customers, never shown to GEPA, score at least 0.03 higher with no new hard failure. It is saved in `training_proposals` (migration 0035), and the owner applies or undoes it on the training page.
 
 ## Limits to know about
 

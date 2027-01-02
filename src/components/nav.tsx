@@ -1,5 +1,6 @@
 "use client";
 
+import { btnGhost } from "@/components/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -144,7 +145,7 @@ export function MobileNav({
             ))}
             {showBar && (
               <form action={signOutAction}>
-                <button className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--border-default)] text-sm font-medium text-[var(--text-title)]">Sign out</button>
+                <button className={btnGhost + " mt-2 w-full"}>Sign out</button>
               </form>
             )}
           </div>

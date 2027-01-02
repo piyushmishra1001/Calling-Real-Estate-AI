@@ -1,5 +1,6 @@
 "use client";
 
+import { btnRow } from "@/components/ui";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
@@ -66,7 +67,7 @@ export function BrochureUploader({ projectId, leadCount, adminMode = false }: { 
         )}
         {adminMode ? <Link href={`/projects/${projectId}/brochure`} className={btn}>View knowledge versions</Link> : <div className="flex flex-wrap gap-3">
           <Link href="/leads" className={btn}>{leadCount > 0 ? `Click here to see your ${leadCount} lead${leadCount === 1 ? "" : "s"}` : "Click here to add leads"}</Link>
-          <Link href="/campaigns/new" className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-[var(--brand)]">Click here to start calling</Link>
+          <Link href="/campaigns/new" className={btnRow}>Click here to start calling</Link>
         </div>}
       </div>
     );

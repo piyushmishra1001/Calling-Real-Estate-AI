@@ -7,6 +7,8 @@ import { newApiKey } from "@/lib/api-keys";
 import { decryptJson } from "@/lib/telephony/crypto";
 import { graph } from "@/lib/meta";
 import { ownsProject } from "@/lib/lead-intake";
+import { syncSheet } from "@/lib/sheet-sync";
+import { sheetCsvUrl } from "@/lib/sheet-parse";
 import { WEBHOOK_EVENTS, newWebhookSecret, validWebhookUrl } from "@/lib/webhooks";
 
 export type KeyState = { error?: string; key?: string; name?: string } | undefined;
@@ -89,5 +91,27 @@ export async function disconnectMetaPage(form: FormData) {
   try { await graph(`${c.page_id}/subscribed_apps`, { token: decryptJson<{ token: string }>(c.token_enc).token, method: "POST", params: { subscribed_fields: "" } }); } catch { /* token may already be revoked; still remove our copy */ }
   await admin.from("meta_connections").delete().eq("id", c.id);
   await audit(s, "meta.disconnect", "meta_page", c.page_id);
+  revalidatePath("/integrations");
+}
+
+export async function addSheetImport(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const projectId = String(form.get("project_id") ?? "");
+  const url = sheetCsvUrl(String(form.get("url") ?? ""));
+  const kind = form.get("kind") === "other" ? "other" : "meta";
+  if (!url || !(await ownsProject(s.orgId!, projectId))) return;
+  const admin = createAdminClient();
+  const { count } = await admin.from("sheet_imports").select("id", { count: "exact", head: true }).eq("org_id", s.orgId!);
+  if ((count ?? 0) >= 10) return;
+  const { data } = await admin.from("sheet_imports").insert({ org_id: s.orgId!, project_id: projectId, name: String(form.get("name") ?? "").trim().slice(0, 80) || "Google Sheet", csv_url: url, kind, created_by: s.userId }).select("id").single();
+  if (data) { await audit(s, "sheet.add", "sheet_import", data.id, { project_id: projectId }); await syncSheet(data.id); }
+  revalidatePath("/integrations");
+}
+
+export async function removeSheetImport(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const id = String(form.get("id") ?? "");
+  await createAdminClient().from("sheet_imports").delete().eq("id", id).eq("org_id", s.orgId!);
+  await audit(s, "sheet.remove", "sheet_import", id);
   revalidatePath("/integrations");
 }

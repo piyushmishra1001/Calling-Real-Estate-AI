@@ -1,4 +1,5 @@
 "use client";
+import { btnRow } from "@/components/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
@@ -48,7 +49,7 @@ export function Reminders() {
           <div className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)]">{i.kind === "visit" ? (i.noun ?? "Appointment") : "Callback due"}</div>
           <div className="mt-1 font-medium">{i.title}</div>
           <div className="line-clamp-2 text-sm text-slate-600">{new Date(i.when).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}{i.detail ? ` · ${i.detail}` : ""}</div>
-          <div className="mt-3 flex gap-3 text-sm"><Link href={i.href} onClick={() => dismiss(i.key)} className="font-medium text-[var(--brand)]">Open</Link><button type="button" onClick={() => dismiss(i.key)} className="text-slate-600">Dismiss</button>{items.length > 1 && <button type="button" onClick={dismissAll} className="ml-auto text-slate-600">Dismiss all {items.length}</button>}</div>
+          <div className="mt-3 -ml-3 flex gap-1 text-sm"><Link href={i.href} onClick={() => dismiss(i.key)} className={btnRow}>Open</Link><button type="button" onClick={() => dismiss(i.key)} className={btnRow + " !text-[var(--text-body)] hover:!bg-[var(--surface-sunken)]"}>Dismiss</button>{items.length > 1 && <button type="button" onClick={dismissAll} className="ml-auto text-slate-600">Dismiss all {items.length}</button>}</div>
         </div>
       ))}
       {perm === "default" && <button type="button" onClick={ask} className="rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-2 text-left text-xs text-slate-700 shadow">Turn on desktop alerts so reminders reach you even when this tab is in the background</button>}

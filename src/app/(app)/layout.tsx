@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { getSession, type Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../(auth)/actions";
-import { Notice, btnGhost } from "@/components/ui";
+import { Notice, btnGhost, btnRow } from "@/components/ui";
 import { MobileNav, Nav, TopBar } from "@/components/nav";
 import { Reminders } from "@/components/reminders";
 import { Mark } from "@/components/site/Mark";
@@ -94,7 +94,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     >
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--v-surface)] px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] md:hidden">
         <div className="min-w-0">{brandMark}{session.orgName && brand.name ? <div className="truncate text-xs text-[var(--text-body)]">{session.orgName}</div> : null}</div>
-        {items.length <= 1 && <form action={signOut}><button className="min-h-11 px-2 text-sm font-medium text-[var(--text-body)]">Sign out</button></form>}
+        {items.length <= 1 && <form action={signOut}><button className={btnRow + " !text-[var(--text-body)] hover:!bg-[var(--surface-sunken)]"}>Sign out</button></form>}
       </header>
       <aside className="hidden bg-[var(--v-surface)] md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:overflow-y-auto md:border-r md:border-[var(--border-subtle)]">
         <div className="px-6 pb-6 pt-5">

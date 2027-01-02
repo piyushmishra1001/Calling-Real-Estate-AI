@@ -1,16 +1,22 @@
 import type { ReactNode } from "react";
 
-const BTN = "inline-flex min-h-11 items-center sm:min-h-10 justify-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed";
+/**
+ * Buttons: one size and one shape everywhere. Every button is 40px tall with 8px corners, on phones and desktop alike,
+ * so a filled button and an outlined one side by side always line up. Row buttons (inside tables and lists) are 36px.
+ */
+const BTN = "inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm font-medium leading-none transition-colors active:translate-y-px disabled:cursor-not-allowed [&>i]:text-[16px]";
 export const btn =
-  BTN + " border-transparent bg-[var(--brand)] text-[var(--brand-ink,#fff)] hover:bg-[var(--brand-hover)] disabled:bg-[var(--bg-soft-200)] disabled:text-[var(--text-disabled)] disabled:shadow-none";
+  BTN + " border-transparent bg-[var(--brand)] text-[var(--brand-ink,#fff)] hover:bg-[var(--brand-hover)] disabled:bg-[var(--bg-soft-200)] disabled:text-[var(--text-disabled)]";
 export const btnGhost =
-  BTN + " border-[var(--border-default)] bg-white text-[var(--text-title)] shadow-[var(--shadow-xs)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)]";
+  BTN + " border-[var(--border-default)] bg-white text-[var(--text-title)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] disabled:text-[var(--text-disabled)]";
 export const btnDanger =
-  BTN + " border-transparent bg-[var(--state-error-base)] text-white shadow-[var(--shadow-button-primary)] hover:bg-[var(--red-900)] disabled:opacity-50";
-/** A quiet button or link at the end of a table row. */
-export const btnRow = "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-[var(--brand)] transition-colors hover:bg-[var(--brand-soft)] sm:min-h-9";
+  BTN + " border-transparent bg-[var(--state-error-base)] text-white hover:bg-[var(--red-900)] disabled:opacity-50";
+/** A quiet button or link at the end of a table row, or in a card header ("See all"). Same 36px on every screen. */
+export const btnRow = "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium leading-none text-[var(--brand)] transition-colors hover:bg-[var(--brand-soft)]";
+/** Card-header link such as "See all": a row button pulled flush with the card edge. */
+export const btnLink = btnRow + " -my-1.5 -mr-3";
 export const input =
-  "block min-h-11 w-full sm:min-h-10 rounded-lg border border-[var(--border-default)] bg-white px-3 text-base text-[var(--text-title)] shadow-[var(--shadow-xs)] sm:text-sm placeholder:text-[var(--text-soft-400)] focus:border-[var(--brand-accent)] focus:outline-none focus:shadow-[var(--ring-primary)]";
+  "block min-h-10 w-full rounded-lg border border-[var(--border-default)] bg-white px-3 text-base text-[var(--text-title)] shadow-[var(--shadow-xs)] sm:text-sm placeholder:text-[var(--text-soft-400)] focus:border-[var(--brand-accent)] focus:outline-none focus:shadow-[var(--ring-primary)]";
 export const label = "mb-1.5 block text-sm font-medium text-[var(--text-title)]";
 
 export function Card({ title, children, action, className = "" }: { title?: string; children: ReactNode; action?: ReactNode; className?: string }) {
@@ -114,17 +120,17 @@ export function Pager({ page, pageSize, total, href }: { page: number; pageSize:
   const from = (page - 1) * pageSize + 1, to = Math.min(total, page * pageSize);
   const nums: (number | "…")[] = [];
   for (let n = 1; n <= pages; n++) if (n === 1 || n === pages || Math.abs(n - page) <= 1) nums.push(n); else if (nums[nums.length - 1] !== "…") nums.push("…");
-  const cell = "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium";
+  const cell = "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-transparent px-3 text-sm font-medium leading-none";
   return (
     <nav aria-label="Pages" className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-[var(--text-body)]">Showing {from.toLocaleString("en-IN")}–{to.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")}</p>
       {pages > 1 && (
         <div className="flex flex-wrap items-center gap-1">
-          {page > 1 ? <a href={href(page - 1)} className={`${cell} border border-[var(--border-default)] bg-white text-[var(--text-title)] hover:bg-[var(--surface-sunken)]`}>Previous</a> : <span className={`${cell} border border-[var(--border-subtle)] text-[var(--text-disabled)]`}>Previous</span>}
+          {page > 1 ? <a href={href(page - 1)} className={`${cell} !border-[var(--border-default)] bg-white text-[var(--text-title)] hover:bg-[var(--surface-sunken)]`}>Previous</a> : <span className={`${cell} border-[var(--border-subtle)] text-[var(--text-disabled)]`}>Previous</span>}
           {nums.map((n, i) => n === "…" ? <span key={`e${i}`} className={`${cell} text-[var(--text-body)]`}>…</span> : n === page
             ? <span key={n} aria-current="page" className={`${cell} bg-[var(--brand)] text-[var(--brand-ink,#fff)]`}>{n}</span>
             : <a key={n} href={href(n)} className={`${cell} text-[var(--text-title)] hover:bg-[var(--surface-sunken)]`}>{n}</a>)}
-          {page < pages ? <a href={href(page + 1)} className={`${cell} border border-[var(--border-default)] bg-white text-[var(--text-title)] hover:bg-[var(--surface-sunken)]`}>Next</a> : <span className={`${cell} border border-[var(--border-subtle)] text-[var(--text-disabled)]`}>Next</span>}
+          {page < pages ? <a href={href(page + 1)} className={`${cell} !border-[var(--border-default)] bg-white text-[var(--text-title)] hover:bg-[var(--surface-sunken)]`}>Next</a> : <span className={`${cell} border-[var(--border-subtle)] text-[var(--text-disabled)]`}>Next</span>}
         </div>
       )}
     </nav>
