@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 import app.bot as bot
-from app.guard import ai_disclosure, intro_after_confirmation, template_fits, with_ai_disclosure
+from app.guard import ai_disclosure, intro_after_confirmation, template_fits, who_is_calling, with_ai_disclosure
 from app.prompt import build_system_prompt
 from app.session import CallSession, Training
 from app.tools import CallState, make_handlers, tool_specs
@@ -103,8 +103,14 @@ async def test_the_model_never_speaks_before_the_ai_sentence():
     yes = await _hear(closer(), "yes")
     assert [k for k, _ in yes] == ["say"] and ai_disclosure("en-IN") in yes[0][1]
     other = await _hear(closer(), "yes but what is the price", "ok tell me")
-    assert other == [("say", ai_disclosure("en-IN")), ("model", "yes but what is the price"), ("model", "ok tell me")]  # once only
+    assert other == [("say", "I'm Riya, calling from Acme. " + ai_disclosure("en-IN")), ("model", "yes but what is the price"), ("model", "ok tell me")]  # once only
     assert await _hear(_session("finance", "en-IN", "riya", False), "yes but what is the price") == [("model", "yes but what is the price")]
+
+
+@pytest.mark.parametrize("language", LANGS)
+def test_who_is_calling_has_the_company_and_the_ai_sentence_but_no_question(language):
+    line = who_is_calling(language, "Acme")
+    assert "Acme" in line and ai_disclosure(language) in line and "?" not in line and "{" not in line
 
 
 async def test_payment_link_tool_exists_only_for_a_closer_and_only_for_approved_plans():

@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import ai_disclosure, with_ai_disclosure, is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language
+from .guard import who_is_calling, with_ai_disclosure, is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language, spoken_company
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -252,8 +252,8 @@ class SafetyGuard(FrameProcessor):
                     return
                 if self._s.is_closer:
                     # They answered with something other than a plain "yes", so the introduction is not spoken and the model replies.
-                    # The closer still says it is an AI first, as a fixed line the model cannot leave out.
-                    say = personalise(ai_disclosure(self._language), get_persona(self._s.agent))
+                    # The closer still says who is calling and that it is an AI first, as a fixed line the model cannot leave out.
+                    say = personalise(who_is_calling(self._language, spoken_company(self._s.client_brand) or self._s.project_name), get_persona(self._s.agent))
                     await self.push_frame(self._speech.frame(say, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(say))
         await self.push_frame(frame, direction)
 

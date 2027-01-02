@@ -1,3 +1,4 @@
 -r requirements.txt
 pytest>=8
 pytest-asyncio>=0.23
+gepa==0.1.4  # MIT, used only by training/ (never installed in the live image)

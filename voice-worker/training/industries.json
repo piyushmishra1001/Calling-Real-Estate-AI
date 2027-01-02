@@ -1,0 +1,738 @@
+{
+ "real_estate": {
+  "capture_fields": [
+   {
+    "key": "enquiry_type",
+    "label": "Enquiry type",
+    "kind": "select",
+    "options": [
+     "residential",
+     "commercial"
+    ],
+    "ask": "whether they want residential or commercial property"
+   },
+   {
+    "key": "preferred_config",
+    "label": "Configuration",
+    "kind": "text",
+    "ask": "the configuration they want, such as 2 BHK or 3 BHK"
+   },
+   {
+    "key": "preferred_location",
+    "label": "Preferred location",
+    "kind": "text",
+    "ask": "the area or locality they prefer"
+   },
+   {
+    "key": "budget",
+    "label": "Budget",
+    "kind": "money",
+    "ask": "their budget, in rupees"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Buying timeline",
+    "kind": "text",
+    "ask": "when they plan to buy"
+   }
+  ],
+  "appointment_noun": "Site visit"
+ },
+ "education": {
+  "capture_fields": [
+   {
+    "key": "program",
+    "label": "Programme of interest",
+    "kind": "text",
+    "ask": "which programme or course they are interested in"
+   },
+   {
+    "key": "qualification",
+    "label": "Highest qualification",
+    "kind": "select",
+    "options": [
+     "12th pass",
+     "Diploma",
+     "Graduate",
+     "Postgraduate",
+     "Working professional"
+    ],
+    "ask": "their highest qualification so far"
+   },
+   {
+    "key": "experience",
+    "label": "Work experience",
+    "kind": "select",
+    "options": [
+     "Fresher",
+     "1 to 3 years",
+     "3 to 5 years",
+     "5+ years"
+    ],
+    "ask": "how many years they have worked, if at all"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Joining intake",
+    "kind": "text",
+    "ask": "which intake or when they want to start"
+   },
+   {
+    "key": "budget",
+    "label": "Fee budget",
+    "kind": "money",
+    "ask": "the fee they are comfortable with, in rupees"
+   },
+   {
+    "key": "preferred_location",
+    "label": "City",
+    "kind": "text",
+    "ask": "which city they are in or want to study in"
+   }
+  ],
+  "appointment_noun": "Counselling session"
+ },
+ "finance": {
+  "capture_fields": [
+   {
+    "key": "loan_type",
+    "label": "Loan type",
+    "kind": "select",
+    "options": [
+     "Personal loan",
+     "Business loan",
+     "Home loan",
+     "Loan against property",
+     "Vehicle loan",
+     "Gold loan",
+     "Education loan",
+     "Credit card",
+     "Investment product"
+    ],
+    "ask": "which loan or product they want"
+   },
+   {
+    "key": "budget",
+    "label": "Amount needed",
+    "kind": "money",
+    "ask": "how much money they need, in rupees"
+   },
+   {
+    "key": "employment",
+    "label": "Employment",
+    "kind": "select",
+    "options": [
+     "Salaried",
+     "Self-employed",
+     "Business owner",
+     "Other"
+    ],
+    "ask": "whether they are salaried, self-employed or run a business"
+   },
+   {
+    "key": "monthly_income",
+    "label": "Monthly income",
+    "kind": "money",
+    "ask": "their approximate monthly income, in rupees"
+   },
+   {
+    "key": "credit_band",
+    "label": "Credit score range",
+    "kind": "select",
+    "options": [
+     "Below 650",
+     "650 to 750",
+     "Above 750",
+     "Not known"
+    ],
+    "ask": "their CIBIL or credit score range, if they know it"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Needed by",
+    "kind": "text",
+    "ask": "how soon they need the money"
+   },
+   {
+    "key": "preferred_location",
+    "label": "City or pincode",
+    "kind": "text",
+    "ask": "their city or pincode"
+   }
+  ],
+  "appointment_noun": "Advisor meeting"
+ },
+ "insurance": {
+  "capture_fields": [
+   {
+    "key": "cover_type",
+    "label": "Cover type",
+    "kind": "select",
+    "options": [
+     "Term life",
+     "Health",
+     "Motor",
+     "Investment / ULIP",
+     "Home",
+     "Travel",
+     "Business"
+    ],
+    "ask": "which kind of insurance they want"
+   },
+   {
+    "key": "age",
+    "label": "Age",
+    "kind": "number",
+    "ask": "their age"
+   },
+   {
+    "key": "family",
+    "label": "People to cover",
+    "kind": "text",
+    "ask": "who needs to be covered"
+   },
+   {
+    "key": "budget",
+    "label": "Cover wanted",
+    "kind": "money",
+    "ask": "how much cover (sum assured) they want, in rupees"
+   },
+   {
+    "key": "premium_budget",
+    "label": "Yearly premium comfort",
+    "kind": "money",
+    "ask": "how much yearly premium they are comfortable paying, in rupees"
+   },
+   {
+    "key": "existing_policy",
+    "label": "Existing policy",
+    "kind": "select",
+    "options": [
+     "Yes",
+     "No"
+    ],
+    "ask": "whether they already have a similar policy"
+   },
+   {
+    "key": "renewal_date",
+    "label": "Renewal date",
+    "kind": "date",
+    "ask": "when their current policy is due for renewal"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Buying timeline",
+    "kind": "text",
+    "ask": "when they plan to buy"
+   }
+  ],
+  "appointment_noun": "Advisor meeting"
+ },
+ "collections": {
+  "capture_fields": [
+   {
+    "key": "budget",
+    "label": "Amount due",
+    "kind": "money",
+    "ask": "the amount they will pay, in rupees"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Promised payment date",
+    "kind": "text",
+    "ask": "the exact date they promise to pay, and how (UPI, cash, branch)"
+   }
+  ],
+  "appointment_noun": null
+ },
+ "healthcare": {
+  "capture_fields": [
+   {
+    "key": "service",
+    "label": "Appointment type",
+    "kind": "select",
+    "options": [
+     "Consultation",
+     "Follow-up",
+     "Tests or diagnostics",
+     "Procedure",
+     "Vaccination",
+     "Health check-up",
+     "Other"
+    ],
+    "ask": "what kind of appointment they want (not their symptoms)"
+   },
+   {
+    "key": "specialty",
+    "label": "Department or specialty",
+    "kind": "text",
+    "ask": "which department or specialty they want to see"
+   },
+   {
+    "key": "doctor",
+    "label": "Preferred doctor",
+    "kind": "text",
+    "ask": "if they want a particular doctor"
+   },
+   {
+    "key": "patient_type",
+    "label": "New or existing patient",
+    "kind": "select",
+    "options": [
+     "New",
+     "Existing"
+    ],
+    "ask": "whether they have visited before"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Preferred time",
+    "kind": "text",
+    "ask": "when they would like to be seen"
+   },
+   {
+    "key": "preferred_location",
+    "label": "Clinic or branch",
+    "kind": "text",
+    "ask": "which clinic or branch is convenient"
+   }
+  ],
+  "appointment_noun": "Appointment"
+ },
+ "automotive": {
+  "capture_fields": [
+   {
+    "key": "model",
+    "label": "Model or variant",
+    "kind": "text",
+    "ask": "which model or variant they are looking at"
+   },
+   {
+    "key": "condition",
+    "label": "New or used",
+    "kind": "select",
+    "options": [
+     "New",
+     "Used"
+    ],
+    "ask": "whether they want a new or a used vehicle"
+   },
+   {
+    "key": "fuel",
+    "label": "Fuel type",
+    "kind": "select",
+    "options": [
+     "Petrol",
+     "Diesel",
+     "CNG",
+     "Electric",
+     "Hybrid",
+     "Any"
+    ],
+    "ask": "which fuel type they prefer"
+   },
+   {
+    "key": "budget",
+    "label": "Budget",
+    "kind": "money",
+    "ask": "their budget, in rupees"
+   },
+   {
+    "key": "payment",
+    "label": "Payment",
+    "kind": "select",
+    "options": [
+     "Cash",
+     "Loan",
+     "Not sure"
+    ],
+    "ask": "whether they will pay in cash or need a loan"
+   },
+   {
+    "key": "exchange",
+    "label": "Exchange old vehicle",
+    "kind": "select",
+    "options": [
+     "No",
+     "Yes"
+    ],
+    "ask": "whether they want to exchange an old vehicle"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Buying timeline",
+    "kind": "text",
+    "ask": "when they plan to buy"
+   },
+   {
+    "key": "preferred_location",
+    "label": "City",
+    "kind": "text",
+    "ask": "their city"
+   }
+  ],
+  "appointment_noun": "Test drive"
+ },
+ "agriculture": {
+  "capture_fields": [
+   {
+    "key": "crop",
+    "label": "Crop",
+    "kind": "text",
+    "ask": "which crop they are growing or planning"
+   },
+   {
+    "key": "acres",
+    "label": "Land (acres)",
+    "kind": "number",
+    "ask": "how many acres they farm"
+   },
+   {
+    "key": "need",
+    "label": "Need",
+    "kind": "select",
+    "options": [
+     "Seeds",
+     "Fertiliser",
+     "Crop protection",
+     "Equipment",
+     "Irrigation",
+     "Advisory",
+     "Credit",
+     "Selling produce"
+    ],
+    "ask": "what they need right now"
+   },
+   {
+    "key": "irrigation",
+    "label": "Irrigation",
+    "kind": "select",
+    "options": [
+     "Rain-fed",
+     "Drip",
+     "Borewell or well",
+     "Canal",
+     "Other"
+    ],
+    "ask": "how they irrigate the crop"
+   },
+   {
+    "key": "preferred_location",
+    "label": "Village, taluka, district",
+    "kind": "text",
+    "ask": "their village and taluka or district"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Needed by",
+    "kind": "text",
+    "ask": "when they need it (sowing or season timing)"
+   },
+   {
+    "key": "budget",
+    "label": "Expected spend",
+    "kind": "money",
+    "ask": "roughly how much they expect to spend, in rupees"
+   }
+  ],
+  "appointment_noun": "Farm visit"
+ },
+ "solar": {
+  "capture_fields": [
+   {
+    "key": "property_type",
+    "label": "Property",
+    "kind": "select",
+    "options": [
+     "Own house",
+     "Apartment or society",
+     "Factory or commercial",
+     "Rented"
+    ],
+    "ask": "what kind of property it is and whether they own it"
+   },
+   {
+    "key": "owns_roof",
+    "label": "Owns the roof",
+    "kind": "select",
+    "options": [
+     "Yes",
+     "No",
+     "Society decides"
+    ],
+    "ask": "whether they own the roof or terrace, or someone else decides"
+   },
+   {
+    "key": "budget",
+    "label": "Monthly electricity bill",
+    "kind": "money",
+    "ask": "their average monthly electricity bill, in rupees"
+   },
+   {
+    "key": "roof_area",
+    "label": "Roof area",
+    "kind": "text",
+    "ask": "roughly how big the roof or terrace is"
+   },
+   {
+    "key": "payment",
+    "label": "Payment",
+    "kind": "select",
+    "options": [
+     "Cash",
+     "Loan",
+     "Needs subsidy first",
+     "Not sure"
+    ],
+    "ask": "whether they will pay in cash, need a loan or want the subsidy first"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Installing within",
+    "kind": "text",
+    "ask": "when they want it installed"
+   },
+   {
+    "key": "preferred_location",
+    "label": "Pincode or area",
+    "kind": "text",
+    "ask": "their pincode or area (it decides the electricity company rules and subsidy)"
+   }
+  ],
+  "appointment_noun": "Site survey"
+ },
+ "retail": {
+  "capture_fields": [
+   {
+    "key": "reason",
+    "label": "Reason",
+    "kind": "select",
+    "options": [
+     "Wants to buy",
+     "Order status",
+     "Return or refund",
+     "Cart not completed",
+     "Other"
+    ],
+    "ask": "what they are calling about"
+   },
+   {
+    "key": "product",
+    "label": "Product",
+    "kind": "text",
+    "ask": "which product they mean"
+   },
+   {
+    "key": "order_no",
+    "label": "Order number",
+    "kind": "text",
+    "ask": "their order number, if it is about an existing order"
+   },
+   {
+    "key": "budget",
+    "label": "Order value",
+    "kind": "money",
+    "ask": "roughly how much they plan to spend, in rupees"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Buying timeline",
+    "kind": "text",
+    "ask": "when they plan to buy"
+   },
+   {
+    "key": "preferred_location",
+    "label": "City or pincode",
+    "kind": "text",
+    "ask": "their delivery city or pincode"
+   }
+  ],
+  "appointment_noun": null
+ },
+ "travel": {
+  "capture_fields": [
+   {
+    "key": "destination",
+    "label": "Destination",
+    "kind": "text",
+    "ask": "where they want to go"
+   },
+   {
+    "key": "trip_type",
+    "label": "Trip type",
+    "kind": "select",
+    "options": [
+     "Family",
+     "Couple",
+     "Friends group",
+     "Solo",
+     "Business",
+     "Pilgrimage"
+    ],
+    "ask": "who is travelling"
+   },
+   {
+    "key": "travellers",
+    "label": "Travellers",
+    "kind": "number",
+    "ask": "how many people are travelling"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Travel dates",
+    "kind": "text",
+    "ask": "when they want to travel"
+   },
+   {
+    "key": "budget",
+    "label": "Trip budget",
+    "kind": "money",
+    "ask": "their total budget for the trip, in rupees"
+   },
+   {
+    "key": "preferred_location",
+    "label": "Leaving from",
+    "kind": "text",
+    "ask": "which city they will travel from"
+   }
+  ],
+  "appointment_noun": null
+ },
+ "recruitment": {
+  "capture_fields": [
+   {
+    "key": "role",
+    "label": "Role applied for",
+    "kind": "text",
+    "ask": "which role they are applying for or looking for"
+   },
+   {
+    "key": "experience_years",
+    "label": "Experience (years)",
+    "kind": "number",
+    "ask": "their total years of experience"
+   },
+   {
+    "key": "current_ctc",
+    "label": "Current CTC (yearly)",
+    "kind": "money",
+    "ask": "their current yearly salary, in rupees"
+   },
+   {
+    "key": "budget",
+    "label": "Expected CTC (yearly)",
+    "kind": "money",
+    "ask": "the yearly salary they expect, in rupees"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Notice period",
+    "kind": "text",
+    "ask": "their notice period, or how soon they can join"
+   },
+   {
+    "key": "preferred_location",
+    "label": "Current location",
+    "kind": "text",
+    "ask": "which city they are in now"
+   },
+   {
+    "key": "relocate",
+    "label": "Willing to relocate",
+    "kind": "select",
+    "options": [
+     "Yes",
+     "No",
+     "Maybe"
+    ],
+    "ask": "whether they would relocate for the job"
+   }
+  ],
+  "appointment_noun": "Interview"
+ },
+ "support": {
+  "capture_fields": [
+   {
+    "key": "issue",
+    "label": "Issue",
+    "kind": "select",
+    "options": [
+     "Order or delivery",
+     "Billing or refund",
+     "Technical problem",
+     "Account access",
+     "Product question",
+     "Complaint",
+     "Other"
+    ],
+    "ask": "what the problem is"
+   },
+   {
+    "key": "reference",
+    "label": "Order, account or ticket no.",
+    "kind": "text",
+    "ask": "their order, account or ticket number"
+   },
+   {
+    "key": "product",
+    "label": "Product or service",
+    "kind": "text",
+    "ask": "which product or service it is about"
+   },
+   {
+    "key": "priority",
+    "label": "Priority",
+    "kind": "select",
+    "options": [
+     "Low",
+     "Normal",
+     "High",
+     "Urgent"
+    ],
+    "ask": "how urgent it is for them"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "Resolve by",
+    "kind": "text",
+    "ask": "when they need it fixed"
+   }
+  ],
+  "appointment_noun": null
+ },
+ "other": {
+  "capture_fields": [
+   {
+    "key": "requirement",
+    "label": "What they need",
+    "kind": "text",
+    "ask": "what they are looking for"
+   },
+   {
+    "key": "company",
+    "label": "Company",
+    "kind": "text",
+    "ask": "their company or business name"
+   },
+   {
+    "key": "budget",
+    "label": "Budget",
+    "kind": "money",
+    "ask": "their budget, in rupees"
+   },
+   {
+    "key": "purchase_timeline",
+    "label": "When they want it",
+    "kind": "text",
+    "ask": "when they want to start"
+   },
+   {
+    "key": "preferred_location",
+    "label": "City",
+    "kind": "text",
+    "ask": "their city"
+   }
+  ],
+  "appointment_noun": "Meeting"
+ }
+}

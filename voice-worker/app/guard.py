@@ -307,6 +307,12 @@ def ai_disclosure(language: str) -> str:
     return next(x for x in _SENTENCE_GAP.split(_SAY.get(language, _SAY["en-IN"])["ask_identity"]) if "AI" in x)
 
 
+def who_is_calling(language: str, company: str) -> str:
+    """"I'm Riya, calling from X. I'm an AI voice assistant, not a person." For a closer whose introduction was skipped: no question at the end, the model replies next."""
+    parts = _SENTENCE_GAP.split(_SAY.get(language, _SAY["en-IN"])["ask_identity"])
+    return " ".join(p for p in parts if not p.endswith("?")).replace("{company}", company)
+
+
 def with_ai_disclosure(line: str, language: str) -> str:
     """The line with the AI sentence placed before its closing question, so it is heard before the customer starts to answer."""
     say, line = ai_disclosure(language), line.strip()

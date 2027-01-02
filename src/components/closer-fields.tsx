@@ -24,11 +24,11 @@ export function CloserFields({ role: saved, plans }: { role: Role; plans: Plan[]
       </div>
       <div className={role === "closer" ? "" : "hidden"}>
         <div className={label}>Plans she may offer</div>
-        <p className="mb-1.5 text-xs text-[var(--text-body)]">Up to {PLAN_LIMITS.plans}. She says the price exactly as you write it and offers nothing else. With no plan saved she works as a validator. She always says she is an AI voice assistant, and your team gets a task to send the payment link.</p>
-        <div className="grid gap-2">
-          <div aria-hidden="true" className="hidden gap-2 text-xs font-medium text-[var(--text-body)] sm:grid sm:grid-cols-[1fr_1.4fr_2fr]"><span>Plan name</span><span>Price, as she should say it</span><span>Short description</span></div>
+        <p className="mb-1.5 text-xs text-[var(--text-body)]">Up to {PLAN_LIMITS.plans}. She says the price exactly as you write it and offers nothing else. When a customer agrees, your team gets a task to send the payment link. With no plan saved she works as a validator.</p>
+        <div className="grid gap-5 pt-1 sm:gap-2">
+          <div aria-hidden="true" className="hidden gap-2 text-xs font-medium text-[var(--text-body)] sm:grid sm:grid-cols-[1fr_1.6fr_1.8fr]"><span>Plan name</span><span>Price, as she should say it</span><span>Short description</span></div>
           {rows.map((p, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1.4fr_2fr]">
+            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1.6fr_1.8fr]">
               <input name={`plan_name_${i}`} aria-label={`Plan ${i + 1}: name`} maxLength={PLAN_LIMITS.name} defaultValue={p.name} placeholder="Plan name" className={input} />
               <input name={`plan_price_${i}`} aria-label={`Plan ${i + 1}: price, as she should say it`} maxLength={PLAN_LIMITS.price} defaultValue={p.price} placeholder="Price in words" className={input} />
               <input name={`plan_description_${i}`} aria-label={`Plan ${i + 1}: short description`} maxLength={PLAN_LIMITS.description} defaultValue={p.description} placeholder="What it includes" className={input} />
