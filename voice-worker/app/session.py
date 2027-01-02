@@ -26,9 +26,9 @@ class Training(BaseModel):
     pricing_reply: str = Field("", max_length=600)
     handover_line: str = Field("", max_length=600)
     meeting_options: str = Field("a Google Meet or a phone call", max_length=80)
-    hours_start: int = Field(10, ge=0, le=23)
-    hours_end: int = Field(19, ge=1, le=24)
-    cutoff_minutes: int = Field(17 * 60 + 30, ge=0, le=1439)
+    hours_start: int = Field(9, ge=0, le=23)
+    hours_end: int = Field(21, ge=1, le=24)
+    cutoff_minutes: int = Field(20 * 60, ge=0, le=1439)
     examples: list[Example] = Field(default_factory=list, max_length=8)
 
 
@@ -54,6 +54,8 @@ class CallSession(BaseModel):
     capture_fields: list[dict] = Field(default_factory=list)
     known_fields: dict[str, str] = Field(default_factory=dict)
     appointment_noun: str | None = None
+    # Free start times worked out by the app from the team's hours and visits already booked: {"2027-01-03": [["09:00", "12:30"], ...]} (first and last start, every 30 minutes).
+    open_windows: dict[str, list[list[str]]] = Field(default_factory=dict)
 
 
 class SessionStore:

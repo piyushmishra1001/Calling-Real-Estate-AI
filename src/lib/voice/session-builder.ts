@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { captureFields, knownFields, profileFor } from "@/lib/industry-profiles";
 import { resolveCallIndustry } from "@/lib/product-industries";
-import { toWorker, LANGS } from "@/lib/training";
+import { toWorker, LANGS, DEFAULTS } from "@/lib/training";
+import { openWindows } from "@/lib/availability";
 
 const ENQUIRY = ["residential", "commercial"] as const;
 const TRAINING_COLS = "intro_line, tone_notes, dos, donts, pricing_reply, handover_line, meeting_options, hours_start, hours_end, cutoff_minutes, examples, agent, language";
@@ -41,10 +42,16 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
   // Explicit practice selection wins; project-default uses the saved training language.
   const callLanguage = LANGS.some(([code]) => code === language) ? language :
     LANGS.some(([code]) => code === trainingRow?.language) ? String(trainingRow?.language) : "en-IN";
+  // Real open times: the team's hours minus visits already requested or confirmed for this project.
+  const nowMs = Date.now();
+  const { data: booked } = await admin.from("site_visits").select("preferred_at, scheduled_at").eq("org_id", lead.org_id).eq("project_id", lead.project_id)
+    .in("status", ["requested", "pending_confirmation", "confirmed", "rescheduled"]).gte("preferred_at", new Date(nowMs - 3600000).toISOString()).limit(500);
+  const busy = (booked ?? []).flatMap((v) => [v.scheduled_at ?? v.preferred_at].filter(Boolean) as string[]);
+  const open_windows = openWindows(nowMs, busy, Number(trainingRow?.hours_start ?? DEFAULTS.hours_start), Number(trainingRow?.hours_end ?? DEFAULTS.hours_end));
   const profile = profileFor(industry);
   const extra = industry === "real_estate" ? {} : { capture_fields: captureFields(profile), known_fields: knownFields(profile, lead), appointment_noun: profile.appointment?.name ?? null };
   const session = (callId: string) => ({
-    ...extra,
+    ...extra, open_windows,
     call_id: callId, org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id,
     customer_name: override.customerName || lead.name, company_name: proj.developer || proj.name || "the company", project_name: proj.name,
     language: callLanguage, agent: agentFor(override.agent) ?? agentFor(trainingRow?.agent) ?? "riya", kb_status: "approved",

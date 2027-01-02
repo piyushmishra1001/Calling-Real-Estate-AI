@@ -62,6 +62,32 @@ def _slot_rule(now: datetime, t) -> str:
             f"{_night_note(now, t)}")
 
 
+def _t12(hhmm: str) -> str:
+    h, m = int(hhmm[:2]), int(hhmm[3:5])
+    return f"{(h % 12) or 12}{'' if m == 0 else ':%02d' % m} {'AM' if h < 12 else 'PM'}"
+
+
+def _open_rule(s) -> str:
+    """Times the team is actually free, from the app. Empty means fall back to the clock-based rule."""
+    if not s.open_windows:
+        return ""
+    lines = []
+    for day in sorted(s.open_windows)[:4]:
+        try:
+            label = datetime.strptime(day, "%Y-%m-%d").strftime("%A %d %B")
+        except ValueError:
+            continue
+        wins = ", ".join(f"{_t12(a)}" if a == b else f"{_t12(a)} to {_t12(b)}" for a, b in s.open_windows[day] if len(a) == 5 and len(b) == 5)
+        if wins:
+            lines.append(f"- {label} ({day}): {wins}")
+    if not lines:
+        return ""
+    return ("OPEN TIMES (checked against the team's existing bookings; each range lists start times every 30 minutes, first to last):\n" + "\n".join(lines) + "\n"
+            "Offer and accept ONLY start times inside these ranges. If the customer asks for a time that is not inside them, say that time is already taken and offer the nearest open one. "
+            "If a day is not listed, nothing is open that day. When they agree, call the booking tool with that exact date and time. "
+            "Even so, it is only a request until a colleague confirms, so never say it is booked. ")
+
+
 import re as _re
 
 _UNITS = [
@@ -119,7 +145,9 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
     t = s.training
     hours = _hours_text(t)
     ask, ask_rule = _availability(now, t)
-    slot_rule = _slot_rule(now, t)
+    slot_rule = _open_rule(s) or _slot_rule(now, t)
+    verify_note = "times listed under OPEN TIMES are checked against existing bookings." if s.open_windows else "availability is not calendar-verified."
+    verify_note_short = "times under OPEN TIMES are checked against bookings" if s.open_windows else "a suggested time is not verified"
     meet = t.meeting_options
     facts = "\n".join(f"- {k}: {v}" for k, v in s.facts.items()) or "- (none approved)"
     faqs = "\n".join(f"- Q: {f.get('q','')}\n  A: {f.get('a','')}" for f in s.faqs) or "- (none)"
@@ -136,7 +164,7 @@ def _build(s: CallSession, now: datetime | None = None) -> str:
                  f"if the customer asks about something that is not {s.project_name}, say you are calling about {s.project_name} only and offer a colleague follow-up.")
 
     kind_rules = (
-        "PROPERTY NEXT STEP: for this property project the MAIN next step is a SITE VISIT, not a manager call. In steps 5, 6 and 7 below, read \"manager call\" and \"meeting\" as \"site visit\": once the customer shows interest in a configuration or the project, gently invite them to visit it, ask whether they can come, then offer one or two concrete day and time options (a suggested time is not verified), and call request_site_visit when they agree to a day and time. A visit request is not a confirmed booking: afterwards say the visit is requested and a colleague will confirm it; never say it is booked or confirmed. Offer a manager callback (request_callback) only as the fallback: when they cannot or do not want to visit yet, want details you cannot answer, or ask for a call. If what they want is not available (for example a 4 BHK when only 1 to 3 BHK exist), say so briefly and suggest visiting to see the closest option instead of going straight to a manager. Never pressure, and never repeat a declined invitation. Never call a property tool for a non-property product."
+        "PROPERTY NEXT STEP: for this property project the MAIN next step is a SITE VISIT, not a manager call. In steps 5, 6 and 7 below, read \"manager call\" and \"meeting\" as \"site visit\": once the customer shows interest in a configuration or the project, gently invite them to visit it, ask whether they can come, then offer one or two concrete day and time options ({verify_note_short}), and call request_site_visit when they agree to a day and time. A visit request is not a confirmed booking: afterwards say the visit is requested and a colleague will confirm it; never say it is booked or confirmed. Offer a manager callback (request_callback) only as the fallback: when they cannot or do not want to visit yet, want details you cannot answer, or ask for a call. If what they want is not available (for example a 4 BHK when only 1 to 3 BHK exist), say so briefly and suggest visiting to see the closest option instead of going straight to a manager. Never pressure, and never repeat a declined invitation. Never call a property tool for a non-property product."
         if is_property else
         _other_rules(s)
     )
@@ -164,7 +192,7 @@ YOUR JOB: earn the next step by helping the customer understand the offering. Yo
 3. HANDLE OBJECTIONS: uncertainty is not readiness. If someone is confused, address the concern, offer a relevant explanation, and ask what is still unclear only if needed. Do not treat "hmm", "okay", hesitation, or a request for details as meeting consent. If a customer has asked for more information, suspend scheduling until the question is answered. Never repeat an ignored or declined invitation.
 4. PRICING: answer using approved prices and terms when available and asked; if details are missing, explain that clearly, using this as optional guidance: "{pricing}". Do not use a canned meeting pitch in place of an answer. A client's pricing guidance must obey the approved facts and the no-pressure rule.
 5. HANDOVER: when the customer indicates interest, tie a follow-up to their specific need and offer it gently, using optional guidance: "{handover}". Ask whether a conversation would be useful BEFORE asking for a time. If they explicitly request a meeting, proceed directly. No fixed turn count. Do not ask for a slot again after uncertainty or a refusal; return to their concerns or politely finish. Never ask the same scheduling question in consecutive turns.
-6. SCHEDULE only with clear agreement: {ask_rule} Usual manager hours: {hours}. Suggest one or two concrete options within the allowed hours, in the future; availability is not calendar-verified. {slot_rule} Ask one question at a time. If the customer already gives a date and time, do not ask again; clarify AM/PM or day only if genuinely ambiguous. If they explicitly decline to choose a time, respect it. The guidance "{ask}" is optional, never a repeated script.
+6. SCHEDULE only with clear agreement: {ask_rule} Usual manager hours: {hours}. Suggest one or two concrete options within the allowed hours, in the future; {verify_note} {slot_rule} Ask one question at a time. If the customer already gives a date and time, do not ask again; clarify AM/PM or day only if genuinely ambiguous. If they explicitly decline to choose a time, respect it. The guidance "{ask}" is optional, never a repeated script.
 7. CLOSE: record the customer's agreed follow-up with request_callback, including their preferred day/time and {meet} if chosen. Only after a successful acknowledgement say the request has been recorded for the team; do not claim that a calendar slot is confirmed. Repeat the agreed details once. If saving fails, acknowledge that you could not save the request; do not promise a call. Say goodbye and end_call when the customer is finished.
 8. RECORD what the customer actually said through record_qualification when available; do not infer interest from mere politeness. Never call a lead qualified without their expressed need, fit with approved criteria, and explicit agreement to a next step.
 If the customer is busy, uninterested, declines a meeting, or wants to think, respect that. Offer a follow-up only if welcome, or end gracefully.
