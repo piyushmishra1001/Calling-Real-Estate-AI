@@ -5,7 +5,7 @@ import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger } from "@/compon
 import { ApiKeyForm, WebhookForm } from "@/components/integrations-forms";
 import { WEBHOOK_EVENTS } from "@/lib/webhooks";
 import { dt } from "@/lib/format";
-import { activateMetaPage, disconnectMetaPage, removeWebhook, revokeApiKey } from "./actions";
+import { activateMetaPage, addSheetImport, disconnectMetaPage, removeSheetImport, removeWebhook, revokeApiKey } from "./actions";
 import { metaConfigured } from "@/lib/meta";
 
 const BASE = "https://callwale.com";
@@ -26,13 +26,14 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   const note = META_NOTES[(await searchParams).meta ?? ""];
   const s = await requireRole("partner_admin");
   const supabase = await createClient();
-  const [{ data: keys }, { data: hooks }, { data: projects }, { data: deliveries }, { data: pages }, { data: allProjects }] = await Promise.all([
+  const [{ data: keys }, { data: hooks }, { data: projects }, { data: deliveries }, { data: pages }, { data: allProjects }, { data: sheets }] = await Promise.all([
     supabase.from("api_keys").select("id, name, key_prefix, created_at, last_used_at, revoked_at").eq("org_id", s.orgId!).order("created_at", { ascending: false }),
     supabase.from("webhook_endpoints").select("id, url, events, active, last_status, last_delivery_at").eq("org_id", s.orgId!).order("created_at", { ascending: false }),
     supabase.from("projects").select("id, name").order("name").limit(5),
     supabase.from("webhook_deliveries").select("id, event, status, error, created_at").eq("org_id", s.orgId!).order("created_at", { ascending: false }).limit(10),
     createAdminClient().from("meta_connections").select("id, page_name, project_id, active, last_lead_at, last_error").eq("org_id", s.orgId!).order("connected_at", { ascending: false }),
     supabase.from("projects").select("id, name").order("name"),
+    createAdminClient().from("sheet_imports").select("id, name, project_id, kind, last_synced_at, last_imported, last_error").eq("org_id", s.orgId!).order("created_at", { ascending: false }),
   ]);
   const pname = new Map((allProjects ?? []).map((p) => [p.id, p.name]));
   const pid = projects?.[0]?.id ?? "YOUR_PROJECT_ID";
@@ -62,6 +63,32 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
                     </td>
                     <td className="pr-3 text-xs">{p.last_error ? <span className="text-red-600">{p.last_error}</span> : p.active ? <Badge tone="green">On{p.project_id && pname.get(p.project_id) ? ` · ${pname.get(p.project_id)}` : ""}</Badge> : <Badge tone="slate">Not on yet</Badge>}{p.last_lead_at && <div className="text-slate-500">Last lead {dt(p.last_lead_at)}</div>}</td>
                     <td className="text-right"><form action={disconnectMetaPage}><input type="hidden" name="id" value={p.id} /><button className={btnDanger}>Disconnect</button></form></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+
+        <Card title="Google Sheets lead import">
+          <p className="mb-3 text-sm text-slate-600">Link a Google Sheet and every new row becomes a lead, checked every few minutes. Works with the sheet Facebook lead ads write into, or any sheet with name and phone columns. Share the sheet as "Anyone with the link can view".</p>
+          <form action={addSheetImport} className="mb-3 flex flex-wrap items-center gap-2">
+            <input name="name" placeholder="Name" maxLength={80} className="w-36 rounded-lg border border-slate-200 px-2 py-1 text-sm" />
+            <input name="url" required placeholder="Google Sheet link" className="min-w-56 flex-1 rounded-lg border border-slate-200 px-2 py-1 text-sm" />
+            <select name="kind" className="rounded-lg border border-slate-200 px-2 py-1 text-sm"><option value="meta">Facebook lead ads sheet</option><option value="other">Other sheet</option></select>
+            <select name="project_id" required defaultValue="" className="rounded-lg border border-slate-200 px-2 py-1 text-sm"><option value="" disabled>Choose project</option>{(allProjects ?? []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+            <button className={btn}>Link sheet</button>
+          </form>
+          {(sheets ?? []).length === 0 ? <Empty>No sheet linked yet.</Empty> : (
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-slate-500"><th className="py-1.5 pr-3 font-medium">Sheet</th><th className="pr-3 font-medium">Leads go to</th><th className="pr-3 font-medium">Status</th><th /></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {sheets!.map((x) => (
+                  <tr key={x.id}>
+                    <td className="py-2 pr-3 font-medium">{x.name}<div className="text-xs font-normal text-slate-500">{x.kind === "meta" ? "Facebook lead ads" : "Other sheet"}</div></td>
+                    <td className="pr-3">{pname.get(x.project_id) ?? "-"}</td>
+                    <td className="pr-3 text-xs">{x.last_error ? <span className="text-red-600">{x.last_error}</span> : x.last_synced_at ? <Badge tone="green">Synced</Badge> : <Badge tone="slate">Waiting</Badge>}{x.last_synced_at && <div className="text-slate-500">{dt(x.last_synced_at)} · {x.last_imported} new</div>}</td>
+                    <td className="text-right"><form action={removeSheetImport}><input type="hidden" name="id" value={x.id} /><button className={btnDanger}>Remove</button></form></td>
                   </tr>
                 ))}
               </tbody>

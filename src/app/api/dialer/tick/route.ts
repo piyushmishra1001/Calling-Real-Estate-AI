@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runDialerTick } from "@/lib/dialer";
+import { syncDueSheets } from "@/lib/sheet-sync";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -8,5 +9,7 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET ?? "";
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
-  return NextResponse.json(await runDialerTick());
+  const report = await runDialerTick();
+  const sheets = await syncDueSheets().catch(() => ({ sheets: 0, imported: 0 }));
+  return NextResponse.json({ ...report, sheets });
 }
