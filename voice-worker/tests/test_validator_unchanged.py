@@ -1,6 +1,6 @@
 """The validator must be byte-for-byte what it was before the closer existed.
 
-tests/golden/validator_baseline.json was made from main at 9bd3386 (before any closer code) by running this file there:
+tests/golden/validator_baseline.json was made from main at 85f1077 (no closer code in it) by running this file there:
     python -m tests.test_validator_unchanged write
 Each entry is a hash of the system prompt, the tools given to the model, the spoken lines and the final report for one setup.
 If a deliberate change to the validator is made later, regenerate the file in that same change.
@@ -79,6 +79,12 @@ async def snapshot(**over) -> dict[str, str]:
             "prompts": [build_system_prompt(s, now=t) for t in TIMES], "opening": bot.opening_text(s), "intro": bot.intro_text(s, language),
             "no_name_opening": bot.opening_text(s.model_copy(update={"customer_name": "Guest"})),
             "safety": [decide(t, language=language, company="Orbit").say for t in ("don't call me", "wrong number", "not interested", "are you a robot")]})
+    opened = {"2026-12-07": [["12:30", "20:30"]], "2026-12-08": [["09:00", "10:00"]]}
+    for industry, language in itertools.product(["real_estate", "finance"], LANGS):
+        s = _session(industry, language, "arjun", True, **{"open_windows": opened, **over})
+        caller = s.model_copy(update={"inbound": True, "customer_name": ""})
+        out[f"{industry}/{language}/open_times"] = _h([build_system_prompt(s, now=t) for t in TIMES])
+        out[f"{industry}/{language}/inbound"] = _h([bot.opening_text(caller), *(build_system_prompt(caller, now=t) for t in TIMES)])
     for industry in ("real_estate", "finance", "collections"):
         s = _session(industry, "en-IN", "riya", False, **over)
         tools, report = await _call(s)

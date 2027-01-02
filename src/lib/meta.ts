@@ -3,7 +3,7 @@ import { decryptJson } from "@/lib/telephony/crypto";
 import { intakeLeads } from "@/lib/lead-intake";
 
 export const GRAPH = "https://graph.facebook.com/v27.0";
-export const META_SCOPES = ["pages_show_list", "pages_manage_metadata", "pages_read_engagement", "pages_manage_ads", "leads_retrieval"];
+export const META_SCOPES = ["pages_show_list", "pages_manage_metadata", "pages_read_engagement", "leads_retrieval"];
 
 export function metaConfigured() {
   return !!(process.env.META_APP_ID && process.env.META_APP_SECRET);

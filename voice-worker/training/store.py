@@ -35,7 +35,7 @@ class Store:
         kb = self._get("project_kb_versions", select="facts,faqs", project_id=f"eq.{project}", status="eq.approved")
         if not kb:
             raise ValueError("This project has no approved knowledge base.")
-        row = (self._get("agent_training", select="*", **scope) or [{}])[0]  # "*" works before and after migration 0035
+        row = (self._get("agent_training", select="*", **scope) or [{}])[0]  # "*" works before and after migration 0038
         category = str(proj.get("category") or "")
         industry = category[9:] if category.startswith("industry:") else "real_estate"
         industry = industry if industry in INDUSTRIES else "other"
@@ -64,7 +64,7 @@ class Store:
         return [{"transcript": r["transcript"], "names": [(r.get("leads") or {}).get("name") or ""]} for r in rows if isinstance(r.get("transcript"), list)]
 
     def save_proposal(self, org: str, project: str, old: dict, new: dict, scores: dict) -> bool:
-        """False when migration 0035 has not been applied yet."""
+        """False when migration 0038 has not been applied yet."""
         r = self._http.post("training_proposals", json={"org_id": org, "project_id": project, "old_wording": old, "new_wording": new, "scores": scores}, headers={"Prefer": "return=minimal"})
         if r.status_code == 404:
             return False

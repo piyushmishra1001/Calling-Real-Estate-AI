@@ -80,7 +80,17 @@ export async function POST(req: Request) {
       const preferred = istToIso(ev.date, ev.time);
       const { data: dup } = await admin.from("site_visits").select("id").eq("lead_id", lead.id).eq("status", "requested").eq("preferred_at", preferred ?? "").maybeSingle();
       // Always 'requested': only a person or the scheduler can confirm a visit.
-      if (!dup) await admin.from("site_visits").insert({ org_id: call.org_id, lead_id: lead.id, project_id: call.project_id, preferred_at: preferred, status: "requested" });
+      if (!dup) {
+        // Two customers can pick the same time on calls at once: flag it for the team instead of hiding it.
+        let clash = false;
+        if (preferred) {
+          const t = Date.parse(preferred);
+          const { data: near } = await admin.from("site_visits").select("id").eq("org_id", call.org_id).eq("project_id", call.project_id)
+            .in("status", ["requested", "pending_confirmation", "confirmed", "rescheduled"]).gt("preferred_at", new Date(t - 59 * 60000).toISOString()).lt("preferred_at", new Date(t + 59 * 60000).toISOString()).limit(1);
+          clash = (near?.length ?? 0) > 0;
+        }
+        await admin.from("site_visits").insert({ org_id: call.org_id, lead_id: lead.id, project_id: call.project_id, preferred_at: preferred, status: "requested", notes: clash ? "Same time as another visit: confirm or reschedule." : null });
+      }
       break;
     }
     case "payment_link_requested": {

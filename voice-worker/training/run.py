@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None, env=os.environ, out=print) -> int:
     if r.kept and store and not a.dry_run:
         scores = {"before": r.before, "after": r.after, "held_out": len(HELD_OUT), "by_customer": r.by_customer, "agent_model": agent.name, "judge_model": coach.name, "practice_calls": budget.calls}
         saved = store.save_proposal(a.org, a.project, r.old_wording, r.new_wording, scores)
-        notes.append("Saved as a proposal. The account owner can apply it on the training page." if saved else "NOT saved: the training_proposals table does not exist yet (migration 0035).")
+        notes.append("Saved as a proposal. The account owner can apply it on the training page." if saved else "NOT saved: the training_proposals table does not exist yet (migration 0038).")
     out(json.dumps({"result": asdict(r), "saved": saved, "agent_model": agent.name, "coach_model": coach.name, "practice_calls": budget.calls, "model_requests": budget.requests,
                     "problems_in_yesterdays_calls": learned, "notes": notes}, ensure_ascii=False, indent=2))
     return 0

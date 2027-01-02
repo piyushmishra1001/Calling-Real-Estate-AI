@@ -20,7 +20,7 @@ export async function saveTraining(_: TrainState, form: FormData): Promise<Train
   const row = { org_id: s.orgId!, project_id: projectId, ...parsed.value, updated_by: s.userId, updated_at: new Date().toISOString() };
   const save = (values: object) => supabase.from("agent_training").upsert(values, { onConflict: "org_id,project_id" });
   let { error } = await save({ ...row, ...closer.value });
-  // Before migration 0035 the closer columns do not exist: everything else still saves.
+  // Before migration 0038 the closer columns do not exist: everything else still saves.
   const noCloser = isMissingColumnOrTable(error);
   if (noCloser) ({ error } = await save(row));
   if (error) return { error: friendlyError(error.message) };

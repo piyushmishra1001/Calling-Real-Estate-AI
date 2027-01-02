@@ -32,6 +32,8 @@ export function fakeDb(tables: Record<string, Row[]>, opts: { missing?: string[]
       upsert(v: Row, o: { onConflict: string; ignoreDuplicates?: boolean }) { op = "upsert"; values = v; conflict = o.onConflict; ignore = !!o.ignoreDuplicates; return q; },
       eq(k: string, v: unknown) { where.push((r) => r[k] === v); return q; },
       like(k: string, p: string) { where.push((r) => like(p).test(String(r[k]))); return q; },
+      in(k: string, v: unknown[]) { where.push((r) => v.includes(r[k])); return q; },
+      gte(k: string, v: string) { where.push((r) => String(r[k]) >= v); return q; },
       limit() { return q; },
       async maybeSingle() { const r = run(); return { data: r.data?.[0] ?? null, error: r.error }; },
       then<T>(ok: (r: ReturnType<typeof run>) => T) { return Promise.resolve(run()).then(ok); },

@@ -70,9 +70,9 @@ def test_prompt_is_a_validator_that_offers_today_or_tomorrow_by_time(session):
     from zoneinfo import ZoneInfo
     tz = ZoneInfo("Asia/Kolkata")
     morning = build_system_prompt(session, now=datetime(2026, 12, 7, 11, 0, tzinfo=tz))
-    evening = build_system_prompt(session, now=datetime(2026, 12, 7, 18, 0, tzinfo=tz))
+    evening = build_system_prompt(session, now=datetime(2026, 12, 7, 20, 30, tzinfo=tz))
     assert "Would a brief discussion today suit you?" in morning and "offer TODAY" in morning
-    assert "Would tomorrow work for a brief discussion?" in evening and "10 AM to 7 PM" in evening and "offer TOMORROW" in evening
+    assert "Would tomorrow work for a brief discussion?" in evening and "9 AM to 9 PM" in evening and "offer TOMORROW" in evening
     for p in (morning, evening):
         assert "consultative salesperson" in p and "not a meeting-booking bot" in p
         assert "Do not say you are an AI assistant unless the customer asks" in p
@@ -144,3 +144,27 @@ def test_metering_counts_units_and_never_invents_a_rate():
     rates = {"RATE_STT_INR_PER_HOUR": 30.0, "RATE_TTS_INR_PER_10K_CHARS": 15.0, "RATE_LLM_INR_PER_1M_INPUT_TOKENS": 10.0, "RATE_LLM_INR_PER_1M_OUTPUT_TOKENS": 20.0}
     got = summarise(u, 3600, env_rate=rates.get)
     assert got["stt_cost_inr"] == 30.0 and got["tts_cost_inr"] == 30.0 and got["llm_cost_inr"] == 30.0
+
+
+def test_prompt_offers_only_open_times_when_the_app_sends_them(session):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    s = session.model_copy(update={"open_windows": {"2027-01-03": [["09:00", "10:00"], ["12:00", "20:30"]]}})
+    p = build_system_prompt(s, now=datetime(2027, 1, 2, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata")))
+    assert "OPEN TIMES" in p and "Sunday 03 January" in p and "9 AM to 10 AM" in p and "12 PM to 8:30 PM" in p
+    assert "Offer and accept ONLY start times inside these ranges" in p
+    assert "availability is not calendar-verified" not in p
+    plain = build_system_prompt(session, now=datetime(2027, 1, 2, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata")))
+    assert "OPEN TIMES" not in plain and "availability is not calendar-verified" in plain
+
+
+def test_inbound_call_greets_and_never_says_it_is_calling(session):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.bot import opening_text
+    s = session.model_copy(update={"inbound": True, "customer_name": ""})
+    assert opening_text(s).startswith("Thank you for calling") and "How can I help" in opening_text(s)
+    hi = s.model_copy(update={"language": "hi-IN"})
+    assert "स्वागत" in opening_text(hi)
+    p = build_system_prompt(s, now=datetime(2027, 1, 2, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata")))
+    assert "the customer called YOU" in p and 'Hello! Is it' not in p

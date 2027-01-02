@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import who_is_calling, with_ai_disclosure, is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language, spoken_company
+from .guard import who_is_calling, with_ai_disclosure, is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, inbound_opening, inbound_language, devanagari_language, spoken_company
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -82,6 +82,11 @@ def call_voice(session: CallSession, settings: Settings, language: str | None = 
 
 
 def opening_text(session: CallSession) -> str:
+    if session.inbound:
+        line = inbound_opening(language=session.language, project=session.project_name, brand=session.client_brand)
+        if session.is_closer:  # the greeting is the introduction, in the language it is actually spoken in
+            line = with_ai_disclosure(line, inbound_language(session.language))
+        return personalise(line, get_persona(session.agent))
     line = opening_line(language=session.language, company=session.company_name, project=session.project_name,
                         customer_name=session.customer_name, industry=session.industry, brand=session.client_brand)
     if session.is_closer and not opening_asks_identity(session.customer_name):

@@ -135,11 +135,11 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <ul className="space-y-2 text-sm">
                 {activities!.map((a) => {
                   const who = Array.isArray(a.profiles) ? a.profiles[0] : a.profiles;
-                  const p = (a.payload ?? {}) as { note?: string };
+                  const p = (a.payload ?? {}) as { note?: string; notes?: string | null; next_follow_up_at?: string | null };
                   return (
                     <li key={a.id} className="border-l-2 border-slate-200 pl-3">
                       <div className="text-xs text-slate-500">{dt(a.created_at)} · {who?.full_name ?? who?.email ?? "System"}</div>
-                      <div>{a.kind === "status_change" ? <>Status: {words(a.from_status ?? "")} → <strong>{words(a.to_status ?? "")}</strong></> : a.kind === "note" ? p.note : words(a.kind)}</div>
+                      <div>{a.kind === "status_change" ? <>Status: {words(a.from_status ?? "")} → <strong>{words(a.to_status ?? "")}</strong></> : a.kind === "note" ? p.note : a.kind === "update" ? <>{p.notes ? `Notes: ${p.notes}` : "Notes cleared"}{p.next_follow_up_at ? ` · Follow-up ${dt(p.next_follow_up_at)}` : ""}</> : words(a.kind)}</div>
                     </li>
                   );
                 })}

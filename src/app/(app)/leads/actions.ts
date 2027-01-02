@@ -94,8 +94,23 @@ export async function updateLead(_: FormState, form: FormData): Promise<FormStat
   await supabase.from("lead_activities").insert({
     org_id: s.orgId!, lead_id: id, actor_id: s.userId, kind: "update", payload: { notes: notes || null, next_follow_up_at: patch.next_follow_up_at },
   });
+  // The follow-up time is a callback task too: that is what the dashboard and task list read.
+  const admin = createAdminClient();
+  const { data: lead } = await admin.from("leads").select("org_id, assigned_to").eq("id", id).maybeSingle();
+  if (lead) {
+    const { data: open } = await admin.from("callback_tasks").select("id").eq("lead_id", id).eq("status", "open").eq("origin", "follow_up").limit(1).maybeSingle();
+    if (followUpAt) {
+      const task = { due_at: followUpAt.toISOString(), notes: notes || "Follow-up" };
+      if (open) await admin.from("callback_tasks").update(task).eq("id", open.id);
+      else await admin.from("callback_tasks").insert({ ...task, org_id: lead.org_id, lead_id: id, assigned_to: lead.assigned_to ?? s.userId, origin: "follow_up" });
+    } else if (open) {
+      await admin.from("callback_tasks").update({ status: "cancelled" }).eq("id", open.id);
+    }
+  }
   revalidatePath(`/leads/${id}`);
   revalidatePath("/leads");
+  revalidatePath("/dashboard");
+  revalidatePath("/tasks");
   return { message: "Saved." };
 }
 

@@ -7,7 +7,7 @@ beforeEach(async () => { ctx = await createDb({ stubRlsAutoEnable: true }); });
 const PLAN = `[{"name":"Starter","price":"five rupees per minute","description":"Pay as you go"}]`;
 const proposal = (org: string, proj: string) => `insert into training_proposals (org_id, project_id, old_wording, new_wording) values ('${org}', '${proj}', '{}', '{"dos":"x"}')`;
 
-describe("migration 0035", () => {
+describe("migration 0038", () => {
   it("leaves every project a validator with no plans, and limits role and plans", async () => {
     await ctx.admin(`insert into agent_training (org_id, project_id) values ('${ID.orgA}', '${ID.proj1}')`);
     const r = await ctx.admin("select agent_role, closer_plans from agent_training");

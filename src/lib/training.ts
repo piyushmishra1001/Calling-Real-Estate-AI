@@ -14,7 +14,7 @@ export type Training = {
 export const LIMITS = { intro_line: 300, tone_notes: 600, dos: 900, donts: 900, pricing_reply: 600, handover_line: 600, meeting_options: 80, customer: 200, riya: 300, examples: 8 } as const;
 export const DEFAULTS: Training = {
   intro_line: "", tone_notes: "", dos: "", donts: "", pricing_reply: "", handover_line: "",
-  meeting_options: "a Google Meet or a phone call", agent: "riya", language: "en-IN", hours_start: 10, hours_end: 19, cutoff_minutes: 17 * 60 + 30, examples: [],
+  meeting_options: "a Google Meet or a phone call", agent: "riya", language: "en-IN", hours_start: 9, hours_end: 21, cutoff_minutes: 20 * 60, examples: [],
 };
 const PLACEHOLDERS = new Set(["name", "company", "project"]);
 

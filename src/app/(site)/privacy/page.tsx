@@ -12,8 +12,6 @@ export const metadata: Metadata = pageMetadata({
 export default function Privacy() {
   return (
     <DocPage path="/privacy" title="Privacy policy" lead={`Last updated ${UPDATED}. This explains what ${BRAND} collects, why, and the choices you have.`} cta={false}>
-      <p className="note">{BRAND} is in an early pilot. This policy describes how we handle information today and will be updated as the product grows.</p>
-
       <h2>Two roles, explained simply</h2>
       <p>We handle information in two ways. For visitors to this website who ask for a demo, we decide why and how the information is used. For the businesses that use our product to call their own customers, the business decides why their customers are contacted, and we process that information on the business&rsquo;s behalf and on its instructions.</p>
 
@@ -22,6 +20,9 @@ export default function Privacy() {
       <ul><li>Your name and mobile number.</li><li>The type of business you run, if you choose to tell us.</li><li>A one-way hashed form of your network address, used only to limit repeated or automated submissions. We do not store the address itself.</li></ul>
       <h3>When a business uses the product</h3>
       <ul><li>Account details for the business&rsquo;s team members, such as name, work email and role.</li><li>Lead and customer details the business adds or imports, such as name, phone number and enquiry details.</li><li>Information about calls made through the product: the time, length and outcome, a transcript of the conversation, and notes the product records on the lead.</li><li>Knowledge the business provides, such as project brochures and approved facts.</li></ul>
+
+      <h3>When a business connects Facebook, Instagram or Google Sheets</h3>
+      <ul><li><strong>Facebook and Instagram lead ads.</strong> If a business connects its Facebook Page, we receive the name, phone number, email address and form answers that people submit in that Page&rsquo;s lead forms, and the Page&rsquo;s name and ID. We store an encrypted access token for the Page so we can fetch those leads. We use this data only to add the leads to that business&rsquo;s account and to contact them on the business&rsquo;s behalf. We do not use it for advertising and do not share it with other businesses. The business can disconnect the Page at any time, and Facebook lets you remove our access from your Facebook settings. See <a href="/data-deletion">data deletion</a>.</li><li><strong>Google Sheets.</strong> If a business links a Google Sheet, we read only the rows of that sheet through its share link and add them as leads to that business&rsquo;s account. We do not ask for access to a Google account.</li></ul>
 
       <h2>Why we use it</h2>
       <ul><li>To reply to your demo request and arrange a demo.</li><li>To provide, secure, support and improve the product for the businesses that use it.</li><li>To keep records needed for billing and to meet legal obligations.</li><li>To prevent misuse, spam and fraud.</li></ul>
@@ -34,7 +35,7 @@ export default function Privacy() {
       <p>Businesses using {BRAND} are responsible for calling only people who have enquired or agreed to be contacted, and for following Indian telecom and do-not-disturb rules. The product checks opt-outs and do-not-contact markers before campaign calls, and the voice agent ends the conversation when a person asks it to stop. If you received a call and do not want more, tell the agent during the call or ask the business that called you.</p>
 
       <h2>How long we keep it</h2>
-      <p>We keep information for as long as it is needed for the purposes above, or as the business using the product instructs, and then delete or anonymise it. Demo requests are kept while we are in touch with you and for a reasonable period afterwards.</p>
+      <p>We keep information for as long as it is needed for the purposes above, or as the business using the product instructs, and then delete or anonymise it. To have data deleted, see our <a href="/data-deletion">data deletion</a> page. Demo requests are kept while we are in touch with you and for a reasonable period afterwards.</p>
 
       <h2>Security</h2>
       <p>We use access controls, separation between businesses&rsquo; data, encryption of sensitive credentials and signed, time-limited requests between our systems. No system is perfectly secure, and we work to improve these protections as the product grows.</p>

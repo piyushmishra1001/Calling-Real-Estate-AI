@@ -15,6 +15,7 @@ const PAGES: { path: string; changeFrequency: "weekly" | "monthly" | "yearly"; p
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
   { path: "/acceptable-use", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-12-09" },
+  { path: "/data-deletion", changeFrequency: "yearly", priority: 0.3, lastModified: "2027-01-02" },
 ];
 
 const INDUSTRIES = INDUSTRY_PAGES.filter((i) => i.slug !== "real-estate").map((i) => ({ path: `/industries/${i.slug}`, changeFrequency: "monthly" as const, priority: 0.7, lastModified: ["education", "banking-finance", "insurance"].includes(i.slug) ? "2026-12-15" : "2026-12-10" }));

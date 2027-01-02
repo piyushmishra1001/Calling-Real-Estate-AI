@@ -43,7 +43,7 @@ describe("role and plans on the training form", () => {
 });
 
 describe("call session (practice calls and the real dialer both use this)", () => {
-  const build = async (d: ReturnType<typeof db>) => { const p = await prepareCallSession(d, d, U(3), "project"); if (!p.ok) throw new Error(p.error); return p.session(U(1)); };
+  const build = async (d: ReturnType<typeof db>) => { const p = await prepareCallSession(d, d, U(3), "project"); if (!p.ok) throw new Error(p.error); const { open_windows, ...rest } = p.session(U(1)); expect(open_windows).toBeTypeOf("object"); return rest as Record<string, unknown>; }; // open times depend on the clock
   it("carries the closer, and is unchanged for a validator or before the migration", async () => {
     expect(await build(db())).toMatchObject({ agent_role: "closer", plans: PLANS, training: { tone_notes: "calm" } });
     const validator = await build(db({ agent_training: [training({ agent_role: "validator" })] }));

@@ -68,6 +68,24 @@ def test_closer_says_it_is_an_ai_in_the_language_of_the_call(language, agent):
     assert "AI" not in bot.intro_text(_session("finance", language, agent, False), language)
 
 
+@pytest.mark.parametrize("language", LANGS)
+def test_closer_on_an_inbound_call_says_it_is_an_ai_in_the_language_of_the_greeting(language):
+    s = closer(language, inbound=True, customer_name="")
+    line, said = bot.opening_text(s), [x for x in LANGS if ai_disclosure(x) in bot.opening_text(s)]
+    assert said == [language if language in ("hi-IN", "mr-IN") else "en-IN"] and line.endswith("?")
+    p = build_system_prompt(s)
+    assert "the customer called YOU" in p and "That greeting also said you are an AI voice assistant" in p and "APPROVED PLANS" in p
+
+
+async def test_an_inbound_caller_goes_straight_to_the_model_after_the_greeting():
+    assert await _hear(closer(inbound=True, customer_name=""), "what does it cost?") == [("model", "what does it cost?")]
+
+
+def test_closer_offers_only_open_times_too():
+    p = build_system_prompt(closer(open_windows={"2026-12-08": [["09:00", "10:00"]]}))
+    assert "Offer and accept ONLY start times inside these ranges" in p and "Tuesday 08 December" in p
+
+
 def test_owners_own_first_line_is_kept_when_it_matches_the_call_language():
     own = {"en-IN": "Hi {name}, Riya here from {company}. What were you looking for?", "hi-IN": "नमस्ते {name}, मैं {company} से रिया। आप क्या ढूंढ रहे थे?",
            "mr-IN": "नमस्कार {name}, मी {company} कडून रिया बोलत आहे. तुम्हाला काय हवे आहे?", "ta-IN": "வணக்கம் {name}, நான் ரியா. என்ன தேவை?"}
