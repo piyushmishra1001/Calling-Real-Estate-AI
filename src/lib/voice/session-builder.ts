@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { captureFields, knownFields, profileFor } from "@/lib/industry-profiles";
 import { resolveCallIndustry } from "@/lib/product-industries";
-import { toWorker, LANGS, DEFAULTS } from "@/lib/training";
+import { closerForWorker, toWorker, LANGS, DEFAULTS } from "@/lib/training";
 import { openWindows } from "@/lib/availability";
 
 const ENQUIRY = ["residential", "commercial"] as const;
@@ -38,7 +38,11 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
   if (!resolution.ok) return resolution;
   const industry = resolution.industry;
 
-  const { data: trainingRow } = await admin.from("agent_training").select(TRAINING_COLS).eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle();
+  // The closer settings are read on their own: before migration 0038 that read fails, and the call simply goes ahead as a validator.
+  const [{ data: trainingRow }, { data: closerRow }] = await Promise.all([
+    admin.from("agent_training").select(TRAINING_COLS).eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle(),
+    admin.from("agent_training").select("agent_role, closer_plans").eq("org_id", lead.org_id).eq("project_id", lead.project_id).maybeSingle(),
+  ]);
   // Explicit practice selection wins; project-default uses the saved training language.
   const callLanguage = LANGS.some(([code]) => code === language) ? language :
     LANGS.some(([code]) => code === trainingRow?.language) ? String(trainingRow?.language) : "en-IN";
@@ -51,7 +55,7 @@ export async function prepareCallSession(db: SupabaseClient, admin: SupabaseClie
   const profile = profileFor(industry);
   const extra = industry === "real_estate" ? {} : { capture_fields: captureFields(profile), known_fields: knownFields(profile, lead), appointment_noun: profile.appointment?.name ?? null };
   const session = (callId: string) => ({
-    ...extra, open_windows,
+    ...extra, open_windows, ...closerForWorker(closerRow),
     call_id: callId, org_id: lead.org_id, lead_id: lead.id, project_id: lead.project_id,
     customer_name: override.customerName || lead.name, company_name: proj.developer || proj.name || "the company", project_name: proj.name,
     language: callLanguage, agent: agentFor(override.agent) ?? agentFor(trainingRow?.agent) ?? "riya", kb_status: "approved",

@@ -32,6 +32,13 @@ class Training(BaseModel):
     examples: list[Example] = Field(default_factory=list, max_length=8)
 
 
+class Plan(BaseModel):
+    """One offer the account owner approved for the closer. `price` is the exact wording to say aloud."""
+    name: str = Field(min_length=1, max_length=40)
+    price: str = Field(min_length=1, max_length=80)
+    description: str = Field(min_length=1, max_length=200)
+
+
 class CallSession(BaseModel):
     call_id: str                    # calls.id in the LeadPilot database
     org_id: str
@@ -57,6 +64,13 @@ class CallSession(BaseModel):
     # Free start times worked out by the app from the team's hours and visits already booked: {"2027-01-03": [["09:00", "12:30"], ...]} (first and last start, every 30 minutes).
     inbound: bool = False           # the customer called us (no outbound opening question)
     open_windows: dict[str, list[list[str]]] = Field(default_factory=dict)
+    # "closer" may offer the approved plans and request a payment link. Without at least one plan it behaves exactly as the validator.
+    agent_role: Literal["validator", "closer"] = "validator"
+    plans: list[Plan] = Field(default_factory=list, max_length=3)
+
+    @property
+    def is_closer(self) -> bool:
+        return self.agent_role == "closer" and bool(self.plans)
 
 
 class SessionStore:

@@ -30,6 +30,8 @@ export const workerEvent = z.discriminatedUnion("type", [
   z.object({ ...ids, type: z.literal("opt_out"), source: z.string().max(40).optional() }),
   z.object({ ...ids, type: z.literal("callback_requested"), reason: z.string().max(300), preferred_time: z.string().max(120).nullable().optional() }),
   z.object({ ...ids, type: z.literal("visit_requested"), date: z.string().regex(DATE), time: z.string().regex(TIME) }),
+  // Only a plan name. An amount is never accepted from the call: unknown keys are dropped and the price is read from the saved plans.
+  z.object({ ...ids, type: z.literal("payment_link_requested"), plan: z.string().trim().min(1).max(40) }),
   z.object({
     ...ids,
     type: z.literal("call_ended"),
@@ -40,6 +42,7 @@ export const workerEvent = z.discriminatedUnion("type", [
     qualification: z.record(z.string(), z.unknown()).default({}),
     visit_requested: z.object({ date: z.string(), time: z.string() }).nullable().optional(),
     callback_requested: z.object({ reason: z.string(), preferred_time: z.string().nullable().optional() }).nullable().optional(),
+    payment_link_requested: z.object({ plan: z.string().max(40) }).nullable().optional(),
     transcript: z.array(z.object({ speaker: z.enum(["riya", "customer"]), text: z.string().max(2000) })).max(400),
     usage: z.object({
       stt_seconds: z.number().min(0).max(1e5), tts_chars: z.number().min(0).max(1e7), llm_in_tokens: z.number().min(0).max(1e8), llm_out_tokens: z.number().min(0).max(1e8),
