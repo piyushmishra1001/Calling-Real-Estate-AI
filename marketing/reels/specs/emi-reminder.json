@@ -1,0 +1,23 @@
+{
+ "headline": [
+  "EMI due on the 7th?",
+  "Reminded before it's late."
+ ],
+ "agent": "Meera",
+ "outro": [
+  "Every EMI,",
+  "reminded on time."
+ ],
+ "focus": "fintech: EMI reminders (NBFCs, lenders, fintech apps)",
+ "caption": "EMI reminders in Hindi, English and 11 more Indian languages. Meera calls before the due date, notes when the borrower will pay and calls back at the time they give, with a transcript of every call in your CRM. Sample call, names made up. Comment DEMO or book at callwale.com/?utm_source=ig_reel#demo (YouTube: utm_source=yt_short) or call +91 73851 98477.",
+ "voice_lines": "Not voiced yet. Add each turn to DEMO_CALL_LINES in voice-worker/app/main.py as key: (voice, 'hi-IN', text); agent voice 'meera', customer voice 'arjun'.",
+ "turns": [
+  {"role": "agent", "voice": "meera", "text": "नमस्ते, मैं मीरा हूँ, क्विकफिन की AI असिस्टेंट। आपकी पर्सनल लोन की EMI इस महीने की सात तारीख को है। बस याद दिलाने के लिए कॉल किया।", "wav": "emi-1"},
+  {"role": "customer", "voice": "arjun", "text": "अच्छा, कितनी है?", "wav": "emi-2"},
+  {"role": "agent", "voice": "meera", "text": "आठ हज़ार चार सौ रुपये। क्या आप सात तारीख तक भर पाएँगे?", "wav": "emi-3"},
+  {"role": "customer", "voice": "arjun", "text": "सैलरी पाँच को आती है, उसके बाद भर दूँगा।", "wav": "emi-4"},
+  {"role": "agent", "voice": "meera", "text": "ठीक है। मैं छह तारीख को आपको फिर से याद दिला दूँ?", "wav": "emi-5"},
+  {"role": "customer", "voice": "arjun", "text": "हाँ, सुबह दस बजे के बाद।", "wav": "emi-6"},
+  {"role": "agent", "voice": "meera", "text": "नोट कर लिया। छह तारीख, सुबह दस बजे के बाद कॉल करूँगी। धन्यवाद!", "wav": "emi-7"}
+ ]
+}
