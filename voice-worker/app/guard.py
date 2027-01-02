@@ -148,6 +148,16 @@ def opening_line(*, language: str, company: str, project: str, customer_name: st
     return f"Hello, I'm Riya from {who}, calling about your enquiry for {about}. Do you have a quick minute?"
 
 
+def inbound_opening(*, language: str, project: str, brand: str | None = None) -> str:
+    """First thing spoken when the customer called us: greet, say who this is, ask how to help. Other languages start in English and follow the caller."""
+    who, _ = _from_clause(project, brand)
+    if language == "hi-IN":
+        return f"नमस्ते, {who} में आपका स्वागत है। मैं रिया बोल रही हूँ, बताइए मैं आपकी कैसे मदद कर सकती हूँ?"
+    if language == "mr-IN":
+        return f"नमस्कार, {who} मध्ये आपले स्वागत आहे. मी रिया बोलत आहे, मी आपली कशी मदत करू?"
+    return f"Thank you for calling {who}, I'm Riya. How can I help you today?"
+
+
 def intro_after_confirmation(*, language: str, project: str, customer_name: str | None, brand: str | None = None, template: str = "") -> str:
     """Spoken straight away, with no language-model delay, once the customer confirms who they are. Short, ends on an easy question."""
     nm = _clean_name(customer_name)

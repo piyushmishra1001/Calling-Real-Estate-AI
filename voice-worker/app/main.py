@@ -96,6 +96,74 @@ async def vobiz_answer(request: Request, token: str = "", carrier: str = "vobiz"
     return Response(content=answer_xml(ws_url(host, sessions.ref(settings.worker_secret, call_id), proto, carrier), status_url), media_type="text/xml")
 
 
+def _xml_hangup() -> Response:
+    return Response(content='<?xml version="1.0" encoding="UTF-8"?>\n<Response><Hangup/></Response>', media_type="text/xml")
+
+
+def _call_params(request: Request, raw: bytes) -> dict[str, str]:
+    """Carrier fields from the query string and a form or JSON body. Carriers name them differently (From/from/Caller, CallUUID/CallSid)."""
+    from urllib.parse import parse_qs
+    out: dict[str, str] = {k: v for k, v in request.query_params.items()}
+    text = raw.decode(errors="replace")
+    try:
+        if text.strip().startswith("{"):
+            out.update({str(k): str(v) for k, v in json.loads(text).items()})
+        else:
+            out.update({k: v[0] for k, v in parse_qs(text).items() if v})
+    except Exception:
+        pass
+    return out
+
+
+@app.api_route("/inbound", methods=["GET", "POST"])
+async def inbound_call(request: Request, key: str = "", carrier: str = "vobiz"):
+    """A customer called one of our numbers. The carrier fetches this; the key in the address says which line. Same stream document as /answer.
+
+    UNVERIFIED against a live carrier: field names are read from several common spellings, and the answer document is the Plivo/Vobiz style.
+    """
+    import time as _t
+    import httpx
+    from .events import sign
+    params = _call_params(request, await request.body())
+    lower = {k.lower(): v for k, v in params.items()}
+    caller = next((lower[k] for k in ("from", "caller", "callerid", "caller_id", "cli", "ani") if lower.get(k)), "")
+    provider_call_id = next((lower[k] for k in ("calluuid", "call_uuid", "callsid", "call_sid", "call_id", "uuid") if lower.get(k)), "")
+    host, proto = host_from_headers(request.headers)
+    if not host or not key:
+        logger.warning("Inbound call refused: host_present={} key_present={}", bool(host), bool(key))
+        return _xml_hangup()
+    url = settings.app_events_url.rsplit("/", 1)[0] + "/inbound"
+    body = json.dumps({"key": key, "from": caller, "provider_call_id": provider_call_id}).encode()
+    ts = str(int(_t.time()))
+    try:
+        async with httpx.AsyncClient(timeout=8) as c:
+            r = await c.post(url, content=body, headers={"content-type": "application/json", "x-timestamp": ts, "x-signature": sign(settings.worker_secret, ts, body)})
+    except Exception as e:
+        logger.warning("Inbound: the app did not answer: {}: {}", type(e).__name__, str(e)[:160])
+        return _xml_hangup()
+    if r.status_code != 200:
+        logger.info("Inbound call not taken: HTTP {} {}", r.status_code, r.text[:120])
+        return _xml_hangup()
+    try:
+        session = CallSession.model_validate(r.json())
+    except ValidationError as e:
+        logger.warning("Inbound: bad session from the app: {}", str(e)[:200])
+        return _xml_hangup()
+    if session.kb_status != "approved":
+        return _xml_hangup()
+    sessions.issue(settings.worker_secret, session)
+    _remember(session)
+    try:
+        from .bot import prepare_call_audio
+        prepare_call_audio(session, settings)
+    except Exception as e:
+        logger.warning("Could not prepare the inbound opening: {}: {}", type(e).__name__, str(e)[:200])
+    carrier = "plivo" if carrier == "plivo" else "vobiz"
+    status_url = f"https://{host}/plivo/stream-status" if carrier == "plivo" else ""
+    logger.info("Inbound call accepted: call_id={} carrier={}", session.call_id, carrier)
+    return Response(content=answer_xml(ws_url(host, sessions.ref(settings.worker_secret, session.call_id), proto, carrier), status_url), media_type="text/xml")
+
+
 @app.post("/plivo/stream-status")
 async def plivo_stream_status(request: Request):
     """Plivo's own stream events (no secrets in them). Logged so stream start can be timed against our /answer and websocket."""

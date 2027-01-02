@@ -1,4 +1,5 @@
 "use server";
+import { randomBytes } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
 import { audit, requireRole } from "@/lib/auth";
@@ -113,5 +114,35 @@ export async function removeSheetImport(form: FormData) {
   const id = String(form.get("id") ?? "");
   await createAdminClient().from("sheet_imports").delete().eq("id", id).eq("org_id", s.orgId!);
   await audit(s, "sheet.remove", "sheet_import", id);
+  revalidatePath("/integrations");
+}
+
+export async function addInboundLine(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const projectId = String(form.get("project_id") ?? "");
+  const number = String(form.get("number") ?? "").replace(/\D/g, "");
+  const agent = ["riya", "arjun", "meera"].includes(String(form.get("agent"))) ? String(form.get("agent")) : "riya";
+  if (number.length < 8 || number.length > 15 || !(await ownsProject(s.orgId!, projectId))) return;
+  const admin = createAdminClient();
+  const { count } = await admin.from("inbound_lines").select("id", { count: "exact", head: true }).eq("org_id", s.orgId!);
+  if ((count ?? 0) >= 10) return;
+  const { data } = await admin.from("inbound_lines").insert({ org_id: s.orgId!, project_id: projectId, number, agent, label: String(form.get("label") ?? "").trim().slice(0, 60), hook_key: randomBytes(24).toString("base64url"), created_by: s.userId }).select("id").single();
+  if (data) await audit(s, "inbound.add", "inbound_line", data.id, { project_id: projectId });
+  revalidatePath("/integrations");
+}
+
+export async function toggleInboundLine(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const id = String(form.get("id") ?? "");
+  await createAdminClient().from("inbound_lines").update({ active: form.get("active") === "1" }).eq("id", id).eq("org_id", s.orgId!);
+  await audit(s, "inbound.toggle", "inbound_line", id);
+  revalidatePath("/integrations");
+}
+
+export async function removeInboundLine(form: FormData) {
+  const s = await requireRole("partner_admin");
+  const id = String(form.get("id") ?? "");
+  await createAdminClient().from("inbound_lines").delete().eq("id", id).eq("org_id", s.orgId!);
+  await audit(s, "inbound.remove", "inbound_line", id);
   revalidatePath("/integrations");
 }

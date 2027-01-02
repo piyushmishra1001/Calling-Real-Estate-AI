@@ -55,6 +55,7 @@ class CallSession(BaseModel):
     known_fields: dict[str, str] = Field(default_factory=dict)
     appointment_noun: str | None = None
     # Free start times worked out by the app from the team's hours and visits already booked: {"2027-01-03": [["09:00", "12:30"], ...]} (first and last start, every 30 minutes).
+    inbound: bool = False           # the customer called us (no outbound opening question)
     open_windows: dict[str, list[list[str]]] = Field(default_factory=dict)
 
 

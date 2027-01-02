@@ -39,7 +39,7 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language
+from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, inbound_opening, devanagari_language
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
@@ -82,6 +82,8 @@ def call_voice(session: CallSession, settings: Settings, language: str | None = 
 
 
 def opening_text(session: CallSession) -> str:
+    if session.inbound:
+        return personalise(inbound_opening(language=session.language, project=session.project_name, brand=session.client_brand), get_persona(session.agent))
     return personalise(opening_line(language=session.language, company=session.company_name, project=session.project_name,
                                     customer_name=session.customer_name, industry=session.industry, brand=session.client_brand),
                        get_persona(session.agent))

@@ -156,3 +156,15 @@ def test_prompt_offers_only_open_times_when_the_app_sends_them(session):
     assert "availability is not calendar-verified" not in p
     plain = build_system_prompt(session, now=datetime(2027, 1, 2, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata")))
     assert "OPEN TIMES" not in plain and "availability is not calendar-verified" in plain
+
+
+def test_inbound_call_greets_and_never_says_it_is_calling(session):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.bot import opening_text
+    s = session.model_copy(update={"inbound": True, "customer_name": ""})
+    assert opening_text(s).startswith("Thank you for calling") and "How can I help" in opening_text(s)
+    hi = s.model_copy(update={"language": "hi-IN"})
+    assert "स्वागत" in opening_text(hi)
+    p = build_system_prompt(s, now=datetime(2027, 1, 2, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata")))
+    assert "the customer called YOU" in p and 'Hello! Is it' not in p
