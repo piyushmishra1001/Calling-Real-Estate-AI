@@ -21,3 +21,25 @@ Free account: 3 personalized notes a month (used up 1 Jan 2027); search results 
 | 2027-01-01 | Sagar Saini | Founder & MD | Click2Buy Insurance (Delhi) | Insurance | no |
 | 2027-01-01 | Agarwal Classes founder | Founder & Academic Director | Agarwal Classes (Mumbai) | Education | no |
 | 2027-01-01 | Divesh Jindal | Co-Founder & Director | CA/CS/CMA Coaching (Dehradun) | Education | no |
+| 2027-01-02 | Amit More | Founder & CEO | Finzy (Mumbai) | Fintech lending | no |
+| 2027-01-02 | Nitin Khandelwal | Founder | OneNDF (Delhi) | Retail lending fintech | no |
+| 2027-01-02 | Venugopal Puvvada | Founder | Innopay (Bengaluru) | Fintech | no |
+| 2027-01-02 | Shivaprasad Revanna | Founder & CEO | Waterkart (Bengaluru) | E-commerce | no |
+| 2027-01-02 | Ayushi M | Founder | Wanoria (Mumbai) | D2C skincare | no |
+| 2027-01-02 | Sufiyan Makwani | Founder | EinayaCollection (Mumbai) | D2C/e-commerce | no |
+| 2027-01-02 | Vikas Tiwari | Founder & CEO | Farmercart (Mumbai) | E-commerce | no |
+| 2027-01-02 | Sanchit Bansal | Founder | GoodScore (Bengaluru) | Fintech (credit) | no |
+| 2027-01-02 | Anshul Pandey | Head of Collections | Fingle Financial Services (Delhi) | NBFC collections | no |
+| 2027-01-02 | Raviinder Singh | Head of Collections | CreditSea (Noida) | Fintech collections | no |
+| 2027-01-02 | Adv. Dev Dubey | Head of Collections | FinCFriends (Noida) | NBFC collections | no |
+| 2027-01-02 | Smit Daredia | Founder & CEO | Reborn Naturals (Vadodara) | D2C personal care | no |
+| 2027-01-02 | Kunal Karnani | MD & CEO | Godrej Asset Management | Finance | no |
+| 2027-01-02 | Satpal Nirankari | Founder | Ora Haven (Gurugram) | D2C fashion | no |
+| 2027-01-02 | Tamanna Singh | Founder | Trishe (Delhi) | D2C fashion | no |
+
+## Demo messages (with website link callwale.com/?utm_source=li_outreach#demo, from 2 Jan always include it)
+| Date | Name | Status |
+|---|---|---|
+| 2027-01-02 | Rahul Kumar (RBY Money) | accepted; demo message + site link sent; awaiting reply |
+| 2027-01-02 | Piyush Pandya (Prime Wealthcare) | accepted; demo message + site link sent; awaiting reply |
+| 2027-01-02 | Gaurav Waghmare (Gaurav Icon Infratech) | accepted; demo message + site link sent; awaiting reply |
