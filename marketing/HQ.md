@@ -42,6 +42,7 @@ every Sunday. Piyush's word in chat overrides this file.
 | LinkedIn founder outreach | weekdays, only when Piyush's Chrome is open | this focus (fintech + e-commerce founders) | linkedin-outreach-log.md; demos booked in updates.md |
 | Lead finder | daily 07:38 | this focus, Piyush's call results in his private call list | 20-30 new leads a day -> Piyush's private call list (never in this public repo); counts in updates.md |
 | Design and video studio | Tue, Fri 15:22 | this focus, competitor scripts, "design:" asks | new reel specs -> marketing/reels/specs/ (reel agent renders and posts); carousel/ad/festive/site visuals -> marketing/design/ |
+| Voice agent builder | on request | Piyush's brief, calling-agent code | branch + pull request, then "ask dev: review and release"; never merges or deploys |
 | Dev and release | daily 09:17 | "dev:" asks, runtime errors, Release section below | site fixes and features; promotes main to callwale.com when safe; health in updates.md |
 | Weekly coordinator | Sun 19:13 | everything above, stats, Rampify, Buffer | rewrites "This week" below; sends Piyush the weekly plan |
 
@@ -74,6 +75,8 @@ Work moves to whichever agent turns it into demos; an agent with no demos after 
 - One-to-one outreach to buyers: LinkedIn founder outreach (with Piyush's Chrome) and Piyush himself. No agent emails or DMs anyone else.
 - Finding new companies for Piyush to phone: lead finder ONLY. It contacts no one; Piyush makes the calls.
 - New creative (reel specs, visual templates, ad and festive creatives, site images): design and video studio. Reel and brochure agents publish, they don't redesign.
+- Calling agent code (voice-worker/, closer, self-training): voice agent builder ONLY. It works on a branch and never deploys.
+- Merging and deploying, the calling service included: dev and release agent ONLY (Piyush, 2 Jan 2027). A push to main that touches voice-worker/ goes live by itself, so no one else pushes that folder to main.
 - Code, builds, site features and putting changes live on callwale.com: dev and release agent. Other agents may promote only their own change (as their instructions say); everything else waits for dev and release.
 - Plan, scorecard and assignments: coordinator ONLY.
 
