@@ -1,2 +1,20 @@
-{"posted": [{"reel": "insurance", "date": "2026-12-30", "platform": "instagram"}],
- "queue": ["loan", "realestate", "appointment"]}
+{
+ "posted": [
+  {
+   "reel": "insurance",
+   "date": "2026-12-30",
+   "platform": "instagram"
+  },
+  {
+   "reel": "loan",
+   "date": "2027-01-02",
+   "platform": "instagram",
+   "instagram": "https://www.instagram.com/reel/DhsdAighdXY/",
+   "youtube": "failed: Buffer Free plan blocks automatic YouTube publishing"
+  }
+ ],
+ "queue": [
+  "realestate",
+  "appointment"
+ ]
+}
