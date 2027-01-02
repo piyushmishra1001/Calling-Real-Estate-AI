@@ -3,14 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { realName, requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { summariseUsage } from "@/lib/usage";
 import { istMonth, loadPlatformMonth } from "@/lib/platform-report";
 import { PlatformOverview } from "@/components/platform-overview";
-import { Badge, Card, Empty, Notice, PageHeader, Stat, Tile, words } from "@/components/ui";
+import { Badge, Card, Empty, Notice, PageHeader, Stat, Tile, words, btn, btnLink, btnGhost } from "@/components/ui";
+import { TrendChart, type TrendPoint } from "@/components/trend-chart";
 import { dt, inr, num, pct } from "@/lib/format";
 import { BarList } from "@/components/bar-chart";
 import { LiveCalls } from "@/components/live-calls";
-import { costPerAttendedVisit } from "@/lib/voice/cost";
 import { loadInsights } from "@/lib/insights/load";
 import { BAND_LABEL, BAND_TONE } from "@/lib/insights/score";
 import { loadApprovals, waitingLabel, type Group } from "@/lib/approvals";
@@ -18,22 +17,23 @@ import { loadApprovals, waitingLabel, type Group } from "@/lib/approvals";
 const dash = (n: number) => (n ? num(n) : "—");
 
 /** The short list a salesperson should act on today: highest-scoring leads that have a clear next step. */
-async function DoNext() {
+async function DoNext({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean } = {}) {
   const supabase = await createClient();
   const ins = await loadInsights(supabase);
   const rows = ins?.needsAttention.slice(0, 6) ?? [];
+  if (hideWhenEmpty && rows.length === 0) return null;
   return (
-    <Card title="Do these next" action={<Link href="/insights" className="text-sm font-medium text-[var(--brand-accent)]">See all insights</Link>}>
+    <Card title="Do these next" action={<Link href="/insights" className={btnLink}>See all insights</Link>}>
       {rows.length === 0 ? (
         <Empty>{ins && ins.total > 0 ? "You're all caught up." : "Add or import leads and your priorities will appear here."}</Empty>
       ) : (
         <ul className="divide-y divide-[var(--border-subtle)]">
           {rows.map((r) => (
             <li key={r.id}>
-              <Link href={`/leads/${r.id}`} className="flex items-center justify-between gap-3 py-3 hover:opacity-80">
+              <Link href={`/leads/${r.id}`} className="-mx-2 flex min-h-12 items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-[var(--surface-sunken)]">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-[var(--text-title)]">{r.name}</span>
-                  <span className="block truncate text-sm text-slate-600">{r.result.nextAction}</span>
+                  <span className="block truncate text-[13px] text-[var(--text-body)]">{r.result.nextAction}</span>
                 </span>
                 <Badge tone={BAND_TONE[r.result.band]}>{BAND_LABEL[r.result.band]}</Badge>
               </Link>
@@ -58,7 +58,7 @@ async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" |
   const items = await loadApprovals(supabase, role);
   const groups: Group[] = ["super_admin", "partner_team", "invitee"];
   return (
-    <div className="mb-4"><Card title="Waiting on someone" action={<Link href="/approvals" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
+    <div className="mb-4"><Card title="Waiting on someone" action={<Link href="/approvals" className={btnLink}>See all</Link>}>
       {items.length === 0 ? <p className="text-sm text-[var(--text-body)]">All clear. Nothing is waiting for a yes.</p> : (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{items.length} to look at:</span>
@@ -71,16 +71,13 @@ async function ApprovalsCard({ role }: { role: "super_admin" | "partner_admin" |
   );
 }
 
-/** The three numbers and the short list people open the app for: who to call back, which visits need a time, what is waiting on a yes. */
-async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admin" | "partner_employee"; name: string | null; callbacksOpen: number }) {
+/** The short list people open the app for: who to call back, which visits need a time, what is waiting on a yes. */
+async function TodayCard({ role, callbacksOpen }: { role: "partner_admin" | "partner_employee"; callbacksOpen: number }) {
   const supabase = await createClient();
   const W = await loadApptWords(supabase);
-  const now = new Date(new Date().getTime() + 5.5 * 3600000);
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 5.5 * 3600000).toISOString();
-  const [tasks, visits, answered, approvals] = await Promise.all([
+  const [tasks, visits, approvals] = await Promise.all([
     supabase.from("callback_tasks").select("id, due_at, leads(id, name)").eq("status", "open").order("due_at", { ascending: true }).limit(4),
     supabase.from("site_visits").select("id, status, preferred_at, leads(id, name)", { count: "exact" }).in("status", ["requested", "pending_confirmation"]).order("created_at", { ascending: true }).limit(3),
-    supabase.from("calls").select("id", { count: "exact", head: true }).eq("connected", true).gte("started_at", monthStart),
     loadApprovals(supabase, role),
   ]);
   const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
@@ -95,56 +92,26 @@ async function TodaySection({ role, name, callbacksOpen }: { role: "partner_admi
     if (l) rows.push({ key: `v${v.id}`, icon: "ri-map-pin-time-line", title: `Confirm ${W.lower} for ${l.name}`, detail: v.preferred_at ? `asked for ${dt(v.preferred_at)}` : undefined, href: "/visits", chip: <Badge tone="blue">Needs a time</Badge> });
   }
   for (const a of approvals.slice(0, 3)) rows.push({ key: `a${a.id}`, icon: "ri-checkbox-circle-line", title: a.kind === "Project facts" ? "Approve facts" : a.kind === "Site visit" ? "Confirm visit" : "Invitation sent", detail: a.title, href: a.href, chip: <Badge>{waitingLabel(a.group, role) === "Your team" ? "Waiting on you" : `Waiting on ${waitingLabel(a.group, role)}`}</Badge> });
-  const first = (realName(name, null) ?? "").split(/\s+/)[0];
+  const visitsOpen = visits.count ?? 0;
+  const summary = [callbacksOpen ? `${num(callbacksOpen)} callback${callbacksOpen === 1 ? "" : "s"}` : "", visitsOpen ? `${num(visitsOpen)} ${visitsOpen === 1 ? W.lower : W.lowerPlural} to confirm` : ""].filter(Boolean).join(" · ");
   return (
-    <>
-      <PageHeader title={first ? `Good to see you, ${first}` : "Good to see you"} subtitle="Here is what needs you today." />
-      <div className="mb-5 strip">
-        <Stat icon="ri-phone-line" label="Callbacks to make" value={num(callbacksOpen)} hint="Due today" />
-        <Stat icon="ri-map-pin-time-line" label={`${W.plural} to confirm`} value={num(visits.count ?? 0)} hint="Pick a time to confirm" />
-        <Stat icon="ri-phone-fill" label="Calls answered" value={num(answered.count ?? 0)} hint="This month" />
-      </div>
-      <Card title="Today">
-        {rows.length === 0 ? <Empty>You are all caught up.</Empty> : (
-          <ul className="-my-2 divide-y divide-[var(--border-subtle)]">
-            {rows.map((r) => (
-              <li key={r.key}>
-                <Link href={r.href} className="flex items-center gap-3 py-3 text-sm hover:opacity-80">
-                  <i className={`${r.icon} text-[18px] text-[var(--brand)]`} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate"><span className="font-semibold text-[var(--text-title)]">{r.title}</span>{r.detail && <span className="text-[var(--text-body)]"> · {r.detail}</span>}</span>
-                  {r.chip}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-    </>
+    <Card title="Today" action={<Link href="/tasks" className={btnLink}>All follow-ups</Link>}>
+      {summary && <p className="-mt-2 mb-2 text-sm text-[var(--text-body)]">{summary}</p>}
+      {rows.length === 0 ? <Empty>You are all caught up.</Empty> : (
+        <ul className="-mb-2 divide-y divide-[var(--border-subtle)]">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <Link href={r.href} className="-mx-2 flex min-h-12 items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-[var(--surface-sunken)]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-soft)]"><i className={`${r.icon} text-[16px] text-[var(--brand)]`} aria-hidden="true" /></span>
+                <span className="line-clamp-2 min-w-0 flex-1"><span className="font-medium text-[var(--text-title)]">{r.title}</span>{r.detail && <span className="text-[var(--text-body)]"> · {r.detail}</span>}</span>
+                {r.chip}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
-}
-
-/** Only aggregate counters are rendered; never send platform-wide call records to the browser. */
-async function UsageCounters() {
-  await requireRole("super_admin", "partner_admin");
-  const supabase = await createClient();
-  const now = new Date(Date.now() + 5.5 * 3600000);
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 5.5 * 3600000);
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - 5.5 * 3600000);
-  const { data, error, count } = await supabase.from("calls")
-    .select("connected, provider, duration_seconds, outcome, ended_at", { count: "exact" })
-    .gte("started_at", start.toISOString()).lt("started_at", end.toISOString()).limit(20000);
-  if (error || count === null || count > (data?.length ?? 0)) return <Notice tone="amber">Monthly usage totals are unavailable or incomplete. Do not use them for billing.</Notice>;
-  const u = summariseUsage(data ?? []);
-  const seconds = Math.round(u.testMinutes * 60);
-  return <div className="mt-4"><Card title="Calling usage this month (IST)">
-    <div className="strip">
-      <Stat label="Practice sessions" value={num(u.testCalls)} />
-      <Stat label="Recorded practice duration" value={`${Math.floor(seconds/60)}m ${seconds%60}s`} hint="Not customer-billable" />
-      <Stat label="Verified billable minutes" value={u.billableMinutes.toFixed(2)} hint="Duration only, never per task" />
-      <Stat label="Awaiting carrier verification" value={num(u.unverifiedConnected)} hint="Connected calls" />
-    </div>
-    <p className="mt-3 text-xs text-[var(--text-body)]">Practice time is recorded session time, not a reconciled provider invoice. <Link href="/usage" className="">View usage and billing</Link>.</p>
-  </Card></div>;
 }
 
 async function SuperAdminDashboard() {
@@ -154,7 +121,7 @@ async function SuperAdminDashboard() {
   const t = d.totals;
   return (
     <>
-      <PageHeader title="Platform overview" subtitle={`${m.label} (IST). Totals and client-wise usage; customer records stay private to each client.`} actions={<Link href="/usage" className="text-sm font-medium text-[var(--brand)]">Other months</Link>} />
+      <PageHeader title="Platform overview" subtitle={`${m.label} (IST). Totals and client-wise usage; customer records stay private to each client.`} actions={<Link href="/usage" className={btnGhost}>Other months</Link>} />
       <ApprovalsCard role="super_admin" />
       <div className="mb-3 strip">
         <Tile label="Clients" value={num(d.clients)} hint={d.clientsPaused ? `${d.clientsPaused} paused` : "All active"} />
@@ -168,14 +135,36 @@ async function SuperAdminDashboard() {
   );
 }
 
+const IST_MS = 5.5 * 3600000;
+const istDay = (ms: number) => new Date(ms + IST_MS).toISOString().slice(0, 10);
+
+/** Midnight IST, 13 days ago: the first day of the two-week chart. */
+function twoWeeksStart() {
+  return new Date(new Date(`${istDay(Date.now() - 13 * 86400000)}T00:00:00Z`).getTime() - IST_MS).toISOString();
+}
+
+/** Calls per day for the last 14 days (IST), answered vs not answered. Practice calls are left out. */
+function lastTwoWeeks(calls: { started_at: string; connected: boolean }[]) {
+  const days: TrendPoint[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = istDay(Date.now() - i * 86400000);
+    days.push({ key: d, label: new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }), main: 0, rest: 0 });
+  }
+  const at = new Map(days.map((d) => [d.key, d]));
+  for (const c of calls) { const p = at.get(istDay(new Date(c.started_at).getTime())); if (p) { if (c.connected) p.main++; else p.rest = (p.rest ?? 0) + 1; } }
+  return days;
+}
+
 async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calling: boolean; name: string | null }) {
   const supabase = await createClient();
   const W = await loadApptWords(supabase);
-  const [{ data: st, error }, { data: employees }, { data: campaigns }, { data: leadRows }] = await Promise.all([
+  const since = twoWeeksStart();
+  const [{ data: st, error }, { data: employees }, { data: campaigns }, { data: leadRows }, { data: recent }] = await Promise.all([
     supabase.rpc("partner_stats", { p_org: orgId }),
     supabase.from("profiles").select("id, full_name, email, role").in("role", ["partner_admin", "partner_employee"]),
     supabase.from("campaigns").select("id, name, status").order("created_at", { ascending: false }).limit(5),
     supabase.from("leads").select("assigned_to, status"),
+    calling ? supabase.from("calls").select("started_at, connected").neq("provider", "browser_test").gte("started_at", since).limit(20_000) : Promise.resolve({ data: [] as { started_at: string; connected: boolean }[] }),
   ]);
   const { data: level } = await supabase.rpc("usage_alert_level", { p_org: orgId });
   const mStart = new Date(); mStart.setUTCDate(1); mStart.setUTCHours(0, 0, 0, 0);
@@ -197,67 +186,98 @@ async function PartnerDashboard({ orgId, calling, name }: { orgId: string; calli
     if (["interested", "visit_requested", "visit_confirmed", "visit_attended"].includes(l.status)) e.interested++;
     byEmployee.set(l.assigned_to, e);
   }
+  const trend = lastTwoWeeks(recent ?? []);
+  const trendPlaced = trend.reduce((s, d) => s + d.main + (d.rest ?? 0), 0), trendAnswered = trend.reduce((s, d) => s + d.main, 0);
+  const first = (realName(name, null) ?? "").split(/\s+/)[0];
 
   return (
     <>
-      <TodaySection role="partner_admin" name={name} callbacksOpen={Number(st.callbacks_open)} />
-      {calling && <div className="mt-4"><LiveCalls supabase={supabase} /></div>}
-      <div className="mt-6" />
+      <PageHeader
+        title={first ? `Good to see you, ${first}` : "Good to see you"}
+        subtitle="Here is what needs you today."
+        actions={<div className="flex flex-wrap gap-2"><Link href="/leads/import" className={btnGhost}><i className="ri-upload-2-line" aria-hidden="true" />Upload leads</Link>{calling && <Link href="/run" className={btn}><i className="ri-phone-line" aria-hidden="true" />Start calling</Link>}</div>}
+      />
       {level === 100 && <div className="mb-4"><Notice tone="amber">You have used all of this month&apos;s AI minutes, so AI calling is paused. Ask CallWale to add more minutes.</Notice></div>}
       {level === 85 && <div className="mb-4"><Notice tone="amber">85% of this month&apos;s AI minutes are used.</Notice></div>}
       {level === 70 && <div className="mb-4"><Notice tone="blue">70% of this month&apos;s AI minutes are used.</Notice></div>}
-      <DoNext />
-      <div className="mt-6 strip">
-        <Stat label="Leads" value={num(st.leads_total)} />
-        <Stat label="Waiting for a first call" value={num(st.leads_new)} />
-        <Stat label="Interested" value={num(st.leads_interested)} />
-        {calling && <>
-          <Stat label="Ready for AI to call" value={num(st.leads_eligible)} hint="Consent recorded, not opted out" />
-          <Stat label="Calls made" value={num(st.calls_attempted)} />
-          <Stat label="Calls answered" value={num(st.calls_connected)} hint={pct(st.calls_connected, st.calls_attempted)} />
-          <Stat label={`${W.plural} booked / done`} value={`${st.visits_confirmed} / ${st.visits_attended}`} />
-        </>}
+
+      <div className="mb-4 strip">
+        <Stat icon="ri-user-3-line" label="Leads" value={num(st.leads_total)} hint={`${num(st.leads_new)} waiting for a first call`} />
+        <Stat icon="ri-star-smile-line" label="Interested" value={num(st.leads_interested)} hint={Number(st.leads_total) ? `${pct(st.leads_interested, st.leads_total)} of leads` : "No leads yet"} />
+        {calling ? <>
+          <Stat icon="ri-phone-line" label="Calls answered" value={num(st.calls_connected)} hint={Number(st.calls_attempted) ? `${pct(st.calls_connected, st.calls_attempted)} of ${num(st.calls_attempted)} calls` : "No calls yet"} />
+          <Stat icon="ri-calendar-check-line" label={`${W.plural} booked`} value={num(st.visits_confirmed)} hint={`${num(st.visits_attended)} done`} />
+        </> : <Stat icon="ri-phone-line" label="Callbacks to make" value={num(st.callbacks_open)} hint="Open follow-ups" />}
       </div>
-      {calling && <UsageCounters />}
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {calling && <Card title="Plan minutes">
-          {limit > 0 ? (
-            <>
-              <div className="mb-2 text-sm text-[var(--text-body)]">{used.toFixed(1)} of {num(limit)} recorded minutes, {Math.max(limit - used, 0).toFixed(1)} remaining under current limit</div>
-              <p className="mb-2 text-xs text-[var(--text-body)]">Includes practice sessions. See <Link href="/usage" className="">Usage and billing</Link> for separate practice and carrier-verified usage. The existing quota rule is not yet reconciled.</p><div className="h-2 overflow-hidden rounded-full bg-[var(--v-sunken)]"><div className="h-full bg-[var(--brand)]" style={{ width: `${Math.min((used / limit) * 100, 100)}%` }} /></div>
-            </>
-          ) : <p className="text-sm text-[var(--text-body)]">Your plan does not include AI calling minutes yet.</p>}
-        </Card>}
-        <Card title="Your team">
-          {(employees ?? []).length === 0 ? <Empty>No team members yet. <Link href="/team" className="font-medium text-[var(--brand)]">Add your team</Link>.</Empty> : (
-            <table className="stack w-full text-sm">
-              <thead><tr className="text-left text-xs text-slate-500"><th className="pb-2">Team member</th><th>Role</th><th>Leads</th><th>Interested</th></tr></thead>
-              <tbody>
-                {(employees ?? []).map((e) => (
-                  <tr key={e.id} className="border-t border-slate-100"><td className="py-2">{e.full_name ?? e.email}</td><td data-label="Role">{e.role === "partner_admin" ? "Admin" : "Team"}</td><td data-label="Leads">{byEmployee.get(e.id)?.total ?? 0}</td><td data-label="Interested">{byEmployee.get(e.id)?.interested ?? 0}</td></tr>
-                ))}
-              </tbody>
-            </table>
+
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          {calling && <LiveCalls supabase={supabase} />}
+          <TodayCard role="partner_admin" callbacksOpen={Number(st.callbacks_open)} />
+          {calling && (
+            <Card title="Calls in the last 14 days" action={<Link href="/analytics" className={btnLink}>Analytics</Link>}>
+              <p className="-mt-2 mb-3 text-sm text-[var(--text-body)]">{trendPlaced ? `${num(trendPlaced)} calls placed, ${num(trendAnswered)} answered (${pct(trendAnswered, trendPlaced)}).` : "Start a calling round and your calls will show here."}</p>
+              <TrendChart data={trend} names={{ main: "Answered", rest: "Not answered" }} />
+            </Card>
           )}
-        </Card>
-        {calling && <Card title="Recent calling rounds" action={<Link href="/campaigns" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
-          {(campaigns ?? []).length === 0 ? <Empty>No calling rounds yet. <Link href="/campaigns/new" className="font-medium text-[var(--brand)]">Click here to start one</Link>.</Empty> : (
-            <ul className="divide-y divide-slate-100 text-sm">
-              {campaigns!.map((c) => <li key={c.id} className="flex items-center justify-between py-2"><Link href={`/campaigns/${c.id}`} className="font-medium text-[var(--brand)]">{c.name}</Link><Badge>{words(c.status)}</Badge></li>)}
-            </ul>
+          <DoNext hideWhenEmpty />
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          {calling && (
+            <Card title="Plan minutes" action={<Link href="/usage" className={btnLink}>Usage</Link>}>
+              {limit > 0 ? (
+                <>
+                  <p className="figure text-[24px] font-[550] leading-8 text-[var(--text-title)]">{num(Math.round(used))}<span className="text-base font-normal text-[var(--text-body)]"> of {num(limit)} min</span></p>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--v-sunken)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.min((used / limit) * 100, 100)}%` }} /></div>
+                  <p className="mt-2 text-[13px] text-[var(--text-body)]">{num(Math.max(Math.round(limit - used), 0))} minutes left this month, practice calls included.</p>
+                </>
+              ) : <p className="text-sm text-[var(--text-body)]">Your plan does not include AI calling minutes yet.</p>}
+            </Card>
           )}
-        </Card>}
-        {calling && <Card title="What calls cost" action={<Link href="/billing" className="text-sm font-medium text-[var(--brand)]">Billing</Link>}>
-          <dl className="space-y-1 text-sm">
-            <div className="flex justify-between"><dt className="text-[var(--text-body)]">Charged this month</dt><dd>{inr(chargedInr)}</dd></div>
-            <div className="flex justify-between"><dt className="text-[var(--text-body)]">Answered calls</dt><dd>{answeredCalls ?? 0}</dd></div>
-            <div className="flex justify-between"><dt className="text-[var(--text-body)]">Cost per answered call</dt><dd>{answeredCalls ? inr(chargedInr / answeredCalls) : "No calls yet"}</dd></div>
-            <div className="flex justify-between border-t pt-1 font-medium"><dt>Cost per {W.lower} booked</dt><dd>{visitsBooked ? inr(chargedInr / visitsBooked) : `No ${W.lowerPlural} yet`}</dd></div>
-          </dl>
-        </Card>}
+          {calling && (
+            <Card title="What calls cost" action={<Link href="/billing" className={btnLink}>Billing</Link>}>
+              <dl className="-my-1 divide-y divide-[var(--border-subtle)] text-sm">
+                <Pair k="Charged this month" v={inr(chargedInr)} />
+                <Pair k="Answered calls" v={num(answeredCalls ?? 0)} />
+                <Pair k="Per answered call" v={answeredCalls ? inr(chargedInr / answeredCalls) : "—"} />
+                <Pair k={`Per ${W.lower} booked`} v={visitsBooked ? inr(chargedInr / visitsBooked) : "—"} strong />
+              </dl>
+            </Card>
+          )}
+          {calling && (
+            <Card title="Calling rounds" action={<Link href="/campaigns" className={btnLink}>See all</Link>}>
+              {(campaigns ?? []).length === 0 ? <Empty>No calling rounds yet. <Link href="/campaigns/new" className="font-medium text-[var(--brand)]">Start one</Link>.</Empty> : (
+                <ul className="-my-1 divide-y divide-[var(--border-subtle)] text-sm">
+                  {campaigns!.map((c) => <li key={c.id}><Link href={`/campaigns/${c.id}`} className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-[var(--surface-sunken)]"><span className="min-w-0 truncate font-medium text-[var(--text-title)]">{c.name}</span><Badge tone={c.status === "running" ? "green" : "slate"}>{words(c.status)}</Badge></Link></li>)}
+                </ul>
+              )}
+            </Card>
+          )}
+          <Card title="Your team" action={<Link href="/team" className={btnLink}>Team</Link>}>
+            {(employees ?? []).length === 0 ? <Empty>No team members yet. <Link href="/team" className="font-medium text-[var(--brand)]">Add your team</Link>.</Empty> : (
+              <ul className="-my-1 divide-y divide-[var(--border-subtle)] text-sm">
+                {(employees ?? []).map((e) => {
+                  const who = e.full_name ?? e.email ?? "Team member", s = byEmployee.get(e.id);
+                  return (
+                    <li key={e.id} className="flex min-h-12 items-center gap-3 py-2">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[13px] font-semibold text-[var(--brand)]" aria-hidden="true">{who.trim().charAt(0).toUpperCase()}</span>
+                      <span className="min-w-0 flex-1"><span className="block truncate font-medium text-[var(--text-title)]">{who}</span><span className="block text-[13px] text-[var(--text-body)]">{e.role === "partner_admin" ? "Admin" : "Team member"}</span></span>
+                      <span className="text-right text-[13px] text-[var(--text-body)]"><span className="figure block text-sm font-medium text-[var(--text-title)]">{s?.total ?? 0} leads</span>{s?.interested ?? 0} interested</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
       </div>
     </>
   );
+}
+
+function Pair({ k, v, strong = false }: { k: string; v: ReactNode; strong?: boolean }) {
+  return <div className="flex items-center justify-between gap-3 py-2"><dt className="text-[var(--text-body)]">{k}</dt><dd className={`figure ${strong ? "font-semibold" : "font-medium"} text-[var(--text-title)]`}>{v}</dd></div>;
 }
 
 async function EmployeeDashboard({ userId }: { userId: string }) {
@@ -282,7 +302,7 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
         <Stat label="Callbacks to make" value={num((tasks ?? []).length)} />
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Card title="Callbacks to make" action={<Link href="/tasks" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
+        <Card title="Callbacks to make" action={<Link href="/tasks" className={btnLink}>See all</Link>}>
           {(tasks ?? []).length === 0 ? <Empty>You are all caught up.</Empty> : (
             <ul className="divide-y divide-slate-100 text-sm">
               {tasks!.map((t) => { const l = Array.isArray(t.leads) ? t.leads[0] : t.leads; return (
@@ -291,7 +311,7 @@ async function EmployeeDashboard({ userId }: { userId: string }) {
             </ul>
           )}
         </Card>
-        <Card title={W.plural} action={<Link href="/visits" className="text-sm font-medium text-[var(--brand)]">See all</Link>}>
+        <Card title={W.plural} action={<Link href="/visits" className={btnLink}>See all</Link>}>
           {(visits ?? []).length === 0 ? <Empty>No {W.lowerPlural} coming up yet.</Empty> : (
             <ul className="divide-y divide-slate-100 text-sm">
               {visits!.map((v) => { const l = Array.isArray(v.leads) ? v.leads[0] : v.leads; return (

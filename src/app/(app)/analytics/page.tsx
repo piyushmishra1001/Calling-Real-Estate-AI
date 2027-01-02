@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge, Card, Notice, PageHeader, Pager, Stat, btnGhost } from "@/components/ui";
 import { FilterBar } from "@/components/filter-bar";
-import { Bars } from "@/components/bar-chart";
+import { TrendChart } from "@/components/trend-chart";
 import { OUTCOMES, RANGES, TEST_PROJECT, daily, groupBy, kpis, parseFilters, dateWindow, type Group } from "@/lib/call-analytics";
 import { loadRows } from "@/lib/call-analytics-data";
 
@@ -49,16 +49,16 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
   const table = (title: string, groups: Group[], name: (key: string) => string) => (
     <Card title={title}>
-      <div className="overflow-x-auto px-4 pb-3"><table className="w-full min-w-[420px] text-left text-sm">
-        <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">&nbsp;</th><th className="pr-3 text-right">Calls</th><th className="pr-3 text-right">Answered</th><th className="pr-3 text-right">Talks</th><th className="pr-3 text-right">Interested</th>{admin && <th className="text-right">Spend</th>}</tr></thead>
-        <tbody>{groups.map((g) => <tr key={g.key} className="border-b last:border-0"><td className="py-2 pr-3">{name(g.key)}</td><td className="pr-3 text-right">{g.dials}</td><td className="pr-3 text-right">{g.dials ? `${Math.round((g.answered / g.dials) * 100)}%` : "—"}</td><td className="pr-3 text-right">{g.conversations}</td><td className="pr-3 text-right">{g.interested + g.callbacks}</td>{admin && <td className="text-right">{inr(g.spend)}</td>}</tr>)}
-          {groups.length === 0 && <tr><td colSpan={6} className="py-4 text-center text-slate-500">No calls.</td></tr>}</tbody></table></div>
+      <table>
+        <thead><tr><th>{title.replace(/^By /, "").replace(/^\w/, (c) => c.toUpperCase())}</th><th className="text-right">Calls</th><th className="text-right">Answered</th><th className="text-right">Talks</th><th className="text-right">Interested</th>{admin && <th className="text-right">Spend</th>}</tr></thead>
+        <tbody>{groups.map((g) => <tr key={g.key}><td className="font-medium">{name(g.key)}</td><td data-label="Calls" className="text-right">{g.dials}</td><td data-label="Answered" className="text-right">{g.dials ? `${Math.round((g.answered / g.dials) * 100)}%` : "—"}</td><td data-label="Talks" className="text-right">{g.conversations}</td><td data-label="Interested" className="text-right">{g.interested + g.callbacks}</td>{admin && <td data-label="Spend" className="text-right">{inr(g.spend)}</td>}</tr>)}
+          {groups.length === 0 && <tr><td colSpan={6} className="!py-6 text-center text-[var(--text-body)]">No calls in this period.</td></tr>}</tbody></table>
     </Card>
   );
 
   return (
     <>
-      <PageHeader title="Analytics" subtitle={admin ? "Every client's calling performance and cost." : "How your calling is performing."} actions={<a href={`/api/analytics/export?${exportQs}`} className={btnGhost}>Export CSV</a>} />
+      <PageHeader title="Analytics" subtitle={admin ? "Every client's calling performance and cost." : "How your calling is performing."} actions={<a href={`/api/analytics/export?${exportQs}`} className={btnGhost}><i className="ri-download-2-line" aria-hidden="true" />Export CSV</a>} />
       <FilterBar path="/analytics" fields={[
         { name: "range", label: "Date", value: f.range, none: "7d", pinned: true, options: Object.entries(RANGES) },
         { name: "from", label: "From", value: f.range === "custom" ? f.from ?? "" : "", onlyWhen: "range" },
@@ -84,19 +84,12 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       </div>}
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Card title="Calls per day">
-          <p className="mb-2 text-sm text-[var(--text-body)]">{totalPlaced} call{totalPlaced === 1 ? "" : "s"} placed, {totalAnswered} answered{busiestDay && busiestDay.dials ? `. Busiest day: ${dayLabel(busiestDay.day)} (${busiestDay.dials}).` : "."}</p>
-          <Bars
-            items={trend.map((d, i) => ({ key: d.day, label: dayLabel(d.day), show: trend.length <= 10 || i % Math.ceil(trend.length / 8) === 0, value: d.dials, inner: d.answered, tip: `${dayLabel(d.day)}: ${d.dials} placed, ${d.answered} answered` }))}
-          />
-          <div className="mt-2 flex gap-4 text-xs text-slate-500"><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-[var(--brand)]" />Answered</span><span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-slate-300" />Not answered</span><span>Number on top = calls placed</span></div>
+          <p className="-mt-2 mb-3 text-sm text-[var(--text-body)]">{totalPlaced} call{totalPlaced === 1 ? "" : "s"} placed, {totalAnswered} answered{busiestDay && busiestDay.dials ? `. Busiest day: ${dayLabel(busiestDay.day)} (${busiestDay.dials}).` : "."}</p>
+          <TrendChart data={trend.map((d) => ({ key: d.day, label: dayLabel(d.day), main: d.answered, rest: d.dials - d.answered }))} names={{ main: "Answered", rest: "Not answered" }} />
         </Card>
-        <Card title="Best time to call (answered calls by hour, IST)">
-          <p className="mb-2 text-sm text-[var(--text-body)]">{bestHour && bestHour.answered ? `Most calls were answered around ${hourLabel(bestHour.key)} (${bestHour.answered} of ${bestHour.dials}).` : "No answered calls in this period yet."}</p>
-          <Bars
-            items={byHour.map((h, i) => ({ key: h.key, label: hourLabel(h.key), show: byHour.length <= 12 || i % 2 === 0, value: h.answered, tip: `${hourLabel(h.key)}: ${h.answered} answered of ${h.dials} placed`, highlight: bestHour?.key === h.key && h.answered > 0 }))}
-            single
-          />
-          <div className="mt-2 text-xs text-slate-500">Number on top = calls answered in that hour.</div>
+        <Card title="Best time to call">
+          <p className="-mt-2 mb-3 text-sm text-[var(--text-body)]">{bestHour && bestHour.answered ? `Most calls were answered around ${hourLabel(bestHour.key)} (${bestHour.answered} of ${bestHour.dials}).` : "No answered calls in this period yet."} Hours are IST.</p>
+          <TrendChart data={byHour.map((h) => ({ key: h.key, label: hourLabel(h.key), main: h.answered, highlight: bestHour?.key === h.key && h.answered > 0 }))} names={{ main: "Answered calls" }} empty="No answered calls in this period yet." />
         </Card>
       </div>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -106,15 +99,15 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       {admin && <div className="mt-3">{table("By client", byOrg, (key) => on.get(key) ?? "—")}</div>}
       <div className="mt-3">
         <Card title={`Calls (${rows.length})`}>
-          <div className="overflow-x-auto px-4 pb-3">
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">When (IST)</th>{admin && <th className="pr-3">Client</th>}<th className="pr-3">Project</th><th className="pr-3">Lead</th><th className="pr-3">Result</th><th className="pr-3 text-right">Talk</th>{admin && <th className="text-right">Cost</th>}</tr></thead>
-              <tbody>{shown.map((r) => <tr key={r.id} className="border-b last:border-0"><td className="py-2 pr-3 whitespace-nowrap">{ist(r.at)}</td>{admin && <td className="pr-3">{on.get(r.orgId) ?? "—"}</td>}<td className="pr-3">{r.isTest ? <>Test calls{r.projectId && pn.get(r.projectId) ? <span className="text-slate-500"> · {pn.get(r.projectId)}</span> : null}</> : pn.get(r.projectId ?? "") ?? "—"}</td><td className="pr-3">{r.leadId ? <Link href={`/leads/${r.leadId}`} className="text-[var(--brand)]">{ln.get(r.leadId) ?? "View"}</Link> : "—"}</td>
-                <td className="pr-3"><Badge tone={r.outcome === "interested" || r.outcome === "callback_requested" ? "green" : r.answered ? "amber" : "slate"}>{OUTCOMES[r.outcome] ?? "Not answered"}</Badge></td><td className="pr-3 text-right">{r.talk}s</td>{admin && <td className="text-right">{inr(r.cost)}</td>}</tr>)}
-                {rows.length === 0 && <tr><td colSpan={7} className="py-6 text-center text-slate-500">No calls match these filters.</td></tr>}</tbody>
+          <div className="overflow-x-auto">
+            <table className="stack">
+              <thead><tr><th>When (IST)</th>{admin && <th>Client</th>}<th>Project</th><th>Lead</th><th>Result</th><th className="text-right">Talk</th>{admin && <th className="text-right">Cost</th>}</tr></thead>
+              <tbody>{shown.map((r) => <tr key={r.id}><td className="nowrap font-medium">{ist(r.at)}</td>{admin && <td data-label="Client">{on.get(r.orgId) ?? "—"}</td>}<td data-label="Project"><span>{r.isTest ? <>Test calls{r.projectId && pn.get(r.projectId) ? <span className="text-[var(--text-body)]"> · {pn.get(r.projectId)}</span> : null}</> : pn.get(r.projectId ?? "") ?? "—"}</span></td><td data-label="Lead">{r.leadId ? <Link href={`/leads/${r.leadId}`} className="text-[var(--brand)]">{ln.get(r.leadId) ?? "View"}</Link> : "—"}</td>
+                <td data-label="Result"><Badge tone={r.outcome === "interested" || r.outcome === "callback_requested" ? "green" : r.answered ? "amber" : "slate"}>{OUTCOMES[r.outcome] ?? "Not answered"}</Badge></td><td data-label="Talk" className="text-right">{dur(r.talk || null)}</td>{admin && <td data-label="Cost" className="text-right">{inr(r.cost)}</td>}</tr>)}
+                {rows.length === 0 && <tr><td colSpan={7} className="!py-6 text-center text-[var(--text-body)]">No calls match these filters.</td></tr>}</tbody>
             </table>
-            <Pager page={page} pageSize={PAGE} total={rows.length} href={(p) => `/analytics?${qs({ page: String(p) })}`} />
           </div>
+          <Pager page={page} pageSize={PAGE} total={rows.length} href={(p) => `/analytics?${qs({ page: String(p) })}`} />
         </Card>
       </div>
     </>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, Notice, Tile } from "@/components/ui";
+import { Card, Notice, Tile, btnLink } from "@/components/ui";
 import { inr, num, pct } from "@/lib/format";
 import { paiseToInr, rateInr } from "@/lib/wallet";
 import type { PlatformMonth } from "@/lib/platform-report";
@@ -22,7 +22,7 @@ export function PlatformOverview({ d, label }: { d: PlatformMonth; label: string
         <Tile label={d.carrierRecorded ? "Margin" : "Margin before carrier"} value={t.chargedPaise ? inr(margin) : "—"} hint={t.chargedPaise ? `${pct(margin, revenue)} of billed` : "Nothing billed yet"} />
         <Tile label="Client wallets held" value={paiseToInr(t.balancePaise)} hint={`${d.clients} active client${d.clients === 1 ? "" : "s"}${d.clientsPaused ? `, ${d.clientsPaused} paused` : ""}`} />
       </div>
-      <Card title={`Client-wise usage · ${label}`} action={<Link href="/admin/wallets" className="text-sm font-medium text-[var(--brand)]">Client wallets</Link>}>
+      <Card title={`Client-wise usage · ${label}`} action={<Link href="/admin/wallets" className={btnLink}>Client wallets</Link>}>
         {d.rows.length === 0 ? <p className="text-sm text-[var(--text-body)]">No clients yet.</p> : (
           <div className="-mx-4 -my-4 overflow-x-auto">
             <table className="w-full text-sm">

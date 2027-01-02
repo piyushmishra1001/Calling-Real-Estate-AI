@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { LiveCalls } from "@/components/live-calls";
-import { Badge, Card, Empty, PageHeader, Pager, words } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, Pager, btnRow, words } from "@/components/ui";
 import { dt } from "@/lib/format";
 
 type Outcome = { outcome?: string; end_reason?: string; callback_requested?: { preferred_time?: string } | null; visit_requested?: { preferred_time?: string } | null } | null;
@@ -44,7 +44,7 @@ export default async function CallLogPage({ searchParams }: { searchParams: Prom
                       <td className="badge-cell"><Badge tone={c.connected ? "green" : "slate"}>{c.provider === "browser_test" ? "Practice" : c.connected ? "Spoke" : words(c.status)}</Badge>{o?.outcome && <span className="t-sub">{words(o.outcome)}</span>}</td>
                       <td className="min-w-[10rem]">{next}</td>
                       <td className="nowrap">{c.recording_url ? <audio controls preload="none" src={`/api/calls/${c.id}/recording`} className="h-8 w-44" /> : "—"}</td>
-                      <td className="nowrap"><Link href={`/calls/${c.id}`} className="font-medium text-[var(--brand)]">Open</Link></td>
+                      <td className="acts"><div><Link href={`/calls/${c.id}`} className={btnRow}>Open</Link></div></td>
                     </tr>
                   );
                 })}
