@@ -40,6 +40,7 @@ every Sunday. Piyush's word in chat overrides this file.
 | Weekly blog post | Tue 10:34 | this focus, competitor gaps, Rampify specs | new post; topic noted in updates.md |
 | SEO/GEO upkeep (Rampify) | Thu 10:32 | Rampify issues/specs, this focus | fixes; findings in updates.md |
 | LinkedIn founder outreach | weekdays, only when Piyush's Chrome is open | this focus (fintech + e-commerce founders) | linkedin-outreach-log.md; demos booked in updates.md |
+| Lead finder | daily 07:38 | this focus, Piyush's call results in his private call list | 20-30 new leads a day -> Piyush's private call list (never in this public repo); counts in updates.md |
 | Design and video studio | Tue, Fri 15:22 | this focus, competitor scripts, "design:" asks | new reel specs -> marketing/reels/specs/ (reel agent renders and posts); carousel/ad/festive/site visuals -> marketing/design/ |
 | Dev and release | daily 09:17 | "dev:" asks, runtime errors, Release section below | site fixes and features; promotes main to callwale.com when safe; health in updates.md |
 | Weekly coordinator | Sun 19:13 | everything above, stats, Rampify, Buffer | rewrites "This week" below; sends Piyush the weekly plan |
@@ -71,6 +72,7 @@ Work moves to whichever agent turns it into demos; an agent with no demos after 
 - Instagram/YouTube video: reel agent. Instagram/LinkedIn carousels: brochure agent. LinkedIn company-page news: news agent.
 - Website words and search: blog agent (new posts) and SEO agent (fixes, Rampify, per-language pages). They split topics via updates.md.
 - One-to-one outreach to buyers: LinkedIn founder outreach (with Piyush's Chrome) and Piyush himself. No agent emails or DMs anyone else.
+- Finding new companies for Piyush to phone: lead finder ONLY. It contacts no one; Piyush makes the calls.
 - New creative (reel specs, visual templates, ad and festive creatives, site images): design and video studio. Reel and brochure agents publish, they don't redesign.
 - Code, builds, site features and putting changes live on callwale.com: dev and release agent. Other agents may promote only their own change (as their instructions say); everything else waits for dev and release.
 - Plan, scorecard and assignments: coordinator ONLY.
