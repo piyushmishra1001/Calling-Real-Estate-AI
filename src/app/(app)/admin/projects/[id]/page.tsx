@@ -9,7 +9,7 @@ import { ActionForm } from "@/components/simple-form";
 import { IndustryChangeForm } from "@/components/industry-change-form";
 import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, words } from "@/components/ui";
 import { dt } from "@/lib/format";
-import { saveAndApproveKb, decideKb, setAssignment, submitKbForReview, updateProjectIndustry } from "../../actions";
+import { saveAndApproveKb, decideKb, setAssignment, submitKbForReview } from "../../actions";
 
 const FIELDS: [string, string][] = [
   ["location", "Location"], ["configurations", "Configurations and sizes"], ["pricing", "Pricing"], ["paymentPlans", "Payment plans"],

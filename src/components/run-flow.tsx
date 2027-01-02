@@ -143,7 +143,7 @@ export function RunFlow({ projects, industries }: { projects: RunProject[]; indu
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-500">Fine-tune the greeting and language on the project's <Link className="font-medium" href={p ? `/projects/${p.id}/training` : "/projects"}>training page</Link>.</p>
+          <p className="mt-2 text-xs text-slate-500">Fine-tune the greeting and language on the project&apos;s <Link className="font-medium" href={p ? `/projects/${p.id}/training` : "/projects"}>training page</Link>.</p>
         </Step>
         <Step n={4} title="Start calling">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

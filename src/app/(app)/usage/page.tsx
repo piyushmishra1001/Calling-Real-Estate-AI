@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { Card, Empty, Notice, PageHeader, Tile } from "@/components/ui";
-import { inr, num, pct } from "@/lib/format";
+import { inr, num } from "@/lib/format";
 import { paiseToInr, rateInr } from "@/lib/wallet";
 import { loadPlatformMonth } from "@/lib/platform-report";
 import { PlatformOverview } from "@/components/platform-overview";

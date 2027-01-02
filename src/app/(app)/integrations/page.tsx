@@ -72,7 +72,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
         </Card>
 
         <Card title="Google Sheets lead import">
-          <p className="mb-3 text-sm text-slate-600">Link a Google Sheet and every new row becomes a lead, checked every few minutes. Works with the sheet Facebook lead ads write into, or any sheet with name and phone columns. Share the sheet as "Anyone with the link can view".</p>
+          <p className="mb-3 text-sm text-slate-600">Link a Google Sheet and every new row becomes a lead, checked every few minutes. Works with the sheet Facebook lead ads write into, or any sheet with name and phone columns. Share the sheet as &quot;Anyone with the link can view&quot;.</p>
           <form action={addSheetImport} className="mb-3 flex flex-wrap items-center gap-2">
             <input name="name" placeholder="Name" maxLength={80} className="w-36 rounded-lg border border-slate-200 px-2 py-1 text-sm" />
             <input name="url" required placeholder="Google Sheet link" className="min-w-56 flex-1 rounded-lg border border-slate-200 px-2 py-1 text-sm" />
@@ -98,7 +98,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
         </Card>
 
         <Card title="Inbound calls">
-          <p className="mb-3 text-sm text-slate-600">Customers who call your number are answered by the voice you pick, for the project you pick. In your carrier's console, set the number's Answer URL to the address shown for it below.</p>
+          <p className="mb-3 text-sm text-slate-600">Customers who call your number are answered by the voice you pick, for the project you pick. In your carrier&apos;s console, set the number&apos;s Answer URL to the address shown for it below.</p>
           <form action={addInboundLine} className="mb-3 flex flex-wrap items-center gap-2">
             <input name="label" placeholder="Label" maxLength={60} className="w-32 rounded-lg border border-slate-200 px-2 py-1 text-sm" />
             <input name="number" required placeholder="Number, e.g. 918012345678" className="w-48 rounded-lg border border-slate-200 px-2 py-1 text-sm" />
@@ -168,7 +168,7 @@ curl ${BASE}/api/v1/calls?since=2026-12-01 -H "Authorization: Bearer cw_live_YOU
               </ul>
             )}
           </div>
-          <p className="mb-1 mt-4 text-sm text-slate-600">Every request is signed. Check <code>x-callwale-signature</code> = <code>sha256=HMAC_SHA256(secret, timestamp + "." + body)</code> using <code>x-callwale-timestamp</code>, and reject old timestamps. We send each event once, with an 8-second timeout and no automatic retries yet.</p>
+          <p className="mb-1 mt-4 text-sm text-slate-600">Every request is signed. Check <code>x-callwale-signature</code> = <code>sha256=HMAC_SHA256(secret, timestamp + &quot;.&quot; + body)</code> using <code>x-callwale-timestamp</code>, and reject old timestamps. We send each event once, with an 8-second timeout and no automatic retries yet.</p>
           <Code>{`{ "id": "…", "event": "call.completed", "created_at": "2026-12-10T10:30:00Z",
   "data": { "call_id": "…", "lead_id": "…", "project_id": "…", "outcome": "interested", "duration_seconds": 74, "connected": true } }`}</Code>
           {(deliveries ?? []).length > 0 && (

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Card, Empty, Notice, PageHeader, btn, btnDanger, btnGhost, input, label, LEAD_TONE, words } from "@/components/ui";
-import { daysAgoIso, dt, inr } from "@/lib/format";
+import { daysAgoIso, dt } from "@/lib/format";
 import { ActionForm } from "@/components/simple-form";
 import { LeadFields } from "@/components/lead-fields";
 import { loadPriceFloors } from "@/lib/insights/price";
@@ -198,7 +198,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <form action={startTestCall} className="space-y-2"><input type="hidden" name="id" value={id} />
                 <label className={label} htmlFor="practice-language">Practice call language</label><select id="practice-language" name="language" className={input} defaultValue="project" aria-label="Language"><option value="project">Project default</option>{LANGS.map(([code, name]) => <option key={code} value={code}>{name}{code === "hi-IN" ? " / Hinglish" : ""}</option>)}</select>
                 <button className={btn}>Start a practice call</button>
-                <p className="text-xs text-slate-500">The selected project agent talks to you in this browser using the project's live facts. No phone call is made. The practice transcript is saved here without changing the real lead status or creating follow-ups.</p></form>
+                <p className="text-xs text-slate-500">The selected project agent talks to you in this browser using the project&apos;s live facts. No phone call is made. The practice transcript is saved here without changing the real lead status or creating follow-ups.</p></form>
             </Card>
           )}
           <Card title="Follow-up">
