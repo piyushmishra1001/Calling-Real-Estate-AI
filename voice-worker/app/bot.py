@@ -39,13 +39,13 @@ from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPI
 
 from .config import Settings
 from .events import EventClient
-from .guard import is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language
+from .guard import ai_disclosure, with_ai_disclosure, is_machine, decide, intro_after_confirmation, is_affirmative, is_greeting_only, is_repeat_request, is_backchannel, is_filler, opening_asks_identity, opening_line, devanagari_language
 from .prompt import build_system_prompt
 from .session import CallSession
 from . import speech_cache
 from . import navana_tts, plivo_tts, spoken_names
 from .speech_cache import Clip, Voice, tts_pace, sarvam_language
-from .tools import TOOL_SPECS, CallState, make_handlers, qualification_spec, visit_spec
+from .tools import CallState, make_handlers, tool_specs
 
 _TTS_LANGUAGES = {"en-IN": Language.EN_IN, "hi-IN": Language.HI, "mr-IN": Language.MR_IN, "kn-IN": Language.KN_IN,
                   "ta-IN": Language.TA_IN, "te-IN": Language.TE_IN, "ml-IN": Language.ML_IN, "pa-IN": Language.PA_IN, "od-IN": Language.OR_IN, "as-IN": Language.AS_IN, "ne-IN": Language.NE_IN}
@@ -82,14 +82,17 @@ def call_voice(session: CallSession, settings: Settings, language: str | None = 
 
 
 def opening_text(session: CallSession) -> str:
-    return personalise(opening_line(language=session.language, company=session.company_name, project=session.project_name,
-                                    customer_name=session.customer_name, industry=session.industry, brand=session.client_brand),
-                       get_persona(session.agent))
+    line = opening_line(language=session.language, company=session.company_name, project=session.project_name,
+                        customer_name=session.customer_name, industry=session.industry, brand=session.client_brand)
+    if session.is_closer and not opening_asks_identity(session.customer_name):
+        line = with_ai_disclosure(line, session.language)  # no name to confirm, so this line is the introduction
+    return personalise(line, get_persona(session.agent))
 
 
 def intro_text(session: CallSession, language: str) -> str:
     return personalise(intro_after_confirmation(language=language, project=session.project_name, customer_name=session.customer_name,
-                                                brand=session.client_brand, template=session.training.intro_line), get_persona(session.agent))
+                                                brand=session.client_brand, template=session.training.intro_line,
+                                                disclose_ai=session.is_closer), get_persona(session.agent))
 
 
 def prepare_call_audio(session: CallSession, settings: Settings) -> None:
@@ -247,6 +250,11 @@ class SafetyGuard(FrameProcessor):
                     else:
                         await self.push_frame(TTSSpeakFrame(line))
                     return
+                if self._s.is_closer:
+                    # They answered with something other than a plain "yes", so the introduction is not spoken and the model replies.
+                    # The closer still says it is an AI first, as a fixed line the model cannot leave out.
+                    say = personalise(ai_disclosure(self._language), get_persona(self._s.agent))
+                    await self.push_frame(self._speech.frame(say, language=self._language, fixed=True) if self._speech else TTSSpeakFrame(say))
         await self.push_frame(frame, direction)
 
 
@@ -479,16 +487,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
 
     handlers = make_handlers(session, state, events, hangup)
     schemas = []
-    for spec in TOOL_SPECS:
-        if session.industry != "real_estate":
-            if spec["name"] == "record_qualification":
-                if not session.capture_fields:
-                    continue
-                spec = qualification_spec(session.capture_fields)
-            elif spec["name"] == "request_site_visit":
-                if not session.appointment_noun:
-                    continue
-                spec = visit_spec(session.appointment_noun)
+    for spec in tool_specs(session):
         schemas.append(FunctionSchema(name=spec["name"], description=spec["description"], properties=spec["properties"], required=spec["required"]))
         fn = handlers[spec["name"]]
 
@@ -630,6 +629,7 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
             "qualification": state.qualification,
             "visit_requested": state.visit_requested,
             "callback_requested": state.callback_requested if isinstance(state.callback_requested, dict) else None,
+            **({"payment_link_requested": state.payment_link_requested} if state.payment_link_requested else {}),
             "transcript": build_transcript(context.get_messages()),
             "usage": {**summarise(usage, connected_seconds, tts_model=model), "prepared_lines_played": speech.cached_lines, "prepared_tts_chars": prepared_chars},
         }

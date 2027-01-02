@@ -73,3 +73,69 @@ export function toWorker(t: Partial<Training> | null | undefined): Partial<Train
   }
   return out as Partial<Training>;
 }
+
+// --- Closer: an agent that may offer up to three approved plans and ask for the decision ---
+
+export const ROLES = ["validator", "closer"] as const;
+export type Role = (typeof ROLES)[number];
+/** `price` is the exact wording to say aloud, for example "five rupees per minute". */
+export type Plan = { name: string; price: string; description: string };
+export const PLAN_LIMITS = { plans: 3, name: 40, price: 80, description: 200 } as const;
+export type Closer = { agent_role: Role; closer_plans: Plan[] };
+
+export function parseCloser(form: FormData): { ok: true; value: Closer } | { ok: false; error: string } {
+  const role = String(form.get("agent_role") ?? "validator");
+  if (!(ROLES as readonly string[]).includes(role)) return { ok: false, error: "Choose Validator or Closer." };
+  const plans: Plan[] = [];
+  for (let i = 0; i < PLAN_LIMITS.plans; i++) {
+    const p = { name: clean(form.get(`plan_name_${i}`), PLAN_LIMITS.name), price: clean(form.get(`plan_price_${i}`), PLAN_LIMITS.price), description: clean(form.get(`plan_description_${i}`), PLAN_LIMITS.description) };
+    if (!p.name && !p.price && !p.description) continue;
+    if (!p.name || !p.price || !p.description) return { ok: false, error: `Plan ${i + 1}: fill in the name, the price and the description, or clear all three.` };
+    if (plans.some((x) => x.name.toLowerCase() === p.name.toLowerCase())) return { ok: false, error: `Two plans are called "${p.name}". Give each plan its own name.` };
+    plans.push(p);
+  }
+  return { ok: true, value: { agent_role: role as Role, closer_plans: plans } };
+}
+
+/** Saved plans, keeping only complete ones. Anything unexpected in the database is dropped, never guessed. */
+export function savedPlans(v: unknown): Plan[] {
+  if (!Array.isArray(v)) return [];
+  const out: Plan[] = [];
+  for (const x of v as Record<string, unknown>[]) {
+    const p = { name: clean(x?.name, PLAN_LIMITS.name), price: clean(x?.price, PLAN_LIMITS.price), description: clean(x?.description, PLAN_LIMITS.description) };
+    if (p.name && p.price && p.description && !out.some((y) => y.name.toLowerCase() === p.name.toLowerCase())) out.push(p);
+  }
+  return out.slice(0, PLAN_LIMITS.plans);
+}
+
+/** Call settings for the worker. Empty (a validator) unless the role is closer AND at least one plan is saved; also when the columns do not exist yet. */
+export function closerForWorker(row: { agent_role?: unknown; closer_plans?: unknown } | null | undefined): { agent_role: "closer"; plans: Plan[] } | Record<string, never> {
+  const plans = savedPlans(row?.closer_plans);
+  return row?.agent_role === "closer" && plans.length ? { agent_role: "closer", plans } : {};
+}
+
+/** True when a save or read failed only because the database update has not been run yet. */
+export const isMissingColumnOrTable = (e: { code?: string; message?: string } | null | undefined) =>
+  !!e && (["42703", "42P01", "PGRST204", "PGRST205"].includes(String(e.code)) || /schema cache|does not exist/i.test(String(e.message ?? "")));
+
+// --- Wording suggestions from the nightly practice run ---
+
+export const TUNABLE = ["tone_notes", "dos", "donts", "handover_line", "examples"] as const;
+export type Wording = Pick<Training, (typeof TUNABLE)[number]>;
+const TUNABLE_LABELS: Record<(typeof TUNABLE)[number], string> = { tone_notes: "How she sounds", dos: "Always do", donts: "Never do", handover_line: "When the customer is interested", examples: "Examples" };
+
+/** Only the five style fields, cleaned and within the same limits as the form. Anything else in a proposal is ignored. */
+export function wordingOf(v: unknown): Wording {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const examples = (Array.isArray(o.examples) ? (o.examples as Record<string, unknown>[]) : [])
+    .map((e) => ({ customer: clean(e?.customer, LIMITS.customer), riya: clean(e?.riya, LIMITS.riya) })).filter((e) => e.customer && e.riya).slice(0, LIMITS.examples);
+  return { tone_notes: clean(o.tone_notes, LIMITS.tone_notes), dos: clean(o.dos, LIMITS.dos), donts: clean(o.donts, LIMITS.donts), handover_line: clean(o.handover_line, LIMITS.handover_line), examples };
+}
+export const sameWording = (a: unknown, b: unknown) => JSON.stringify(wordingOf(a)) === JSON.stringify(wordingOf(b));
+
+const shown = (v: Wording[keyof Wording]) => (typeof v === "string" ? v : v.map((e) => `"${e.customer}" → "${e.riya}"`).join(" · ")) || "(empty)";
+/** What would change, in words for the screen. */
+export function wordingChanges(before: unknown, after: unknown): { label: string; from: string; to: string }[] {
+  const a = wordingOf(before), b = wordingOf(after);
+  return TUNABLE.filter((k) => shown(a[k]) !== shown(b[k])).map((k) => ({ label: TUNABLE_LABELS[k], from: shown(a[k]), to: shown(b[k]) }));
+}

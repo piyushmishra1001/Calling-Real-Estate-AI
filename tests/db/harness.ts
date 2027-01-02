@@ -22,7 +22,7 @@ export const ID = {
 const MIGRATIONS_DIR = path.resolve(__dirname, "../../supabase/migrations");
 
 /** Fresh in-memory Postgres with Supabase-style auth stubs, the real migration, and seed data. */
-export async function createDb() {
+export async function createDb({ stubRlsAutoEnable = false } = {}) {
   const db = new PGlite();
 
   // Stand-ins for what Supabase provides: roles, auth schema, auth.uid().
@@ -37,6 +37,9 @@ export async function createDb() {
     grant usage on schema auth to authenticated, anon;
     grant execute on function auth.uid() to authenticated, anon;
   `);
+
+  // The live database has this function from outside the migrations; 0024 refers to it, so without it no migration run here gets past 0024.
+  if (stubRlsAutoEnable) await db.exec("create function public.rls_auto_enable() returns void language sql as $$ select $$");
 
   for (const file of fs.readdirSync(MIGRATIONS_DIR).sort()) {
     await db.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8"));

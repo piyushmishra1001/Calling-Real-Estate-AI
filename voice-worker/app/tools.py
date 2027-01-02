@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable
 
 from .events import EventClient
-from .session import CallSession
+from .session import CallSession, Plan
 
 
 @dataclass
@@ -17,6 +17,7 @@ class CallState:
     opted_out: bool = False
     wrong_number: bool = False
     not_interested: bool = False
+    payment_link_requested: dict[str, str] | None = None  # closer only
     end_reason: str | None = None
     customer_spoke: bool = False
 
@@ -29,7 +30,7 @@ class CallState:
             return "not_interested"
         if not self.customer_spoke:
             return "no_response"
-        if self.visit_requested or self.qualification:
+        if self.visit_requested or self.qualification or self.payment_link_requested:
             return "interested"
         if self.callback_requested:
             return "callback_requested"
@@ -87,6 +88,34 @@ def visit_spec(noun: str) -> dict[str, Any]:
     return {**base, "description": f"The customer agreed to a day and time for the {noun.lower()}. This only REQUESTS it; a person confirms it."}
 
 
+def payment_link_spec(plans: list[Plan]) -> dict[str, Any]:
+    """Closer only. The plan is limited to the approved names; there is no amount here on purpose, the app looks the plan up itself."""
+    return {"name": "request_payment_link",
+            "description": "Ask the team to send a payment link for ONE approved plan. Call it only after the customer has clearly said yes to buying that plan. "
+                           "Never for interest, a question, 'maybe', 'ok' or 'send me details'. It only REQUESTS the link: nothing is sent, paid or activated.",
+            "properties": {"plan": {"type": "string", "enum": [p.name for p in plans], "description": "The plan the customer agreed to"}},
+            "required": ["plan"]}
+
+
+def tool_specs(session: CallSession) -> list[dict[str, Any]]:
+    """Every tool the model is offered on this call. Live calls and practice calls both use this."""
+    out = []
+    for spec in TOOL_SPECS:
+        if session.industry != "real_estate":
+            if spec["name"] == "record_qualification":
+                if not session.capture_fields:
+                    continue
+                spec = qualification_spec(session.capture_fields)
+            elif spec["name"] == "request_site_visit":
+                if not session.appointment_noun:
+                    continue
+                spec = visit_spec(session.appointment_noun)
+        out.append(spec)
+    if session.is_closer:
+        out.append(payment_link_spec(session.plans))
+    return out
+
+
 def make_handlers(session: CallSession, state: CallState, events: EventClient,
                   hangup: Callable[[], Awaitable[None]]) -> dict[str, Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]]:
     base = {"call_id": session.call_id, "org_id": session.org_id, "lead_id": session.lead_id, "project_id": session.project_id}
@@ -120,7 +149,25 @@ def make_handlers(session: CallSession, state: CallState, events: EventClient,
         await hangup()
         return {"ok": True}
 
-    return {
+    async def request_payment_link(a: dict[str, Any]) -> dict[str, Any]:
+        plan = next((p for p in session.plans if p.name.casefold() == str(a.get("plan", "")).strip().casefold()), None)
+        if plan is None:
+            return {"ok": False, "note": "That is not an approved plan. Offer only the approved plans."}
+        if state.opted_out or state.not_interested or state.wrong_number:
+            return {"ok": False, "note": "The customer said no. Do not request a link; close politely."}
+        if state.payment_link_requested:
+            if state.payment_link_requested["plan"] == plan.name:
+                return {"ok": True, "status": "requested", "note": "Already requested on this call. Do not request it again."}
+            return {"ok": False, "note": f"A link for {state.payment_link_requested['plan']} was already requested on this call. Use request_callback so a colleague can change the plan."}
+        if not await events.send({**base, "type": "payment_link_requested", "plan": plan.name}):
+            return {"ok": False, "note": "The request was not saved. Say you could not save it and offer a callback. Do not say a link was requested or sent."}
+        state.payment_link_requested = {"plan": plan.name}
+        return {"ok": True, "status": "requested", "note": "Say only that the payment link has been requested and the team will share it. Never say it was sent, paid, confirmed or activated."}
+
+    handlers = {
         "record_qualification": record_qualification, "request_site_visit": request_site_visit,
         "request_callback": request_callback, "record_opt_out": record_opt_out, "end_call": end_call,
     }
+    if session.is_closer:
+        handlers["request_payment_link"] = request_payment_link
+    return handlers

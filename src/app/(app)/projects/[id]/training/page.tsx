@@ -4,8 +4,9 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/simple-form";
 import { Card, Notice, PageHeader, btnGhost, input, label } from "@/components/ui";
-import { DEFAULTS, LANGS, LIMITS, minutesToTime } from "@/lib/training";
-import { resetTraining, saveTraining } from "./actions";
+import { CloserFields } from "@/components/closer-fields";
+import { DEFAULTS, LANGS, LIMITS, minutesToTime, sameWording, savedPlans, wordingChanges } from "@/lib/training";
+import { decideProposal, resetTraining, saveTraining } from "./actions";
 
 const Field = ({ id, title, hint, children }: { id: string; title: string; hint: string; children: React.ReactNode }) => (
   <div><label className={label} htmlFor={id}>{title}</label><p className="mb-1.5 text-xs text-[var(--text-body)]">{hint}</p>{children}</div>
@@ -19,6 +20,13 @@ export default async function TrainingPage({ params }: { params: Promise<{ id: s
   if (!project) notFound();
   const { data: t, error: loadError } = await supabase.from("agent_training").select("*").eq("org_id", s.orgId!).eq("project_id", id).maybeSingle();
   if (loadError) return (<><PageHeader title="Train Riya" subtitle="" /><Notice tone="amber">Training is not switched on yet. Ask your admin to run the latest database update (migration 0013), then reopen this page.</Notice></>);
+  // Newest first. An error only means the table is not there yet, so there is nothing to show.
+  const { data: proposals } = await supabase.from("training_proposals").select("id, old_wording, new_wording, scores, status").eq("org_id", s.orgId!).eq("project_id", id).in("status", ["proposed", "applied"]).order("created_at", { ascending: false }).limit(20);
+  const open = (proposals ?? []).find((p) => p.status === "proposed" && sameWording(t, p.old_wording));
+  const applied = (proposals ?? []).find((p) => p.status === "applied" && sameWording(t, p.new_wording));
+  const suggestion = open ?? applied;
+  // The form below is keyed on the suggestions' status, so applying or undoing one reloads its fields, while an ordinary save keeps its message.
+  const pct = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? `${Math.round(n * 100)}%` : "not recorded");
   const v = { ...DEFAULTS, ...(t ?? {}) };
   const examples = (Array.isArray(v.examples) ? v.examples : []) as { customer: string; riya: string }[];
   const rows = Array.from({ length: LIMITS.examples }, (_, i) => examples[i] ?? { customer: "", riya: "" }).slice(0, Math.max(3, examples.length + 1));
@@ -28,9 +36,24 @@ export default async function TrainingPage({ params }: { params: Promise<{ id: s
       <PageHeader title={`Train Riya for ${project.name}`} subtitle="Tell her how to talk, what to say about price, and when your managers are free. Write it the way you would brief a new sales executive." actions={<Link href="/projects" className={btnGhost}>Back to projects</Link>} />
       <div className="max-w-2xl space-y-6">
         <Notice tone="blue">Riya always keeps her safety rules: she only uses your approved product facts, never makes up prices, and stops calling when someone asks. What you write here shapes her style and her answers inside those rules.</Notice>
+        {suggestion && (
+          <Card title={open ? "Suggested wording" : "Suggested wording in use"}>
+            <p className="text-sm text-[var(--text-body)]">From practice calls with AI customers, not real ones. Practice score: {pct(suggestion.scores?.before)} before, {pct(suggestion.scores?.after)} with this wording.</p>
+            <dl className="my-4 space-y-3 text-sm">
+              {wordingChanges(suggestion.old_wording, suggestion.new_wording).map((c) => (
+                <div key={c.label}><dt className="font-medium text-[var(--text-title)]">{c.label}</dt><dd className="text-[var(--text-body)]">Before: {c.from}</dd><dd className="text-[var(--text-title)]">New: {c.to}</dd></div>
+              ))}
+            </dl>
+            <ActionForm key={`${suggestion.id}-${suggestion.status}`} action={decideProposal} submit={open ? "Apply this wording" : "Undo"}>
+              <input type="hidden" name="proposal_id" value={suggestion.id} />
+              {!open && <input type="hidden" name="undo" value="1" />}
+            </ActionForm>
+          </Card>
+        )}
         <Card>
-          <ActionForm action={saveTraining} submit="Save training">
+          <ActionForm key={`form-${(proposals ?? []).map((p) => p.id + p.status).join()}`} action={saveTraining} submit="Save training">
             <input type="hidden" name="project_id" value={id} />
+            <CloserFields role={v.agent_role === "closer" ? "closer" : "validator"} plans={savedPlans(v.closer_plans)} />
             <Field id="intro_line" title="First line after the customer says yes" hint="Optional. You can use {name}, {company} and {project}. Keep it short and end on an easy question. Leave empty to use the standard line.">
               <textarea id="intro_line" name="intro_line" rows={2} maxLength={LIMITS.intro_line} defaultValue={v.intro_line ?? ""} placeholder="Thanks {name}! I'm Riya from {company}, calling about your enquiry for {project}. What were you looking for?" className={input} />
             </Field>

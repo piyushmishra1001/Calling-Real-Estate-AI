@@ -1,9 +1,10 @@
 import { emitWebhook } from "@/lib/webhooks";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { PlivoProvider, statusKey, type PlivoCreds } from "@/lib/telephony/provider";
 import { decryptJson } from "@/lib/telephony/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { industryOfCategory, mergeDetails, profileFor, captureFields, splitValues, valuesFromAgent } from "@/lib/industry-profiles";
+import { deliverPaymentLink, recordPaymentLinkRequest } from "@/lib/voice/closing";
 import { leadFieldsFromQualification, istToIso, leadStatusForCallEnd, PROTECTED_LEAD_STATUSES, verifySignature, workerEvent } from "@/lib/voice/worker-events";
 
 export const runtime = "nodejs";
@@ -82,6 +83,13 @@ export async function POST(req: Request) {
       if (!dup) await admin.from("site_visits").insert({ org_id: call.org_id, lead_id: lead.id, project_id: call.project_id, preferred_at: preferred, status: "requested" });
       break;
     }
+    case "payment_link_requested": {
+      const r = await recordPaymentLinkRequest(admin, call, lead, ev.plan);
+      if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
+      // Does nothing unless a payment provider is configured; runs after the reply so the live call never waits for it.
+      if (r.first) after(async () => { await deliverPaymentLink(admin, call, lead, r.plan); });
+      break;
+    }
     case "call_ended": {
       // Already applied by an earlier report from the worker? (The carrier may have closed the call record first; that is not "applied".)
       const prior = (call.outcome ?? {}) as Record<string, unknown>;
@@ -120,7 +128,7 @@ export async function POST(req: Request) {
       }
       // Measured costs are saved only for parts whose rate is configured; an unknown cost stays 0 here and null in the usage record.
       const costColumns = ev.usage ? { stt_cost_inr: ev.usage.stt_cost_inr ?? 0, tts_cost_inr: ev.usage.tts_cost_inr ?? 0, llm_cost_inr: ev.usage.llm_cost_inr ?? 0 } : {};
-      const outcomeJson = { ...prior, ...(ev.usage ? { usage: ev.usage } : {}), outcome: ev.outcome, end_reason: ev.end_reason ?? null, qualification: ev.qualification, visit_requested: ev.visit_requested ?? null, callback_requested: ev.callback_requested ?? null, duration_source: carrierSettled ? "carrier_cdr" : practice ? "browser_test" : "worker_clock", qualification_review: qualified ? "suggested_match" : "not_validated" };
+      const outcomeJson = { ...prior, ...(ev.usage ? { usage: ev.usage } : {}), outcome: ev.outcome, end_reason: ev.end_reason ?? null, qualification: ev.qualification, visit_requested: ev.visit_requested ?? null, callback_requested: ev.callback_requested ?? null, ...(ev.payment_link_requested ? { payment_link_requested: ev.payment_link_requested } : {}), duration_source: carrierSettled ? "carrier_cdr" : practice ? "browser_test" : "worker_clock", qualification_review: qualified ? "suggested_match" : "not_validated" };
       // When the carrier already recorded the real duration and result, keep those; the worker only adds the transcript and what was said.
       const patch = carrierSettled
         ? { transcript: ev.transcript, outcome: outcomeJson, ...costColumns }

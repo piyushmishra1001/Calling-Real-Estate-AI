@@ -148,8 +148,14 @@ def opening_line(*, language: str, company: str, project: str, customer_name: st
     return f"Hello, I'm Riya from {who}, calling about your enquiry for {about}. Do you have a quick minute?"
 
 
-def intro_after_confirmation(*, language: str, project: str, customer_name: str | None, brand: str | None = None, template: str = "") -> str:
-    """Spoken straight away, with no language-model delay, once the customer confirms who they are. Short, ends on an easy question."""
+def intro_after_confirmation(*, language: str, project: str, customer_name: str | None, brand: str | None = None, template: str = "", disclose_ai: bool = False) -> str:
+    """Spoken straight away, with no language-model delay, once the customer confirms who they are. Short, ends on an easy question.
+
+    `disclose_ai` (closer) adds the "I'm an AI voice assistant" sentence. An owner's own first line written in another language than the
+    call is then replaced by the standard line, so the customer never hears two languages in one breath."""
+    if disclose_ai:
+        own = template if template_fits(template, language) else ""
+        return with_ai_disclosure(intro_after_confirmation(language=language, project=project, customer_name=customer_name, brand=brand, template=own), language)
     nm = _clean_name(customer_name)
     first = nm.split(" ")[0] if nm else ""
     who, about = _from_clause(project, brand)
@@ -290,3 +296,48 @@ for _lang, (_o, _w, _n, _a) in {
               'আমি রিয়া, {company} থেকে বলছি। আমি একটি AI ভয়েস অ্যাসিস্ট্যান্ট, মানুষ নই।'),
 }.items():
     _SAY[_lang] = {"opt_out": _o, "wrong_number": _w, "not_interested": _n, "ask_identity": _a}
+
+
+# --- AI disclosure for the closer: the sentence already in each ask_identity reply, so there is one wording per language ---
+_SENTENCE_GAP = re.compile(r"(?<=[.!?।])(?<!\b(?:Dr|Mr|Ms|Rs|St|No)\.)(?<!\bMrs\.)\s+")
+
+
+def ai_disclosure(language: str) -> str:
+    """"I'm an AI voice assistant, not a person." in the language of the call."""
+    return next(x for x in _SENTENCE_GAP.split(_SAY.get(language, _SAY["en-IN"])["ask_identity"]) if "AI" in x)
+
+
+def with_ai_disclosure(line: str, language: str) -> str:
+    """The line with the AI sentence placed before its closing question, so it is heard before the customer starts to answer."""
+    say, line = ai_disclosure(language), line.strip()
+    if say in line:
+        return line
+    if not line.endswith("?"):
+        return f"{line} {say}"
+    gaps = list(_SENTENCE_GAP.finditer(line))
+    return f"{line[:gaps[-1].start()]} {say} {line[gaps[-1].end():]}" if gaps else f"{say} {line}"
+
+
+_SCRIPT = {"en-IN": ("a", "z"), "hi-IN": ("\u0900", "\u097f"), "mr-IN": ("\u0900", "\u097f"), "ne-IN": ("\u0900", "\u097f"), "gu-IN": ("\u0a80", "\u0aff"),
+           "kn-IN": ("\u0c80", "\u0cff"), "bn-IN": ("\u0980", "\u09ff"), "as-IN": ("\u0980", "\u09ff"), "ta-IN": ("\u0b80", "\u0bff"), "te-IN": ("\u0c00", "\u0c7f"),
+           "ml-IN": ("\u0d00", "\u0d7f"), "pa-IN": ("\u0a00", "\u0a7f"), "od-IN": ("\u0b00", "\u0b7f")}
+_HINGLISH = re.compile(r"\b(main|mai|hai|hain|hoon|hun|kya|aap|aapki|aapke|aapka|bol|raha|rahi|baat|kar|namaste|ji|ke|liye|mein)\b", re.I)
+_NEPALI_MARKERS = re.compile(r"छ|तपाईं|गर्न|कुरा|मिल्छ|बाट")
+
+
+def template_fits(template: str, language: str) -> bool:
+    """Is the owner's first line written in the language of this call? Judged by script, then by telling words where languages share a script."""
+    text = re.sub(r"\{[^}]*\}", " ", template).lower()
+    lo, hi = _SCRIPT.get(language, _SCRIPT["en-IN"])
+    own = sum(lo <= c <= hi for c in text)
+    letters = sum(c.isalpha() or (c > "\u0900" and not c.isspace()) for c in text)
+    if not own or own * 2 < letters:
+        return False
+    if language == "en-IN":
+        return len(_HINGLISH.findall(text)) < 2
+    if lo == "\u0900":
+        found = "ne-IN" if _NEPALI_MARKERS.search(text) else "mr-IN" if re.search(r"आहे|आहेत|तुम्ही|तुमच|कडून|बोलत|येईल", text) else "hi-IN"
+        return found == language
+    if lo == "\u0980":
+        return bool(re.search("[ৰৱ]", text)) == (language == "as-IN")
+    return True
