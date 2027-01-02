@@ -12,7 +12,7 @@ export default async function CallDetailPage({ params }: { params: Promise<{ id:
   await requireRole("partner_admin", "partner_employee");
   const { id } = await params;
   const supabase = await createClient();
-  const { data: c } = await supabase.from("calls").select("id, started_at, duration_seconds, provider, status, connected, transcript, outcome, recording_url, leads(id, name, phone), projects(name)").eq("id", id).maybeSingle();
+  const { data: c } = await supabase.from("calls").select("id, direction, started_at, duration_seconds, provider, status, connected, transcript, outcome, recording_url, leads(id, name, phone), projects(name)").eq("id", id).maybeSingle();
   if (!c) notFound();
   const lead = Array.isArray(c.leads) ? c.leads[0] : c.leads;
   const proj = Array.isArray(c.projects) ? c.projects[0] : c.projects;
@@ -20,8 +20,8 @@ export default async function CallDetailPage({ params }: { params: Promise<{ id:
   const turns = (Array.isArray(c.transcript) ? c.transcript : []) as Turn[];
   return (
     <>
-      <PageHeader title={`Call with ${lead?.name ?? "lead"}`} subtitle={`${dt(c.started_at)} · ${c.duration_seconds}s · ${proj?.name ?? ""}`} />
-      <div className="mb-4 flex flex-wrap gap-2"><Badge tone={c.connected ? "green" : "slate"}>{c.provider === "browser_test" ? "Practice" : c.connected ? "Spoke" : words(c.status)}</Badge>{o?.outcome && <Badge>{words(o.outcome)}</Badge>}<Link href="/calls" className="text-sm text-[var(--brand)]">Back to call log</Link></div>
+      <PageHeader title={`${c.direction === "inbound" ? "Inbound call from" : "Call with"} ${lead?.name ?? "lead"}`} subtitle={`${dt(c.started_at)} · ${c.duration_seconds}s · ${proj?.name ?? ""}`} />
+      <div className="mb-4 flex flex-wrap gap-2"><Badge tone={c.connected ? "green" : "slate"}>{c.provider === "browser_test" ? "Practice" : c.connected ? "Spoke" : words(c.status)}</Badge>{o?.outcome && <Badge>{words(o.outcome)}</Badge>}<Link href={lead?.id ? `/leads/${lead.id}` : "/leads"} className="text-sm text-[var(--brand)]">Open lead</Link><Link href="/calls" className="text-sm text-[var(--brand)]">Back to call log</Link></div>
       {(o?.callback_requested || o?.visit_requested || o?.end_reason) && (
         <div className="mb-4"><Card title="What was agreed">
           <ul className="space-y-1 text-sm">

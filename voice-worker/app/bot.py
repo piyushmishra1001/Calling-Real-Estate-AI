@@ -482,6 +482,8 @@ async def run_call(websocket, transport_type: str, call_data: Any, session: Call
     handlers = make_handlers(session, state, events, hangup)
     schemas = []
     for spec in TOOL_SPECS:
+        if spec["name"] == "record_caller_name" and not session.inbound:
+            continue
         if session.industry != "real_estate":
             if spec["name"] == "record_qualification":
                 if not session.capture_fields:

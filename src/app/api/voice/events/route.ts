@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   if (call.org_id !== ev.org_id || call.lead_id !== ev.lead_id || call.project_id !== ev.project_id) {
     return NextResponse.json({ error: "call does not match" }, { status: 409 });
   }
-  const { data: lead } = await admin.from("leads").select("id, phone, status, assigned_to, details, projects(category)").eq("id", call.lead_id).maybeSingle();
+  const { data: lead } = await admin.from("leads").select("id, name, source, phone, status, assigned_to, details, projects(category)").eq("id", call.lead_id).maybeSingle();
   if (!lead) return NextResponse.json({ error: "unknown lead" }, { status: 404 });
 
   // Practice conversations are recorded for testing, never as real prospect actions.
@@ -124,6 +124,9 @@ export async function POST(req: Request) {
           fields = { ...columns };
           if (Object.keys(details).length) fields.details = mergeDetails(lead.details, details);
         }
+        // Inbound callers start as "Inbound caller"; once they say their name, the lead carries it.
+        const said = typeof q.caller_name === "string" ? q.caller_name.trim().slice(0, 60) : "";
+        if (said && lead.source === "inbound_call" && lead.name === "Inbound caller") fields.name = said;
         // A conversation is a contact: keep "last contact" and the recency part of the score current.
         if (spoke) fields.last_interaction_at = new Date().toISOString();
         if (Object.keys(fields).length) await admin.from("leads").update(fields).eq("id", lead.id);

@@ -58,6 +58,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
          "reason": {"type": "string"},
          "preferred_time": {"type": "string", "description": "Their preferred time, in their words"},
      }, "required": ["reason"]},
+    {"name": "record_caller_name", "description": "Inbound calls only: the caller told you their name. Save it as they said it.",
+     "properties": {"name": {"type": "string", "description": "The caller's name, as they said it"}}, "required": ["name"]},
     {"name": "record_opt_out", "description": "The customer does not want to be called again.", "properties": {}, "required": []},
     {"name": "end_call", "description": "The conversation is finished. Say goodbye first.",
      "properties": {"reason": {"type": "string"}}, "required": ["reason"]},
@@ -93,6 +95,12 @@ def make_handlers(session: CallSession, state: CallState, events: EventClient,
 
     async def record_qualification(a: dict[str, Any]) -> dict[str, Any]:
         state.qualification.update({k: v for k, v in a.items() if v not in (None, "")})
+        return {"ok": True}
+
+    async def record_caller_name(a: dict[str, Any]) -> dict[str, Any]:
+        name = str(a.get("name", "")).strip()[:60]
+        if name:
+            state.qualification["caller_name"] = name
         return {"ok": True}
 
     async def request_site_visit(a: dict[str, Any]) -> dict[str, Any]:
